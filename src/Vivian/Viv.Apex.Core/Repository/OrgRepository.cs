@@ -151,6 +151,26 @@ namespace Viv.Apex.Core.Repository
             return await _dbContext.PageAsync<AtOrgAppRelation>(sql, request.PageIndex, request.PageSize, parameter);
         }
 
+        public Task<List<AtOrg>> ListOrgsAsync()
+            => _dbContext.FindListAsync<AtOrg>(x => !x.IsDeleted);
+
+        public Task<List<AtOrgSystemVersion>> ListSellRightsAsync(long orgId)
+            => _dbContext.FindListAsync<AtOrgSystemVersion>(x => x.OrgId == orgId && !x.IsDeleted);
+
+        public Task<bool> AddSellRightAsync(AtOrgSystemVersion right)
+            => _dbContext.InsertAsync(right);
+
+        public Task<bool> UpdateSellRightAsync(AtOrgSystemVersion right)
+            => _dbContext.UpdateAsync(right);
+
+        public Task<bool> SoftDeleteSellRightAsync(long id)
+            => _dbContext.SoftDeleteAsync<AtOrgSystemVersion>(id);
+
+        public async Task AddPointLogAsync(AtOrgSystemVersionPointLog log)
+        {
+            await _dbContext.InsertAsync(log);
+        }
+
         #endregion
     }
 }

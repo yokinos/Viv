@@ -79,5 +79,19 @@ namespace Viv.Apex.Core.IRepository
         /// 分页查询组织应用关联
         /// </summary>
         Task<PagedList<AtOrgAppRelation>> GetPagedRelationListAsync(IApiPagedRequest request);
+
+        /// <summary>全部未删除组织，用来算层级和上级。</summary>
+        Task<List<AtOrg>> ListOrgsAsync();
+
+        /// <summary>某个组织当前能卖的版本。</summary>
+        Task<List<AtOrgSystemVersion>> ListSellRightsAsync(long orgId);
+
+        Task<bool> AddSellRightAsync(AtOrgSystemVersion right);
+
+        Task<bool> UpdateSellRightAsync(AtOrgSystemVersion right);
+
+        Task<bool> SoftDeleteSellRightAsync(long id);
+
+        Task AddPointLogAsync(AtOrgSystemVersionPointLog log);
     }
 }

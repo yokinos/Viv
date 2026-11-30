@@ -36,6 +36,7 @@ namespace Viv.Herta.Core.Service
         private readonly IChatGroupRepository _groups;
         private readonly IChatGroupMemberRepository _groupMembers;
         private readonly IPresenceStore _presence;
+        private readonly IChatBlackRepository _blacks;
 
         public ChatService(
             IVivOutbox outbox,
@@ -44,7 +45,8 @@ namespace Viv.Herta.Core.Service
             IChatMessageRepository messages,
             IChatGroupRepository groups,
             IChatGroupMemberRepository groupMembers,
-            IPresenceStore presence)
+            IPresenceStore presence,
+            IChatBlackRepository blacks)
         {
             _outbox = outbox;
             _context = context;
@@ -53,6 +55,7 @@ namespace Viv.Herta.Core.Service
             _groups = groups;
             _groupMembers = groupMembers;
             _presence = presence;
+            _blacks = blacks;
         }
 
         /// <summary>
@@ -91,6 +94,10 @@ namespace Viv.Herta.Core.Service
             // 排在建会话之前，非成员不产生任何写入
             if (isGroup && !await _groupMembers.IsMemberAsync(realmId, request.TargetId, fromUserId))
                 return VivApiResult.Failed("不在该群");
+
+            // 任一方拉黑了另一方，单聊就不落库。群消息不看个人黑名单
+            if (!isGroup && await _blacks.IsBlockedAsync(realmId, fromUserId, request.TargetId))
+                return VivApiResult.Failed("无法向该用户发送消息");
 
             // 单聊的两个会话行一次查回，省掉第二次「查不到再建」的往返
             EtChatSession senderSession;
@@ -454,6 +461,36 @@ namespace Viv.Herta.Core.Service
             });
 
             return VivApiResult.Success();
+        }
+
+        public virtual async Task<VivApiResult> GetGroupAsync(long groupId)
+        {
+            var userId = _context.UserId;
+            var realmId = _context.SubjectId;
+            if (userId <= 0 || realmId <= 0)
+                return VivApiResult.Failed("缺少登录身份");
+
+            var group = await _groups.GetAsync(realmId, groupId);
+            if (group == null)
+                return VivApiResult.Failed("群不存在");
+
+            var members = await _groupMembers.GetGroupMembersAsync(realmId, groupId);
+            if (members.All(x => x.UserId != userId))
+                return VivApiResult.Failed("不在该群");
+
+            return VivApiResult<GroupDetailOutput>.Success(new GroupDetailOutput
+            {
+                GroupId = group.Id,
+                Name = group.Name,
+                AvatarUrl = group.AvatarUrl,
+                Description = group.Description,
+                OwnerUserId = group.OwnerUserId,
+                MemberCount = members.Count,
+                MaxMemberCount = group.MaxMemberCount,
+                JoinVerifyType = group.JoinVerifyType,
+                AllowMemberInvite = group.AllowMemberInvite,
+                AllMute = group.AllMute
+            });
         }
 
         public virtual async Task<VivApiResult> ListGroupMembersAsync(long groupId)

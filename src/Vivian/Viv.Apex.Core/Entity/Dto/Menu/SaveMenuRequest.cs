@@ -52,5 +52,18 @@ namespace Viv.Apex.Core.Entity.Dto.Menu
 
         /// <summary>启用 / 禁用</summary>
         public EmStatus Status { get; set; }
+
+        public override string Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Title))
+                return "菜单名称不能为空";
+            if (MenuCode?.Contains(':') == true)
+                return "菜单编码不能包含冒号";
+            if (ParentId < 0 || (Id > 0 && ParentId == Id))
+                return ParentId < 0 ? "父菜单不合法" : "不能把自己设为父菜单";
+            if (!Enum.IsDefined(Type) || !Enum.IsDefined(Status))
+                return "菜单类型或状态不正确";
+            return base.Validate();
+        }
     }
 }

@@ -158,5 +158,28 @@ namespace Viv.Apex.Api.Controllers
         {
             return await _menuService.DeleteSubPageForAppAsync(request);
         }
+
+        /// <summary>某个应用的安装包版本分页。</summary>
+        [ProducesResponseType(typeof(PagedList<AppVersionListItem>), StatusCodes.Status200OK)]
+        [HttpPost("getVersionPage")]
+        public async Task<IActionResult> GetVersionPageAsync(AppVersionPageRequest request)
+        {
+            return await _clientAppService.GetVersionPageAsync(request);
+        }
+
+        /// <summary>新增或更新安装包版本。Id 为 0 是新增。</summary>
+        [ProducesResponseType(typeof(long), StatusCodes.Status200OK)]
+        [HttpPost("saveVersion")]
+        public async Task<IActionResult> SaveVersionAsync(SaveAppVersionRequest request)
+        {
+            return await _clientAppService.SaveVersionAsync(request);
+        }
+
+        /// <summary>软删安装包版本。全量上线的要先下线。</summary>
+        [HttpPost("deleteVersion")]
+        public async Task<IActionResult> DeleteVersionAsync(DeleteAppVersionRequest request)
+        {
+            return await _clientAppService.DeleteVersionAsync(request);
+        }
     }
 }

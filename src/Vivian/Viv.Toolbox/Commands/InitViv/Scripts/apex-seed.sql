@@ -7,8 +7,8 @@
 --
 --  Id 分配（各表独立，互不影响）：
 --      AtClientApp      1
---      AtMenu           101 目录 / 102 页面 / 111 目录 / 112 页面
---      AtMenuSubPage    201 / 211 / 212
+--      AtMenu           101 目录 / 102 页面 / 111 目录 / 112 页面 / 113 页面 / 114 页面
+--      AtMenuSubPage    201..206 / 211 / 212 / 213 / 214 / 215
 --      AtMenuAction     301..304
 --      AtUser           1（超级管理员）
 --
@@ -38,7 +38,7 @@ END
 --    否则会得到一棵挂在不存在应用下的孤儿树。
 --
 --    App管理（目录，code=app）→ App列表（页面）
---    系统设置（目录，code=setting）→ 员工管理（页面）
+--    系统设置（目录，code=setting）→ 员工管理 / 版本管理 / 组织管理
 --    MenuCode 是服务端 [VivRequirePermission("app")] 判定的标识；不带冒号 = 页面/模块权限。
 -- ---------------------------------------------------------------------------
 IF EXISTS (SELECT 1 FROM AtClientApp WHERE Id = 1)
@@ -79,6 +79,24 @@ BEGIN
                 N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
     END
 
+    IF NOT EXISTS (SELECT 1 FROM AtMenu WHERE Id = 113)
+    BEGIN
+        INSERT INTO AtMenu (Id, ClientAppId, BitIndex, ParentId, Title, MenuCode, Icon, Sort, Type, IsVisible, RouteConfig, Description, Status, IsDeleted, CreatedAt)
+        VALUES (113, 1, 4, 111, N'版本管理', NULL, NULL, 2,
+                1,                              -- EmMenuType.Page
+                1,                 N'{"path":"version","name":"system-version","component":"system/version/index"}',
+                N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+    END
+
+    IF NOT EXISTS (SELECT 1 FROM AtMenu WHERE Id = 114)
+    BEGIN
+        INSERT INTO AtMenu (Id, ClientAppId, BitIndex, ParentId, Title, MenuCode, Icon, Sort, Type, IsVisible, RouteConfig, Description, Status, IsDeleted, CreatedAt)
+        VALUES (114, 1, 5, 111, N'组织管理', NULL, NULL, 3,
+                1,                              -- EmMenuType.Page
+                1, N'{"path":"org","name":"system-org","component":"system/org/index"}',
+                N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+    END
+
     -- 3. 子页面（不进侧边栏的隐藏路由 / 页面内的 tab）
     IF EXISTS (SELECT 1 FROM AtMenu WHERE Id = 102)
     BEGIN
@@ -87,6 +105,46 @@ BEGIN
             INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
             VALUES (201, 102, N'菜单管理', 1, 0, -- IsVisible = 0：由列表行的动作进入，不占侧边栏
                     N'{"path":"menu","name":"app-list-menu","component":"app/list/menu"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 202)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (202, 102, N'应用版本', 2, 0,
+                    N'{"path":"version","name":"app-list-version","component":"app/list/version"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 203)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (203, 102, N'应用配置', 3, 0,
+                    N'{"path":"setting","name":"app-list-setting","component":"app/list/setting"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 204)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (204, 102, N'公告', 4, 0,
+                    N'{"path":"notice","name":"app-list-notice","component":"app/list/notice"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 205)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (205, 102, N'轮播', 5, 0,
+                    N'{"path":"carousel","name":"app-list-carousel","component":"app/list/carousel"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 206)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (206, 102, N'文章', 6, 0,
+                    N'{"path":"article","name":"app-list-article","component":"app/list/article"}',
                     N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
         END
 
@@ -136,6 +194,36 @@ BEGIN
             INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
             VALUES (212, 112, N'角色列表', 2, 1,
                     N'{"path":"roles","name":"system-staff-roles","component":"system/staff/roles"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+    END
+
+    IF EXISTS (SELECT 1 FROM AtMenu WHERE Id = 113)
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 213)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (213, 113, N'版本权限', 1, 0,
+                    N'{"path":"grants","name":"system-version-grants","component":"system/version/grants"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+    END
+
+    IF EXISTS (SELECT 1 FROM AtMenu WHERE Id = 114)
+    BEGIN
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 214)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (214, 114, N'售卖上限', 1, 0,
+                    N'{"path":"ceiling","name":"system-org-ceiling","component":"system/org/ceiling"}',
+                    N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
+        END
+
+        IF NOT EXISTS (SELECT 1 FROM AtMenuSubPage WHERE Id = 215)
+        BEGIN
+            INSERT INTO AtMenuSubPage (Id, MenuId, Title, Sort, IsVisible, RouteConfig, Remark, Status, IsDeleted, CreatedAt)
+            VALUES (215, 114, N'可售版本', 2, 0,
+                    N'{"path":"sell","name":"system-org-sell","component":"system/org/sell"}',
                     N'系统初始化创建', 0, 0, TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00'));
         END
     END

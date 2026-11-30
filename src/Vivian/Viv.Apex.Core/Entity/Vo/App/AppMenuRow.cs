@@ -18,6 +18,9 @@ namespace Viv.Apex.Core.Entity.Vo.App
         /// <summary>菜单名称。</summary>
         public string Title { get; set; } = string.Empty;
 
+        /// <summary>菜单编码。空表示源码里引用不到这个菜单。</summary>
+        public string? MenuCode { get; set; }
+
         /// <summary>目录或页面。</summary>
         public EmMenuType Type { get; set; }
 

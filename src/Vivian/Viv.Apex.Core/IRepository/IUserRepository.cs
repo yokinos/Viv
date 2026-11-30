@@ -87,5 +87,20 @@ namespace Viv.Apex.Core.IRepository
         /// 分页查询角色
         /// </summary>
         Task<PagedList<AtUserRole>> GetRolePagedListAsync(IApiPagedRequest request);
+
+        /// <summary>按用户类型和登录名找未删除账号。没有返回 null。</summary>
+        Task<AtUser?> FindByNameAsync(EmUserType userType, string name);
+
+        /// <summary>按用户类型和角色编码找未删除角色。没有返回 null。</summary>
+        Task<AtUserRole?> FindRoleByCodeAsync(EmUserType userType, string roleCode);
+
+        /// <summary>这些用户当前的角色关联。</summary>
+        Task<List<AtUserRoleRelation>> ListRelationsByUsersAsync(IReadOnlyList<long> userIds);
+
+        /// <summary>用给定角色替换用户现有关联。空列表等于全部摘掉。</summary>
+        Task ReplaceUserRolesAsync(long userId, IReadOnlyList<long> roleIds);
+
+        /// <summary>是否还有用户挂着这个角色。</summary>
+        Task<bool> RoleInUseAsync(long roleId);
     }
 }

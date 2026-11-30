@@ -85,5 +85,21 @@ namespace Viv.Apex.Core.Repository
             var (sql, parameter) = request.GetSqlQuery();
             return await _dbContext.PageAsync<AtClientAppCarousel>(sql, request.PageIndex, request.PageSize, parameter);
         }
+
+        public Task<AtClientAppCarousel?> GetByIdAsync(long id)
+            => _dbContext.SingleOrDefaultAsync<AtClientAppCarousel>(x => x.Id == id && !x.IsDeleted);
+
+        public async Task<bool> SoftDeleteByIdAsync(long id)
+        {
+            var row = await GetByIdAsync(id);
+            if (row is null) return false;
+            var flag = await _dbContext.SoftDeleteAsync<AtClientAppCarousel>(row.Id);
+            if (flag && row.Position is byte position)
+                await RefreshAsync(row.ClientAppId, position);
+            return flag;
+        }
+
+        public Task ForgetAsync(long clientAppId, byte position)
+            => RefreshAsync(clientAppId, position);
     }
 }

@@ -31,6 +31,18 @@ namespace Viv.Herta.Core.Repository
         public Task<EtChatUser?> GetByOwnerAsync(long ownerSubjectId)
             => _dbContext.SingleOrDefaultAsync<EtChatUser>(x => x.OwnerSubjectId == ownerSubjectId);
 
+        public Task<EtChatUser?> GetAsync(long realmId, long userId)
+            => _dbContext.SingleOrDefaultAsync<EtChatUser>(x => x.RealmId == realmId && x.Id == userId);
+
+        public Task<List<EtChatUser>> GetManyAsync(long realmId, IReadOnlyList<long> userIds)
+        {
+            if (userIds.Count == 0)
+                return Task.FromResult(new List<EtChatUser>());
+
+            var ids = userIds as List<long> ?? userIds.ToList();
+            return _dbContext.FindListAsync<EtChatUser>(x => x.RealmId == realmId && ids.Contains(x.Id));
+        }
+
         public async Task<long> AddAsync(EtChatUser user)
         {
             if (!await _dbContext.InsertAsync(user).ConfigureAwait(false))

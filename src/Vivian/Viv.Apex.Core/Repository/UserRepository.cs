@@ -2,6 +2,7 @@ using Viv.Apex.Core.Entity.CacheBucket;
 using Viv.Apex.Core.IRepository;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Extension;
+using Viv.Delusion.Magic;
 using Viv.Delusion.Generic;
 using Viv.Elysia.Interface;
 using Viv.Entity.Database.Apex;
@@ -138,6 +139,53 @@ namespace Viv.Apex.Core.Repository
         {
             var (sql, parameter) = request.GetSqlQuery();
             return await _dbContext.PageAsync<AtUserRole>(sql, request.PageIndex, request.PageSize, parameter);
+        }
+
+        public async Task<AtUser?> FindByNameAsync(EmUserType userType, string name)
+        {
+            var rows = await _dbContext.FindListAsync<AtUser>(x => x.UserType == userType && x.Name == name && !x.IsDeleted);
+            return rows.FirstOrDefault();
+        }
+
+        public async Task<AtUserRole?> FindRoleByCodeAsync(EmUserType userType, string roleCode)
+        {
+            var rows = await _dbContext.FindListAsync<AtUserRole>(x => x.UserType == userType && x.RoleCode == roleCode && !x.IsDeleted);
+            return rows.FirstOrDefault();
+        }
+
+        public Task<List<AtUserRoleRelation>> ListRelationsByUsersAsync(IReadOnlyList<long> userIds)
+        {
+            if (userIds.Count == 0) return Task.FromResult(new List<AtUserRoleRelation>());
+            return _dbContext.FindListAsync<AtUserRoleRelation>(x => userIds.Contains(x.UserId) && !x.IsDeleted);
+        }
+
+        public async Task ReplaceUserRolesAsync(long userId, IReadOnlyList<long> roleIds)
+        {
+            var wanted = roleIds.Distinct().ToHashSet();
+            var existing = await _dbContext.FindListAsync<AtUserRoleRelation>(x => x.UserId == userId && !x.IsDeleted);
+            foreach (var row in existing)
+            {
+                if (!wanted.Contains(row.RoleId))
+                    await _dbContext.SoftDeleteAsync<AtUserRoleRelation>(row.Id);
+            }
+
+            var have = existing.Select(x => x.RoleId).ToHashSet();
+            foreach (var roleId in wanted)
+            {
+                if (have.Contains(roleId)) continue;
+                await _dbContext.InsertAsync(new AtUserRoleRelation
+                {
+                    Id = IdMagic.NextId(),
+                    UserId = userId,
+                    RoleId = roleId
+                });
+            }
+        }
+
+        public async Task<bool> RoleInUseAsync(long roleId)
+        {
+            var rows = await _dbContext.FindListAsync<AtUserRoleRelation>(x => x.RoleId == roleId && !x.IsDeleted);
+            return rows.Count > 0;
         }
 
         public override async Task<UserBucket?> GetDbAsync(params object[] keys)

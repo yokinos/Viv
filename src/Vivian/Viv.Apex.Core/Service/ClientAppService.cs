@@ -116,6 +116,101 @@ namespace Viv.Apex.Core.Service
             return VivApiResult<SaveAppOutput>.Success(new SaveAppOutput { Id = existing.Id });
         }
 
+        public async Task<VivApiResult> GetVersionPageAsync(AppVersionPageRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _userRepository);
+            if (denied is not null) return denied;
+
+            if (await _clientAppRepository.GetAppAsync(request.ClientAppId) is null)
+                return VivApiResult.Failed("应用不存在");
+
+            var paged = await _clientAppRepository.GetPagedVersionListAsync(request);
+            var rows = new PagedList<AppVersionListItem>(paged.PageIndex, paged.PageSize)
+            {
+                TotalCount = paged.TotalCount,
+                TotalPages = paged.TotalPages,
+                IsHaveFrontPage = paged.IsHaveFrontPage,
+                IsHaveNextPage = paged.IsHaveNextPage,
+                Items = paged.Items.Select(version => new AppVersionListItem
+                {
+                    Id = version.Id,
+                    ClientAppId = version.ClientAppId,
+                    VersionCode = version.VersionCode,
+                    Version = version.Version ?? string.Empty,
+                    UpdateRemark = version.UpdateRemark,
+                    DownloadUrl = version.DownloadUrl,
+                    UpdateType = version.UpdateType,
+                    Status = version.Status
+                }).ToList()
+            };
+
+            return VivApiResult<PagedList<AppVersionListItem>>.Success(rows);
+        }
+
+        public async Task<VivApiResult> SaveVersionAsync(SaveAppVersionRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _userRepository);
+            if (denied is not null) return denied;
+
+            if (await _clientAppRepository.GetAppAsync(request.ClientAppId) is null)
+                return VivApiResult.Failed("应用不存在");
+
+            var versionName = request.Version.Trim();
+
+            var siblings = await _clientAppRepository.GetVersionsByAppAsync(request.ClientAppId);
+            if (siblings.Any(x => x.Id != request.Id && x.VersionCode == request.VersionCode))
+                return VivApiResult.Failed("数字版本号已被使用");
+            if (siblings.Any(x => x.Id != request.Id && string.Equals(x.Version, versionName, StringComparison.Ordinal)))
+                return VivApiResult.Failed("展示版本号已被使用");
+
+            if (request.Id <= 0)
+            {
+                var created = new AtClientAppVersion
+                {
+                    Id = IdMagic.NextId(),
+                    ClientAppId = request.ClientAppId,
+                    VersionCode = request.VersionCode,
+                    Version = versionName,
+                    UpdateRemark = BlankToNull(request.UpdateRemark),
+                    DownloadUrl = BlankToNull(request.DownloadUrl),
+                    UpdateType = request.UpdateType,
+                    Status = request.Status
+                };
+                await _clientAppRepository.AddVersionAsync(created);
+                return VivApiResult<long>.Success(created.Id);
+            }
+
+            var existing = await _clientAppRepository.GetVersionAsync(request.Id);
+            if (existing is null || existing.ClientAppId != request.ClientAppId)
+                return VivApiResult.Failed("版本不存在");
+
+            existing.VersionCode = request.VersionCode;
+            existing.Version = versionName;
+            existing.UpdateRemark = BlankToNull(request.UpdateRemark);
+            existing.DownloadUrl = BlankToNull(request.DownloadUrl);
+            existing.UpdateType = request.UpdateType;
+            existing.Status = request.Status;
+            await _clientAppRepository.UpdateVersionAsync(existing);
+            return VivApiResult<long>.Success(existing.Id);
+        }
+
+        public async Task<VivApiResult> DeleteVersionAsync(DeleteAppVersionRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _userRepository);
+            if (denied is not null) return denied;
+
+            var existing = await _clientAppRepository.GetVersionAsync(request.Id);
+            if (existing is null || existing.ClientAppId != request.ClientAppId)
+                return VivApiResult.Failed("版本不存在");
+            if (existing.Status == ReleasedStatus)
+                return VivApiResult.Failed("全量上线的版本请先下线");
+
+            await _clientAppRepository.SoftDeleteVersionAsync(existing.Id);
+            return VivApiResult.Success();
+        }
+
+        private const int ReleasedStatus = 2;
+
         private static string? BlankToNull(string? value)
         {
             var text = value?.Trim();

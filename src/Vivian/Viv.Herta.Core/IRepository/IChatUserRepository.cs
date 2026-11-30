@@ -13,7 +13,13 @@ namespace Viv.Herta.Core.IRepository
 
         Task<long> AddAsync(EtChatUser user);
 
-        /// <summary>整行更新。目前只有「登录时口令哈希升级」会用到。</summary>
+        /// <summary>按域和用户 Id 取一行。域对不上就当没有这个人。</summary>
+        Task<EtChatUser?> GetAsync(long realmId, long userId);
+
+        /// <summary>同一域内按 Id 批量取。空列表不查库。</summary>
+        Task<List<EtChatUser>> GetManyAsync(long realmId, IReadOnlyList<long> userIds);
+
+        /// <summary>整行更新。口令哈希升级和资料修改都走它。</summary>
         Task<bool> UpdateAsync(EtChatUser user);
     }
 }

@@ -218,12 +218,12 @@ namespace Viv.Apex.Tests
         public async Task 菜单分页带子页面和动作()
         {
             var menus = new MenuProbe();
-            menus.Rows.Add(new AtMenu { Id = 1, ClientAppId = 8, Title = "页面", Type = EmMenuType.Page, Sort = 1 });
+            menus.Rows.Add(new AtMenu { Id = 1, ClientAppId = 8, Title = "页面", MenuCode = "user", Type = EmMenuType.Page, Sort = 1 });
             menus.Rows.Add(new AtMenu { Id = 2, ClientAppId = 8, Title = "另一个", Type = EmMenuType.Directory, Sort = 2 });
             var pages = new SubPageProbe();
             pages.Rows.Add(new AtMenuSubPage { Id = 11, MenuId = 1, Title = "子页", Sort = 1, IsVisible = true, Status = EmStatus.Enabled });
             var actions = new ActionProbe();
-            actions.Rows.Add(new AtMenuAction { Id = 21, MenuId = 1, Name = "删除", Sort = 1, Status = EmStatus.Enabled });
+            actions.Rows.Add(new AtMenuAction { Id = 21, MenuId = 1, Name = "删除", ActionCode = "user:delete", Sort = 1, Status = EmStatus.Enabled });
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
                 new UserProbe(Super()),
@@ -239,14 +239,50 @@ namespace Viv.Apex.Tests
             // 先按类型（目录在前），再按 ParentId、排序号
             var items = data.Items.ToList();
             Assert.Equal(["另一个", "页面"], items.Select(item => item.Title));
+            Assert.Equal("user", items[1].MenuCode);
             Assert.Equal("子页", items[1].SubPages.Single().Title);
             Assert.Equal("删除", items[1].Actions.Single().Name);
+            Assert.Equal("user:delete", items[1].Actions.Single().ActionCode);
             Assert.Empty(items[0].SubPages);
 
             var filtered = await service.GetAdminPageAsync(new AppMenuPageRequest { ClientAppId = 8, Keyword = "另一" });
             var filteredData = Assert.IsType<PagedList<AppMenuRow>>(Assert.IsType<VivApiResult<PagedList<AppMenuRow>>>(filtered).Data);
             Assert.Equal(1, filteredData.TotalCount);
             Assert.Equal("另一个", filteredData.Items.Single().Title);
+        }
+
+        [Fact]
+        public async Task 菜单编码去空白_冒号留给动作编码()
+        {
+            var menus = new MenuProbe();
+            var service = MenuServiceOf(
+                new ContextProbe { UserId = 7 },
+                new UserProbe(Super()),
+                new AppProbe { Apps = [App(1, "根控制台", "viv-rootadmin-app", "secret")] },
+                menus);
+
+            var saved = await service.SaveForAppAsync(new SaveAppMenuRequest
+            {
+                ClientAppId = 1,
+                Title = "用户",
+                MenuCode = "  user  ",
+                Type = EmMenuType.Page,
+                IsVisible = true,
+                Status = EmStatus.Enabled
+            });
+            Assert.Equal(200, saved.Code);
+            Assert.Equal("user", menus.Rows.Single().MenuCode);
+
+            var colon = new SaveAppMenuRequest
+            {
+                ClientAppId = 1,
+                Title = "坏编码",
+                MenuCode = "user:add",
+                Type = EmMenuType.Page,
+                IsVisible = true,
+                Status = EmStatus.Enabled
+            };
+            Assert.Equal("菜单编码不能包含冒号", colon.Validate());
         }
 
         [Fact]
@@ -363,6 +399,11 @@ namespace Viv.Apex.Tests
             public Task<bool> SoftDeleteRoleAsync(long roleId) => throw new NotSupportedException();
             public Task<AtUserRole?> GetRoleAsync(long roleId) => throw new NotSupportedException();
             public Task<PagedList<AtUserRole>> GetRolePagedListAsync(IApiPagedRequest request) => throw new NotSupportedException();
+            public Task<AtUser?> FindByNameAsync(EmUserType userType, string name) => throw new NotSupportedException();
+            public Task<AtUserRole?> FindRoleByCodeAsync(EmUserType userType, string roleCode) => throw new NotSupportedException();
+            public Task<List<AtUserRoleRelation>> ListRelationsByUsersAsync(IReadOnlyList<long> userIds) => throw new NotSupportedException();
+            public Task ReplaceUserRolesAsync(long userId, IReadOnlyList<long> roleIds) => throw new NotSupportedException();
+            public Task<bool> RoleInUseAsync(long roleId) => throw new NotSupportedException();
         }
 
         private sealed class AppProbe : IClientAppRepository
@@ -492,6 +533,7 @@ namespace Viv.Apex.Tests
                             ? parentTitle
                             : string.Empty,
                         Title = row.Title ?? string.Empty,
+                        MenuCode = row.MenuCode,
                         Type = row.Type,
                         Icon = row.Icon,
                         Sort = row.Sort,

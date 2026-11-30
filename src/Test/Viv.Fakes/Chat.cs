@@ -22,6 +22,12 @@ public sealed class StubChatUserRepository : IChatUserRepository
     public Task<EtChatUser?> GetByOwnerAsync(long ownerSubjectId)
         => Task.FromResult(Users.FirstOrDefault(x => x.OwnerSubjectId == ownerSubjectId));
 
+    public Task<EtChatUser?> GetAsync(long realmId, long userId)
+        => Task.FromResult(Users.FirstOrDefault(x => x.RealmId == realmId && x.Id == userId));
+
+    public Task<List<EtChatUser>> GetManyAsync(long realmId, IReadOnlyList<long> userIds)
+        => Task.FromResult(Users.Where(x => x.RealmId == realmId && userIds.Contains(x.Id)).ToList());
+
     public Task<long> AddAsync(EtChatUser user)
     {
         var id = NextChatUserId++;

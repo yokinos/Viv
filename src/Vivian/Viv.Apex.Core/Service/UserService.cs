@@ -1,18 +1,30 @@
 using Viv.Apex.Core.Entity.Dto.User;
 using Viv.Apex.Core.Entity.Vo.User;
+using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
+using Viv.Apex.Core.Module.Access;
+using Viv.Contracts.Interface;
+using Viv.Delusion.Generic;
+using Viv.Delusion.Magic;
+using Viv.Delusion.Security;
 using Viv.Elysia.Request;
 using Viv.Engine;
+using Viv.Entity.Database.Apex;
+using Viv.Entity.Enums;
 
 namespace Viv.Apex.Core.Service
 {
     public class UserService : IUserService
     {
         private readonly IMenuService _menu;
+        private readonly IVivContext _context;
+        private readonly IUserRepository _users;
 
-        public UserService(IMenuService menu)
+        public UserService(IMenuService menu, IVivContext context, IUserRepository users)
         {
             _menu = menu;
+            _context = context;
+            _users = users;
         }
 
         public async Task<VivApiResult> GetLoginDataAsync(ApiEmptyRequest request)
@@ -30,6 +42,219 @@ namespace Viv.Apex.Core.Service
         public async Task<VivApiResult> GetUserAsync(GetUserRequest request)
         {
             return VivApiResult.Success();
+        }
+
+        public async Task<VivApiResult> GetStaffPageAsync(StaffPageRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var paged = await _users.GetUserPagedListAsync(request);
+            var ids = paged.Items.Select(x => x.Id).ToList();
+            var relations = await _users.ListRelationsByUsersAsync(ids);
+            var roleIds = relations.Select(x => x.RoleId).Distinct().ToList();
+            var roles = new Dictionary<long, string>();
+            foreach (var roleId in roleIds)
+            {
+                var role = await _users.GetRoleAsync(roleId);
+                if (role is not null) roles[role.Id] = role.Name ?? string.Empty;
+            }
+
+            var namesByUser = relations
+                .GroupBy(x => x.UserId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => roles.GetValueOrDefault(x.RoleId))
+                        .Where(name => !string.IsNullOrEmpty(name))
+                        .Cast<string>()
+                        .ToList());
+
+            var rows = new PagedList<StaffListItem>(paged.PageIndex, paged.PageSize)
+            {
+                TotalCount = paged.TotalCount,
+                TotalPages = paged.TotalPages,
+                IsHaveFrontPage = paged.IsHaveFrontPage,
+                IsHaveNextPage = paged.IsHaveNextPage,
+                Items = paged.Items.Select(user => new StaffListItem
+                {
+                    Id = user.Id,
+                    Name = user.Name ?? string.Empty,
+                    NickName = user.NickName,
+                    Phone = user.Phone,
+                    IsSuperAdmin = user.IsSuperAdmin,
+                    Status = user.Status,
+                    RoleNames = namesByUser.GetValueOrDefault(user.Id) ?? []
+                }).ToList()
+            };
+
+            return VivApiResult<PagedList<StaffListItem>>.Success(rows);
+        }
+
+        public async Task<VivApiResult> SaveStaffAsync(SaveStaffRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var name = request.Name.Trim();
+            var phone = request.Phone.Trim();
+            var password = request.Password?.Trim();
+
+            var occupiedName = await _users.FindByNameAsync(EmUserType.Master, name);
+            if (occupiedName is not null && occupiedName.Id != request.Id)
+                return VivApiResult.Failed("登录名已被使用");
+
+            var occupiedPhone = await _users.GetUserByPhoneAsync(phone, EmUserType.Master, 0);
+            if (occupiedPhone is not null && occupiedPhone.Id != request.Id)
+                return VivApiResult.Failed("手机号已被使用");
+
+            if (request.Id <= 0)
+            {
+                var (hash, salt) = PasswordHash.Hash(password!);
+                var created = new AtUser
+                {
+                    Id = IdMagic.NextId(),
+                    UserType = EmUserType.Master,
+                    Name = name,
+                    NickName = BlankToNull(request.NickName),
+                    Phone = phone,
+                    Password = hash,
+                    Salt = salt,
+                    IsSuperAdmin = false,
+                    Status = request.Status
+                };
+                await _users.AddUserAsync(created);
+                return VivApiResult<long>.Success(created.Id);
+            }
+
+            var existing = await _users.GetUserAsync(request.Id);
+            if (existing is null || existing.UserType != EmUserType.Master)
+                return VivApiResult.Failed("员工不存在");
+
+            if (existing.Id == _context.UserId && request.Status != EmStatus.Enabled)
+                return VivApiResult.Failed("不能停用自己");
+
+            existing.Name = name;
+            existing.NickName = BlankToNull(request.NickName);
+            existing.Phone = phone;
+            if (!existing.IsSuperAdmin)
+                existing.Status = request.Status;
+
+            if (!string.IsNullOrEmpty(password))
+            {
+                var (hash, salt) = PasswordHash.Hash(password);
+                existing.Password = hash;
+                existing.Salt = salt;
+            }
+
+            await _users.UpdateUserAsync(existing);
+            return VivApiResult<long>.Success(existing.Id);
+        }
+
+        public async Task<VivApiResult> GetStaffRolesAsync(ApiIdRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var user = await _users.GetUserAsync(request.Id);
+            if (user is null || user.UserType != EmUserType.Master)
+                return VivApiResult.Failed("员工不存在");
+
+            var roles = await _users.GetUserRolesAsync(request.Id);
+            return VivApiResult<StaffRolesOutput>.Success(new StaffRolesOutput
+            {
+                RoleIds = roles.Select(x => x.Id).ToList()
+            });
+        }
+
+        public async Task<VivApiResult> SaveStaffRolesAsync(SaveStaffRolesRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var user = await _users.GetUserAsync(request.UserId);
+            if (user is null || user.UserType != EmUserType.Master)
+                return VivApiResult.Failed("员工不存在");
+
+            var roleIds = request.RoleIds.Distinct().ToList();
+            foreach (var roleId in roleIds)
+            {
+                var role = await _users.GetRoleAsync(roleId);
+                if (role is null || role.UserType != EmUserType.Master)
+                    return VivApiResult.Failed("角色不存在");
+            }
+
+            await _users.ReplaceUserRolesAsync(user.Id, roleIds);
+            return VivApiResult.Success();
+        }
+
+        public async Task<VivApiResult> GetRolePageAsync(RolePageRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var paged = await _users.GetRolePagedListAsync(request);
+            var rows = new PagedList<RoleListItem>(paged.PageIndex, paged.PageSize)
+            {
+                TotalCount = paged.TotalCount,
+                TotalPages = paged.TotalPages,
+                IsHaveFrontPage = paged.IsHaveFrontPage,
+                IsHaveNextPage = paged.IsHaveNextPage,
+                Items = paged.Items.Select(role => new RoleListItem
+                {
+                    Id = role.Id,
+                    Name = role.Name ?? string.Empty,
+                    RoleCode = role.RoleCode ?? string.Empty,
+                    Remark = role.Remark,
+                    Status = role.Status
+                }).ToList()
+            };
+
+            return VivApiResult<PagedList<RoleListItem>>.Success(rows);
+        }
+
+        public async Task<VivApiResult> SaveRoleAsync(SaveRoleRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var name = request.Name.Trim();
+            var code = request.RoleCode.Trim();
+
+            var occupied = await _users.FindRoleByCodeAsync(EmUserType.Master, code);
+            if (occupied is not null && occupied.Id != request.Id)
+                return VivApiResult.Failed("角色编码已被使用");
+
+            if (request.Id <= 0)
+            {
+                var created = new AtUserRole
+                {
+                    Id = IdMagic.NextId(),
+                    Name = name,
+                    RoleCode = code,
+                    UserType = EmUserType.Master,
+                    Remark = BlankToNull(request.Remark),
+                    Status = request.Status
+                };
+                await _users.AddRoleAsync(created);
+                return VivApiResult<long>.Success(created.Id);
+            }
+
+            var existing = await _users.GetRoleAsync(request.Id);
+            if (existing is null || existing.UserType != EmUserType.Master)
+                return VivApiResult.Failed("角色不存在");
+
+            existing.Name = name;
+            existing.RoleCode = code;
+            existing.Remark = BlankToNull(request.Remark);
+            existing.Status = request.Status;
+            await _users.UpdateRoleAsync(existing);
+            return VivApiResult<long>.Success(existing.Id);
+        }
+
+        private static string? BlankToNull(string? value)
+        {
+            var text = value?.Trim();
+            return string.IsNullOrEmpty(text) ? null : text;
         }
     }
 }

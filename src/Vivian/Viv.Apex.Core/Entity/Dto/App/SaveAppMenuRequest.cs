@@ -7,5 +7,12 @@ namespace Viv.Apex.Core.Entity.Dto.App
     {
         /// <summary>菜单所属的客户端应用 Id。</summary>
         public long ClientAppId { get; set; }
+
+        public override string Validate()
+        {
+            if (ClientAppId <= 0)
+                return "请指定应用";
+            return base.Validate();
+        }
     }
 }

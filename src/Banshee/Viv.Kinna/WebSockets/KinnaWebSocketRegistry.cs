@@ -23,7 +23,9 @@ namespace Viv.Kinna.WebSockets
     {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
-            // 中文直出，不转义成 \uXXXX。下行载荷全是对话文本，转义会让体积翻倍
+            // 中文直出，不转义成 \uXXXX。下行载荷全是对话文本，转义会让体积翻倍。
+            // 信封的 args 是 object[]，业务载荷的具体类型到运行时才知道，这里继续走反射。
+            // 源生成只用于上行的 KinnaClientMessage（见 KinnaJsonContext）
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
@@ -249,6 +251,10 @@ namespace Viv.Kinna.WebSockets
         /// <summary>
         /// 发一帧给组内所有本机连接，返回成功入队的条数。
         /// <paramref name="excludedConnectionIds"/> 是要剔掉的连接（发起这次请求的那条）。
+        ///
+        /// 直接走组表，不先把成员 Id 拷成一份列表：大群每条消息都拷一遍，而帧本身只编码一次。
+        /// 编码推迟到真有接收方再做——本机只剩发起端时，剔掉它之后没有人要收，编码是白做的。
+        /// 跟不上的连接先记下来，遍历结束后再摘。遍历途中摘会改正在枚举的那本字典。
         /// </summary>
         internal int SendToGroup(
             string groupName,
@@ -261,22 +267,80 @@ namespace Viv.Kinna.WebSockets
                 return 0;
             }
 
-            if (excludedConnectionIds is not { Count: > 0 })
-            {
-                return SendMany([.. members.Keys], method, args);
-            }
+            byte[]? frame = null;
+            var sent = 0;
+            List<string>? drop = null;
 
-            // 组内成员逐个比对：排除集通常只有一条，用 HashSet 反而是额外分配
-            var targets = new List<string>(members.Count);
             foreach (var connectionId in members.Keys)
             {
-                if (!excludedConnectionIds.Contains(connectionId))
+                if (IsExcluded(connectionId, excludedConnectionIds))
                 {
-                    targets.Add(connectionId);
+                    continue;
+                }
+
+                if (!_connections.TryGetValue(connectionId, out var connection))
+                {
+                    continue;
+                }
+
+                frame ??= Encode(method, args);
+
+                switch (Deliver(connection, frame))
+                {
+                    case FrameDelivery.Sent:
+                        sent++;
+                        break;
+                    case FrameDelivery.Drop:
+                        (drop ??= []).Add(connectionId);
+                        break;
+                    case FrameDelivery.Ignored:
+                        break;
                 }
             }
 
-            return SendMany(targets, method, args);
+            if (drop != null)
+            {
+                foreach (var connectionId in drop)
+                {
+                    Unbind(connectionId);
+                }
+            }
+
+            return sent;
+        }
+
+        /// <summary>
+        /// 排除集通常只有一条（发起这次请求的那个端）。按序号比，不为它建 HashSet。
+        /// </summary>
+        private static bool IsExcluded(string connectionId, IReadOnlyCollection<string>? excluded)
+        {
+            if (excluded is not { Count: > 0 })
+            {
+                return false;
+            }
+
+            if (excluded is IReadOnlyList<string> list)
+            {
+                for (var i = 0; i < list.Count; i++)
+                {
+                    if (string.Equals(list[i], connectionId, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            foreach (var id in excluded)
+            {
+                if (string.Equals(id, connectionId, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         internal void AddToGroup(string connectionId, string groupName)
@@ -425,18 +489,29 @@ namespace Viv.Kinna.WebSockets
             }
         }
 
-        private bool Enqueue(string connectionId, KinnaWebSocketConnection connection, byte[] frame)
+        private enum FrameDelivery
+        {
+            Sent,
+            Ignored,
+            Drop
+        }
+
+        /// <summary>
+        /// 入队一帧。Drop 表示这条连接已经跟不上，调用方负责摘表。
+        /// 群发把摘表推迟到遍历结束：遍历途中摘组会改正在枚举的字典。
+        /// </summary>
+        private static FrameDelivery Deliver(KinnaWebSocketConnection connection, byte[] frame)
         {
             if (connection.TryEnqueue(frame))
             {
-                return true;
+                return FrameDelivery.Sent;
             }
 
             // 关闭流程已经开始：这一帧注定发不出去（收到过对端 Close，或服务端已排了关闭帧）。
             // 再走 Unbind→Abort 只会抢掉还没被客户端读走的关闭帧，客户端看到的是 1006 而不是原因
             if (connection.IsClosing)
             {
-                return false;
+                return FrameDelivery.Ignored;
             }
 
             // 队列满 = 慢客户端被踢。这条路径以前完全静默：连接没了、消息也没了，
@@ -447,8 +522,21 @@ namespace Viv.Kinna.WebSockets
                 KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.QueueFull);
             }
 
-            Unbind(connectionId);
-            return false;
+            return FrameDelivery.Drop;
+        }
+
+        private bool Enqueue(string connectionId, KinnaWebSocketConnection connection, byte[] frame)
+        {
+            switch (Deliver(connection, frame))
+            {
+                case FrameDelivery.Sent:
+                    return true;
+                case FrameDelivery.Drop:
+                    Unbind(connectionId);
+                    return false;
+                default:
+                    return false;
+            }
         }
 
         private static byte[] Encode(string method, object?[] args)

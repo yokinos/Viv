@@ -44,5 +44,8 @@ namespace Viv.Apex.Core.IRepository
         /// 分页查询配置
         /// </summary>
         Task<PagedList<AtClientAppSetting>> GetSettingPagedListAsync(IApiPagedRequest request);
+
+        /// <summary>丢掉某个 Key 的缓存。改 Key 时旧 Key 还要单独清一次。</summary>
+        Task ForgetAsync(long clientAppId, string configKey);
     }
 }

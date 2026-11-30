@@ -15,6 +15,9 @@ namespace Viv.Apex.Core.Entity.Vo.Menu
         /// <summary>动作名称</summary>
         public string Name { get; set; } = string.Empty;
 
+        /// <summary>动作编码。空表示只能做前端按钮显隐，服务端查不到它。</summary>
+        public string? ActionCode { get; set; }
+
         /// <summary>排序号，越小越靠前</summary>
         public int Sort { get; set; }
 
@@ -30,6 +33,7 @@ namespace Viv.Apex.Core.Entity.Vo.Menu
             Id = action.Id,
             MenuId = action.MenuId,
             Name = action.Name ?? string.Empty,
+            ActionCode = action.ActionCode,
             Sort = action.Sort,
             Remark = action.Remark,
             Status = action.Status

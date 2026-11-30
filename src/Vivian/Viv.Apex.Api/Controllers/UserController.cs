@@ -2,8 +2,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using Viv.Apex.Core.Entity.Dto.User;
 using Viv.Apex.Core.Entity.Vo.User;
 using Viv.Apex.Core.IService;
+using Viv.Delusion.Generic;
 using Viv.Elysia.Attributes;
 using Viv.Elysia.Request;
 using Viv.Entity.Enums;
@@ -36,6 +38,53 @@ namespace Viv.Apex.Api.Controllers
         public async Task<IActionResult> GetLoginDataAsync(ApiEmptyRequest request)
         {
             return await _userService.GetLoginDataAsync(request);
+        }
+
+        /// <summary>平台员工分页。不含口令。</summary>
+        [ProducesResponseType(typeof(PagedList<StaffListItem>), StatusCodes.Status200OK)]
+        [HttpPost("getStaffPage")]
+        public async Task<IActionResult> GetStaffPageAsync(StaffPageRequest request)
+        {
+            return await _userService.GetStaffPageAsync(request);
+        }
+
+        /// <summary>新增或更新平台员工。Id 为 0 是新增，口令只在提交时更新。</summary>
+        [ProducesResponseType(typeof(long), StatusCodes.Status200OK)]
+        [HttpPost("saveStaff")]
+        public async Task<IActionResult> SaveStaffAsync(SaveStaffRequest request)
+        {
+            return await _userService.SaveStaffAsync(request);
+        }
+
+        /// <summary>一名员工当前挂着的角色。</summary>
+        [ProducesResponseType(typeof(StaffRolesOutput), StatusCodes.Status200OK)]
+        [HttpPost("getStaffRoles")]
+        public async Task<IActionResult> GetStaffRolesAsync(ApiIdRequest request)
+        {
+            return await _userService.GetStaffRolesAsync(request);
+        }
+
+        /// <summary>替换一名员工的角色。</summary>
+        [HttpPost("saveStaffRoles")]
+        public async Task<IActionResult> SaveStaffRolesAsync(SaveStaffRolesRequest request)
+        {
+            return await _userService.SaveStaffRolesAsync(request);
+        }
+
+        /// <summary>平台角色分页。</summary>
+        [ProducesResponseType(typeof(PagedList<RoleListItem>), StatusCodes.Status200OK)]
+        [HttpPost("getRolePage")]
+        public async Task<IActionResult> GetRolePageAsync(RolePageRequest request)
+        {
+            return await _userService.GetRolePageAsync(request);
+        }
+
+        /// <summary>新增或更新平台角色。Id 为 0 是新增。</summary>
+        [ProducesResponseType(typeof(long), StatusCodes.Status200OK)]
+        [HttpPost("saveRole")]
+        public async Task<IActionResult> SaveRoleAsync(SaveRoleRequest request)
+        {
+            return await _userService.SaveRoleAsync(request);
         }
     }
 }

@@ -35,6 +35,7 @@ namespace Viv.Apex.Core.Entity.Dto.App
                 SELECT m.Id,
                        m.ParentId,
                        m.Title,
+                       m.MenuCode,
                        m.Type,
                        m.Icon,
                        m.Sort,
@@ -55,6 +56,13 @@ namespace Viv.Apex.Core.Entity.Dto.App
             sql.AppendLine().Append("ORDER BY m.Type, m.ParentId, m.Sort, m.Id");
 
             return (sql.ToString(), new { ClientAppId, Keyword = $"%{keyword}%" });
+        }
+
+        public override string Validate()
+        {
+            if (ClientAppId <= 0)
+                return "请指定应用";
+            return base.Validate();
         }
     }
 }

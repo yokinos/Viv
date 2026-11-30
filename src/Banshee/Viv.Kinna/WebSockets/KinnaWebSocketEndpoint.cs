@@ -481,10 +481,12 @@ namespace Viv.Kinna.WebSockets
                         continue;
                     }
 
-                    var payload = message.ToArray();
+                    // 拼包流的内部缓冲区比 Length 大，只把有效段交给解析。
+                    // 解析是同步的，返回前字符串已经拷走；然后把 Length 归零，下一条从头写。
+                    // 不 ToArray：心跳是最高频的上行，每条都拷一份完整 JSON 没有用处
+                    var length = (int)message.Length;
+                    var parsed = KinnaWebSocketProtocol.Parse(message.GetBuffer().AsSpan(0, length));
                     message.SetLength(0);
-
-                    var parsed = KinnaWebSocketProtocol.Parse(payload);
 
                     if (parsed?.Type == null)
                     {

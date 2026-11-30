@@ -30,6 +30,7 @@ namespace Viv.Herta.Tests
             StubChatGroupRepository Groups,
             StubChatGroupMemberRepository GroupMembers,
             StubPresenceStore Presence,
+            StubChatBlackRepository Blacks,
             TestContext Context);
 
         private static Sut Create(long userId = ContextUserId)
@@ -40,19 +41,21 @@ namespace Viv.Herta.Tests
             var groups = new StubChatGroupRepository();
             var groupMembers = new StubChatGroupMemberRepository();
             var presence = new StubPresenceStore();
+            var blacks = new StubChatBlackRepository();
             var context = new TestContext
             {
                 Snapshot = new VivContextContent { AppId = 7, SubjectId = SubjectId, UserId = userId }
             };
 
             return new Sut(
-                new ChatService(outbox, context, sessions, messages, groups, groupMembers, presence),
+                new ChatService(outbox, context, sessions, messages, groups, groupMembers, presence, blacks),
                 outbox,
                 sessions,
                 messages,
                 groups,
                 groupMembers,
                 presence,
+                blacks,
                 context);
         }
 
@@ -703,6 +706,62 @@ namespace Viv.Herta.Tests
             Assert.True(result.Code >= 200);
             Assert.Equal((TargetId, 77L), Assert.Single(sut.GroupMembers.LastReadWrites));
             Assert.Empty(sut.Sessions.LastReadWrites);
+        }
+
+        [Fact]
+        public async Task SendMessage_任一方拉黑_不落库()
+        {
+            var sut = Create();
+            sut.Blacks.Blocked = true;
+
+            var result = await sut.Service.SendMessageAsync(CreateRequest());
+
+            Assert.False(result.Code >= 200);
+            Assert.Contains("无法向该用户发送消息", result.Message);
+            Assert.Empty(sut.Messages.Appended);
+            Assert.Empty(sut.Outbox.Enqueued);
+        }
+
+        [Fact]
+        public async Task GetGroup_成员能看到群资料()
+        {
+            var sut = Create();
+            sut.Groups.Group = new EtGroupChat
+            {
+                Id = 40,
+                RealmId = SubjectId,
+                Name = "设计组",
+                OwnerUserId = ContextUserId,
+                MaxMemberCount = 200,
+                AllowMemberInvite = true
+            };
+            sut.GroupMembers.GroupMembers =
+            [
+                new EtGroupChatMember { UserId = ContextUserId, MemberRole = 2 },
+                new EtGroupChatMember { UserId = TargetId, MemberRole = 0 }
+            ];
+
+            var result = await sut.Service.GetGroupAsync(40);
+
+            Assert.True(result.Code >= 200);
+            var typed = Assert.IsType<VivApiResult<GroupDetailOutput>>(result);
+            var detail = typed.Data!;
+            Assert.Equal("设计组", detail.Name);
+            Assert.Equal(2, detail.MemberCount);
+            Assert.True(detail.AllowMemberInvite);
+        }
+
+        [Fact]
+        public async Task GetGroup_不是成员_拒绝()
+        {
+            var sut = Create();
+            sut.Groups.Group = new EtGroupChat { Id = 40, Name = "设计组", OwnerUserId = 99 };
+            sut.GroupMembers.GroupMembers = [new EtGroupChatMember { UserId = 99 }];
+
+            var result = await sut.Service.GetGroupAsync(40);
+
+            Assert.False(result.Code >= 200);
+            Assert.Contains("不在该群", result.Message);
         }
     }
 }

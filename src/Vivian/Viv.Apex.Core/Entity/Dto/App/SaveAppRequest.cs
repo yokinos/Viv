@@ -49,5 +49,16 @@ namespace Viv.Apex.Core.Entity.Dto.App
         [StringLength(500)]
         [DisplayName("备注")]
         public string? Remark { get; set; }
+
+        public override string Validate()
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+                return "应用名称不能为空";
+            if (string.IsNullOrWhiteSpace(AppKey))
+                return "AppKey 不能为空";
+            if (!Enum.IsDefined(Platform) || !Enum.IsDefined(ClientStack) || !Enum.IsDefined(Source) || !Enum.IsDefined(Status))
+                return "应用参数不正确";
+            return base.Validate();
+        }
     }
 }

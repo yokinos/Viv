@@ -85,5 +85,8 @@ namespace Viv.Apex.Core.Repository
             var (sql, parameter) = request.GetSqlQuery();
             return await _dbContext.PageAsync<AtClientAppSetting>(sql, request.PageIndex, request.PageSize, parameter);
         }
+
+        public Task ForgetAsync(long clientAppId, string configKey)
+            => RefreshAsync(clientAppId, configKey);
     }
 }

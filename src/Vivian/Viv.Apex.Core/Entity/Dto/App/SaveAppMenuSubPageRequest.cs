@@ -39,5 +39,18 @@ namespace Viv.Apex.Core.Entity.Dto.App
 
         /// <summary>启用 / 禁用</summary>
         public EmStatus Status { get; set; }
+
+        public override string Validate()
+        {
+            if (ClientAppId <= 0)
+                return "请指定应用";
+            if (MenuId <= 0)
+                return "请指定页面";
+            if (string.IsNullOrWhiteSpace(Title))
+                return "子页面名称不能为空";
+            if (!Enum.IsDefined(Status))
+                return "状态不正确";
+            return base.Validate();
+        }
     }
 }

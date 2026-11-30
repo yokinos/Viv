@@ -44,5 +44,14 @@ namespace Viv.Apex.Core.IRepository
         /// 分页查询轮播
         /// </summary>
         Task<PagedList<AtClientAppCarousel>> GetPagedListAsync(IApiPagedRequest request);
+
+        /// <summary>按 Id 取，不走位置缓存。</summary>
+        Task<AtClientAppCarousel?> GetByIdAsync(long id);
+
+        /// <summary>按 Id 软删，并清掉该位置的缓存。</summary>
+        Task<bool> SoftDeleteByIdAsync(long id);
+
+        /// <summary>丢掉某个位置的缓存。改位置时旧位置还要单独清一次。</summary>
+        Task ForgetAsync(long clientAppId, byte position);
     }
 }

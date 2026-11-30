@@ -14,22 +14,23 @@ namespace Viv.Kinna.WebSockets
     /// </summary>
     internal static class KinnaWebSocketProtocol
     {
-        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
         /// <summary>
         /// 解析一条上行帧。格式不对返回 null——调用方忽略即可，不必断连接：
         /// 客户端可能只是发了个别的指令，服务端不认识不代表它是恶意的。
+        ///
+        /// 直接吃调用方的缓冲区。读循环的拼包流在这次调用返回前不会被改写，
+        /// 反序列化自己会把要用的字符串拷走，这里不必再 <c>ToArray</c> 一份。
         /// </summary>
-        internal static KinnaClientMessage? Parse(byte[] utf8)
+        internal static KinnaClientMessage? Parse(ReadOnlySpan<byte> utf8)
         {
-            if (utf8.Length == 0)
+            if (utf8.IsEmpty)
             {
                 return null;
             }
 
             try
             {
-                return JsonSerializer.Deserialize<KinnaClientMessage>(utf8, JsonOptions);
+                return JsonSerializer.Deserialize(utf8, KinnaJsonContext.Default.KinnaClientMessage);
             }
             catch (JsonException)
             {

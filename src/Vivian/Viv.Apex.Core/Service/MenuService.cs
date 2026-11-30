@@ -143,9 +143,8 @@ namespace Viv.Apex.Core.Service
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
-            var name = request.Name?.Trim();
-            if (string.IsNullOrEmpty(name))
-                return VivApiResult.Failed("动作名称不能为空");
+            var name = request.Name.Trim();
+            var actionCode = NormalizeCode(request.ActionCode);
 
             // 动作只挂在页面菜单上（AtMenuAction.MenuId 外键），目录和子页面都不行
             var menu = await _menus.GetAsync(request.MenuId);
@@ -161,7 +160,7 @@ namespace Viv.Apex.Core.Service
                     return VivApiResult.Failed("动作不存在");
 
                 existing.Name = name;
-                existing.ActionCode = request.ActionCode;
+                existing.ActionCode = actionCode;
                 existing.Sort = request.Sort;
                 existing.Remark = request.Remark;
                 existing.Status = request.Status;
@@ -175,7 +174,7 @@ namespace Viv.Apex.Core.Service
                     MenuId = menu.Id,
                     BitIndex = await _actions.NextBitIndexAsync(menu.ClientAppId),
                     Name = name,
-                    ActionCode = request.ActionCode,
+                    ActionCode = actionCode,
                     Sort = request.Sort,
                     Remark = request.Remark,
                     Status = request.Status
@@ -215,9 +214,7 @@ namespace Viv.Apex.Core.Service
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
-            var title = request.Title?.Trim();
-            if (string.IsNullOrEmpty(title))
-                return VivApiResult.Failed("子页面名称不能为空");
+            var title = request.Title.Trim();
 
             // 子页面依附页面菜单（AtMenuSubPage.MenuId 外键），目录不能有子页面
             var menu = await _menus.GetAsync(request.MenuId);
@@ -287,16 +284,12 @@ namespace Viv.Apex.Core.Service
 
         private async Task<VivApiResult> SaveCoreAsync(long appId, IMenuRouteAdapter adapter, SaveMenuRequest request)
         {
-            var title = request.Title?.Trim();
-            if (string.IsNullOrEmpty(title))
-                return VivApiResult.Failed("菜单名称不能为空");
+            var title = request.Title.Trim();
+            var menuCode = NormalizeCode(request.MenuCode);
 
             // 路由配置必须能被当前技术栈解释，否则坏 JSON 要到客户端渲染时才暴露
             if (!adapter.IsValidConfig(request.RouteConfig))
                 return VivApiResult.Failed("路由配置格式不正确");
-
-            if (request.ParentId < 0)
-                return VivApiResult.Failed("父菜单不合法");
 
             AtMenu? existing = null;
             if (request.Id > 0)
@@ -304,9 +297,6 @@ namespace Viv.Apex.Core.Service
                 existing = await _menus.GetAsync(request.Id);
                 if (existing is null || existing.ClientAppId != appId)
                     return VivApiResult.Failed("菜单不存在");
-
-                if (request.ParentId == request.Id)
-                    return VivApiResult.Failed("不能把自己设为父菜单");
 
                 if (await IsDescendantAsync(request.ParentId, request.Id))
                     return VivApiResult.Failed("不能挂到自己的子菜单下");
@@ -327,7 +317,7 @@ namespace Viv.Apex.Core.Service
                     ParentId = request.ParentId,
                     BitIndex = await _menus.NextBitIndexAsync(appId),
                     Title = title,
-                    MenuCode = request.MenuCode,
+                    MenuCode = menuCode,
                     Type = request.Type,
                     Icon = request.Icon,
                     Sort = request.Sort,
@@ -341,7 +331,7 @@ namespace Viv.Apex.Core.Service
             {
                 existing.ParentId = request.ParentId;
                 existing.Title = title;
-                existing.MenuCode = request.MenuCode;
+                existing.MenuCode = menuCode;
                 existing.Type = request.Type;
                 existing.Icon = request.Icon;
                 existing.Sort = request.Sort;
@@ -405,6 +395,13 @@ namespace Viv.Apex.Core.Service
                 return (null, VivApiResult.Failed(missingAsDisabled ? "客户端不存在或已停用" : "客户端不存在"));
 
             return (app, null);
+        }
+
+        /// <summary>编码去空白。空串当没填，避免库里留下和 null 不等价的空编码。</summary>
+        private static string? NormalizeCode(string? code)
+        {
+            var text = code?.Trim();
+            return string.IsNullOrEmpty(text) ? null : text;
         }
 
         /// <summary>candidateParentId 是不是 menuId 的后代（防止把父级挂到自己下面成环）</summary>

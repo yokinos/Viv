@@ -21,6 +21,8 @@ namespace Viv.Herta.Core.IService
 
         Task<VivApiResult> RemoveGroupMembersAsync(RemoveGroupMembersRequest request);
 
+        Task<VivApiResult> GetGroupAsync(long groupId);
+
         Task<VivApiResult> ListGroupMembersAsync(long groupId);
 
         /// <summary>只能撤自己发的，且限时</summary>
