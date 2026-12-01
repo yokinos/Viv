@@ -10,15 +10,13 @@ namespace Viv.Entity.Database.Apex
     /// 系统售卖版本主表（平台统一制定）。
     ///
     /// <para><b>版本只由运营平台定义</b>，代理商不能自己造版本 —— 要定制就向平台购买新版本。
-    /// 代理能卖哪些版本由 <see cref="AtOrgSystemVersion"/> 决定，能卖到什么程度由
-    /// <c>AtOrgAppRelation.Max*Mask</c>（售卖天花板）兜底：售卖时
-    /// <b>授权掩码 = 版本掩码 AND 代理上限</b>，两头都卡住才叫控制。</para>
+    /// 代理能卖哪些版本由 <see cref="AtOrgSystemVersion"/> 决定。
+    /// 客户能用哪些应用，由 <see cref="AtSystemVersionAppRelation"/> 的当前行决定。</para>
     ///
-    /// <para><b>版本不可原地修改</b>：改功能就新建版本、把旧版本 <c>Status</c> 置停用。
-    /// 客户权限是售卖时写进 <c>AtCompany/TenantAppRelation</c> 的掩码快照，不受版本变动影响；
-    /// 但版本编码会进合同与续费记录，原地改会让「卖给客户的是什么」失去可追溯性。</para>
-    ///
-    /// <para>仅存储套餐基础信息，各 App 独立权限存放于 <see cref="AtSystemVersionAppRelation"/>。</para>
+    /// <para><b>版本可以改，改完立即生效</b>：名称、价格、状态、绑定的应用都改当前这一行。
+    /// 租户和公司只存版本 Id，登录时再读关联表。
+    /// 停用版本或拿掉某个应用，已经买了这个版本的客户马上失去对应应用，不另存一份掩码。
+    /// 编码会进合同与续费记录，发出后不要改。</para>
     /// </summary>
     public class AtSystemVersion : EntityBase, ISoftDeleted, ICreatedAt, ICreatedBy, IUpdatedAt, IUpdatedBy
     {

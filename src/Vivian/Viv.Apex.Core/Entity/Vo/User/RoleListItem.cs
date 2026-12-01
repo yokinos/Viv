@@ -19,5 +19,8 @@ namespace Viv.Apex.Core.Entity.Vo.User
 
         /// <summary>启用或停用。</summary>
         public EmStatus Status { get; set; }
+
+        /// <summary>已分配的应用数。一行授权（哪怕掩码是 0）算一个。</summary>
+        public int AppCount { get; set; }
     }
 }

@@ -25,5 +25,11 @@ namespace Viv.Apex.Core.IService
 
         /// <summary>新增或更新平台角色。</summary>
         Task<VivApiResult> SaveRoleAsync(SaveRoleRequest request);
+
+        /// <summary>一个角色在各应用上已勾的菜单和动作。</summary>
+        Task<VivApiResult> GetRoleGrantsAsync(ApiIdRequest request);
+
+        /// <summary>替换一个角色绑定的应用和权限位。</summary>
+        Task<VivApiResult> SaveRoleGrantsAsync(SaveRoleGrantsRequest request);
     }
 }

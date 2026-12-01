@@ -113,6 +113,64 @@ namespace Viv.Apex.Core.Service
             return VivApiResult<List<MenuOption>>.Success(options);
         }
 
+        public async Task<VivApiResult> GetPermissionTreeAsync(ApiIdRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var app = await RequireAppAsync(request.Id);
+            if (app.Error is not null) return app.Error;
+
+            var menus = await _menus.GetByAppAsync(app.App!.Id);
+            var actions = menus.Count == 0
+                ? []
+                : await _actions.ListByMenuIdsAsync(menus.Select(x => x.Id).ToList());
+            var actionsByMenu = actions.ToLookup(x => x.MenuId);
+            var childrenByParent = menus.ToLookup(x => x.ParentId);
+            var ids = menus.Select(x => x.Id).ToHashSet();
+
+            List<NodeItem> Build(long parentId) => childrenByParent[parentId]
+                .OrderBy(x => x.Sort)
+                .ThenBy(x => x.Id)
+                .Select(menu =>
+                {
+                    var children = Build(menu.Id);
+                    children.AddRange(actionsByMenu[menu.Id]
+                        .OrderBy(x => x.Sort)
+                        .ThenBy(x => x.Id)
+                        .Select(action => new NodeItem
+                        {
+                            Id = action.Id,
+                            Title = action.Name ?? string.Empty,
+                            Kind = EmPermissionNodeKind.Action
+                        }));
+
+                    return new NodeItem
+                    {
+                        Id = menu.Id,
+                        Title = menu.Title ?? string.Empty,
+                        Kind = menu.Type == EmMenuType.Directory
+                            ? EmPermissionNodeKind.Directory
+                            : EmPermissionNodeKind.Page,
+                        Children = children
+                    };
+                })
+                .ToList();
+
+            var roots = menus
+                .Where(menu => menu.ParentId <= 0 || !ids.Contains(menu.ParentId))
+                .Select(menu => menu.ParentId)
+                .Distinct()
+                .SelectMany(Build)
+                .GroupBy(node => node.Id)
+                .Select(group => group.First())
+                .OrderBy(node => menus.First(menu => menu.Id == node.Id).Sort)
+                .ThenBy(node => node.Id)
+                .ToList();
+
+            return VivApiResult<List<NodeItem>>.Success(roots);
+        }
+
         public async Task<VivApiResult> SaveForAppAsync(SaveAppMenuRequest request)
         {
             var denied = await SuperAdminGate.DenyAsync(_context, _users);

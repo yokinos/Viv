@@ -28,8 +28,8 @@ namespace Viv.Apex.Core.Repository
         }
 
         /// <summary>
-        /// 该公司有权使用的 App Id —— 取自它买的各版本绑定的 App（<c>AtSystemVersionAppRelation</c>）。
-        /// 一个公司可以买多个版本，取并集；停用的版本行与停用的版本-App 关系都不算。
+        /// 该公司有权使用的 App Id。一个公司可以买多个版本，取并集。
+        /// 停用的购买行、停用的版本、停用的版本-App 关系都不算。改版本绑定后这里马上跟着变。
         /// </summary>
         public async Task<List<long>> GetCompanyAuthorizedAppIdsAsync(long companyId)
         {
@@ -46,8 +46,16 @@ namespace Viv.Apex.Core.Repository
                 return [];
             }
 
+            var liveVersions = await _dbContext.FindListAsync<AtSystemVersion>(
+                x => versionIds.Contains(x.Id) && x.Status == EmStatus.Enabled);
+            var liveIds = liveVersions.Select(x => x.Id).ToList();
+            if (liveIds.Count == 0)
+            {
+                return [];
+            }
+
             var relations = await _dbContext.FindListAsync<AtSystemVersionAppRelation>(
-                x => versionIds.Contains(x.SystemVersionId) && x.Status == EmStatus.Enabled);
+                x => liveIds.Contains(x.SystemVersionId) && x.Status == EmStatus.Enabled);
 
             return relations.Select(x => x.ClientAppId).Distinct().ToList();
         }

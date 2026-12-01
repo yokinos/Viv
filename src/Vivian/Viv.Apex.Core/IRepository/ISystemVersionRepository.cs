@@ -4,7 +4,7 @@ using Viv.Entity.Database.Apex;
 
 namespace Viv.Apex.Core.IRepository
 {
-    /// <summary>平台售卖版本。权限掩码在关联表，不在主表。</summary>
+    /// <summary>平台售卖版本，以及它当前绑定的应用。</summary>
     public interface ISystemVersionRepository
     {
         Task<PagedList<AtSystemVersion>> GetPagedListAsync(IApiPagedRequest request);
@@ -19,7 +19,7 @@ namespace Viv.Apex.Core.IRepository
 
         Task<List<AtSystemVersionAppRelation>> ListRelationsAsync(IReadOnlyList<long> versionIds);
 
-        /// <summary>按应用整组替换。不在列表里的关联软删，已有行只改掩码。</summary>
+        /// <summary>按应用整组替换。不在列表里的关联软删。</summary>
         Task ReplaceRelationsAsync(long versionId, IReadOnlyList<AtSystemVersionAppRelation> relations);
     }
 }

@@ -6,12 +6,11 @@ using Viv.Apex.Core.Entity.Vo.Version;
 using Viv.Apex.Core.IService;
 using Viv.Delusion.Generic;
 using Viv.Elysia.Attributes;
-using Viv.Elysia.Request;
 using Viv.Entity.Enums;
 
 namespace Viv.Apex.Api.Controllers
 {
-    /// <summary>平台售卖版本。编码发出后不可改。已售客户权限是快照，这里改的是以后新售卖的模板。</summary>
+    /// <summary>平台售卖版本。编码发出后不可改。绑定的应用改完立即对已购买的客户生效。</summary>
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
@@ -37,19 +36,6 @@ namespace Viv.Apex.Api.Controllers
         public async Task<IActionResult> SaveAsync(SaveVersionRequest request)
         {
             return await _versions.SaveAsync(request);
-        }
-
-        [ProducesResponseType(typeof(VersionGrantsOutput), StatusCodes.Status200OK)]
-        [HttpPost("getVersionGrants")]
-        public async Task<IActionResult> GetGrantsAsync(ApiIdRequest request)
-        {
-            return await _versions.GetGrantsAsync(request);
-        }
-
-        [HttpPost("saveVersionGrants")]
-        public async Task<IActionResult> SaveGrantsAsync(SaveVersionGrantsRequest request)
-        {
-            return await _versions.SaveGrantsAsync(request);
         }
     }
 }

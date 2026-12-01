@@ -19,6 +19,9 @@ namespace Viv.Apex.Core.IService
         /// <summary>指定应用的上级菜单候选项（只带组树需要的字段）。只给超级管理员</summary>
         Task<VivApiResult> GetMenuOptionsAsync(ApiIdRequest request);
 
+        /// <summary>指定应用的权限树：目录、页面、动作。只给超级管理员</summary>
+        Task<VivApiResult> GetPermissionTreeAsync(ApiIdRequest request);
+
         /// <summary>给指定应用新增或更新菜单。只给超级管理员</summary>
         Task<VivApiResult> SaveForAppAsync(SaveAppMenuRequest request);
 

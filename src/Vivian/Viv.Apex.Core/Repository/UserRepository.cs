@@ -188,6 +188,47 @@ namespace Viv.Apex.Core.Repository
             return rows.Count > 0;
         }
 
+        public async Task<List<long>> ListUserIdsByRoleAsync(long roleId)
+        {
+            var rows = await _dbContext.FindListAsync<AtUserRoleRelation>(x => x.RoleId == roleId && !x.IsDeleted);
+            return rows.Select(x => x.UserId).Distinct().ToList();
+        }
+
+        public Task<List<AtUserRoleApp>> ListRoleAppsAsync(IReadOnlyList<long> roleIds)
+        {
+            if (roleIds.Count == 0) return Task.FromResult(new List<AtUserRoleApp>());
+            var ids = roleIds.ToList();
+            return _dbContext.FindListAsync<AtUserRoleApp>(x => ids.Contains(x.RoleId) && !x.IsDeleted);
+        }
+
+        public async Task ReplaceRoleAppsAsync(long roleId, IReadOnlyList<AtUserRoleApp> relations)
+        {
+            var wanted = relations.ToDictionary(x => x.ClientAppId);
+            var existing = await _dbContext.FindListAsync<AtUserRoleApp>(x => x.RoleId == roleId && !x.IsDeleted);
+
+            foreach (var row in existing)
+            {
+                if (!wanted.TryGetValue(row.ClientAppId, out var next))
+                {
+                    await _dbContext.SoftDeleteAsync<AtUserRoleApp>(row.Id);
+                    continue;
+                }
+
+                row.MenuMask = next.MenuMask;
+                row.ButtonMask = next.ButtonMask;
+                row.Status = next.Status;
+                await _dbContext.UpdateAsync(row);
+                wanted.Remove(row.ClientAppId);
+            }
+
+            foreach (var created in wanted.Values)
+            {
+                created.Id = IdMagic.NextId();
+                created.RoleId = roleId;
+                await _dbContext.InsertAsync(created);
+            }
+        }
+
         public override async Task<UserBucket?> GetDbAsync(params object[] keys)
         {
             var userId = keys[0].As<long>();

@@ -53,7 +53,7 @@ namespace Viv.Apex.Core.Module.Login
                 return FuncResult<LoginOutput>.Failed(tenant.Status != EmStatus.Enabled ? "租户状态异常" : "租户授权已到期");
             }
 
-            // 租户买的是一个版本，版本绑定的 App 就是它有权用的 App（版本不可原地改，引用即快照）
+            // 租户只存版本 Id。能进哪些 App 以版本当前的关联为准，改版本立即生效。
             var authorizedAppIds = await _tenantRepository.GetTenantAuthorizedAppIdsAsync(tenant.Id);
             if (authorizedAppIds.IsNullOrEmpty())
             {

@@ -1,4 +1,3 @@
-using System.Numerics;
 using Viv.Apex.Core.Entity.Dto.Version;
 using Viv.Apex.Core.Entity.Vo.Version;
 using Viv.Apex.Core.IRepository;
@@ -7,7 +6,6 @@ using Viv.Apex.Core.Module.Access;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
-using Viv.Elysia.Request;
 using Viv.Engine;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
@@ -47,15 +45,23 @@ namespace Viv.Apex.Core.Service
             var paged = await _versions.GetPagedListAsync(request);
             var ids = paged.Items.Select(x => x.Id).ToList();
             var relations = await _versions.ListRelationsAsync(ids);
-            var counts = relations.GroupBy(x => x.SystemVersionId).ToDictionary(g => g.Key, g => g.Count());
+            var items = new List<VersionListItem>();
 
-            var rows = new PagedList<VersionListItem>(paged.PageIndex, paged.PageSize)
+            foreach (var version in paged.Items)
             {
-                TotalCount = paged.TotalCount,
-                TotalPages = paged.TotalPages,
-                IsHaveFrontPage = paged.IsHaveFrontPage,
-                IsHaveNextPage = paged.IsHaveNextPage,
-                Items = paged.Items.Select(version => new VersionListItem
+                var links = new List<VersionAppLink>();
+                foreach (var relation in relations.Where(x => x.SystemVersionId == version.Id).OrderBy(x => x.ClientAppId))
+                {
+                    var picked = await IdsOfAsync(relation);
+                    links.Add(new VersionAppLink
+                    {
+                        ClientAppId = relation.ClientAppId,
+                        MenuIds = picked.MenuIds,
+                        ActionIds = picked.ActionIds
+                    });
+                }
+
+                items.Add(new VersionListItem
                 {
                     Id = version.Id,
                     Name = version.Name ?? string.Empty,
@@ -65,8 +71,19 @@ namespace Viv.Apex.Core.Service
                     Description = version.Description,
                     Remark = version.Remark,
                     Status = version.Status,
-                    AppCount = counts.GetValueOrDefault(version.Id)
-                }).ToList()
+                    Apps = links,
+                    ClientAppIds = links.Select(x => x.ClientAppId).ToList(),
+                    AppCount = links.Count
+                });
+            }
+
+            var rows = new PagedList<VersionListItem>(paged.PageIndex, paged.PageSize)
+            {
+                TotalCount = paged.TotalCount,
+                TotalPages = paged.TotalPages,
+                IsHaveFrontPage = paged.IsHaveFrontPage,
+                IsHaveNextPage = paged.IsHaveNextPage,
+                Items = items
             };
 
             return VivApiResult<PagedList<VersionListItem>>.Success(rows);
@@ -77,13 +94,17 @@ namespace Viv.Apex.Core.Service
             var denied = await SuperAdminGate.DenyAsync(_context, _users);
             if (denied is not null) return denied;
 
+            var built = await BuildRelationsAsync(request.Apps);
+            if (built.Error is not null)
+                return VivApiResult.Failed(built.Error);
+
             var name = request.Name.Trim();
             var code = request.Code.Trim();
-
             var occupied = await _versions.FindByCodeAsync(code);
             if (occupied is not null && occupied.Id != request.Id)
                 return VivApiResult.Failed("版本编码已被使用");
 
+            long versionId;
             if (request.Id <= 0)
             {
                 var created = new AtSystemVersion
@@ -98,122 +119,85 @@ namespace Viv.Apex.Core.Service
                     Status = request.Status
                 };
                 await _versions.AddAsync(created);
-                return VivApiResult<long>.Success(created.Id);
+                versionId = created.Id;
+            }
+            else
+            {
+                var existing = await _versions.GetAsync(request.Id);
+                if (existing is null)
+                    return VivApiResult.Failed("版本不存在");
+                if (!string.Equals(existing.Code, code, StringComparison.Ordinal))
+                    return VivApiResult.Failed("版本编码不能修改");
+
+                existing.Name = name;
+                existing.Price = request.Price;
+                existing.ValidDays = request.ValidDays;
+                existing.Description = BlankToNull(request.Description);
+                existing.Remark = BlankToNull(request.Remark);
+                existing.Status = request.Status;
+                await _versions.UpdateAsync(existing);
+                versionId = existing.Id;
             }
 
-            var existing = await _versions.GetAsync(request.Id);
-            if (existing is null)
-                return VivApiResult.Failed("版本不存在");
-            if (!string.Equals(existing.Code, code, StringComparison.Ordinal))
-                return VivApiResult.Failed("版本编码不能修改");
-
-            existing.Name = name;
-            existing.Price = request.Price;
-            existing.ValidDays = request.ValidDays;
-            existing.Description = BlankToNull(request.Description);
-            existing.Remark = BlankToNull(request.Remark);
-            existing.Status = request.Status;
-            await _versions.UpdateAsync(existing);
-            return VivApiResult<long>.Success(existing.Id);
+            await _versions.ReplaceRelationsAsync(versionId, built.Rows);
+            return VivApiResult<long>.Success(versionId);
         }
 
-        public async Task<VivApiResult> GetGrantsAsync(ApiIdRequest request)
+        /// <summary>菜单 Id、动作 Id 必须属于该应用。对不上就整单拒绝。</summary>
+        private async Task<(string? Error, List<AtSystemVersionAppRelation> Rows)> BuildRelationsAsync(List<VersionAppInput> apps)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
-            var version = await _versions.GetAsync(request.Id);
-            if (version is null)
-                return VivApiResult.Failed("版本不存在");
-
-            var relations = await _versions.ListRelationsAsync([version.Id]);
-            var byApp = relations.ToDictionary(x => x.ClientAppId);
-            var apps = await _apps.ListAppsAsync();
-            var output = new VersionGrantsOutput
-            {
-                VersionId = version.Id,
-                Name = version.Name ?? string.Empty,
-                Code = version.Code ?? string.Empty
-            };
-
-            foreach (var app in apps.OrderBy(x => x.Id))
-            {
-                var menus = await _menus.GetByAppAsync(app.Id);
-                var actions = await _actions.ListByMenuIdsAsync(menus.Select(x => x.Id).ToList());
-                byApp.TryGetValue(app.Id, out var relation);
-                var menuMask = BitIndexMaskMagic.FromText(relation?.MenuMask);
-                var actionMask = BitIndexMaskMagic.FromText(relation?.ButtonMask);
-
-                output.Apps.Add(new VersionAppGrant
-                {
-                    ClientAppId = app.Id,
-                    Name = app.Name ?? string.Empty,
-                    AppKey = app.AppKey ?? string.Empty,
-                    Included = relation is not null,
-                    MenuBitIndexes = menus.Where(x => BitIndexMaskMagic.Has(menuMask, x.BitIndex)).Select(x => x.BitIndex).Distinct().ToList(),
-                    ActionBitIndexes = actions.Where(x => BitIndexMaskMagic.Has(actionMask, x.BitIndex)).Select(x => x.BitIndex).Distinct().ToList(),
-                    Menus = menus.OrderBy(x => x.Sort).ThenBy(x => x.Id).Select(x => new VersionMenuOption
-                    {
-                        Id = x.Id,
-                        ParentId = x.ParentId,
-                        Title = x.Title ?? string.Empty,
-                        BitIndex = x.BitIndex,
-                        Status = x.Status
-                    }).ToList(),
-                    Actions = actions.OrderBy(x => x.Sort).ThenBy(x => x.Id).Select(x => new VersionActionOption
-                    {
-                        Id = x.Id,
-                        MenuId = x.MenuId,
-                        Name = x.Name ?? string.Empty,
-                        BitIndex = x.BitIndex,
-                        Status = x.Status
-                    }).ToList()
-                });
-            }
-
-            return VivApiResult<VersionGrantsOutput>.Success(output);
-        }
-
-        public async Task<VivApiResult> SaveGrantsAsync(SaveVersionGrantsRequest request)
-        {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
-            var version = await _versions.GetAsync(request.VersionId);
-            if (version is null)
-                return VivApiResult.Failed("版本不存在");
-
-            var apps = (await _apps.ListAppsAsync()).ToDictionary(x => x.Id);
+            var known = (await _apps.ListAppsAsync()).Select(x => x.Id).ToHashSet();
             var rows = new List<AtSystemVersionAppRelation>();
 
-            foreach (var grant in request.Apps)
+            foreach (var app in apps)
             {
-                if (!apps.ContainsKey(grant.ClientAppId))
-                    return VivApiResult.Failed("应用不存在");
+                if (!known.Contains(app.ClientAppId))
+                    return ("应用不存在", []);
 
-                var menus = await _menus.GetByAppAsync(grant.ClientAppId);
+                var menus = await _menus.GetByAppAsync(app.ClientAppId);
                 var actions = await _actions.ListByMenuIdsAsync(menus.Select(x => x.Id).ToList());
-                var menuBits = menus.Select(x => x.BitIndex).ToHashSet();
-                var actionBits = actions.Select(x => x.BitIndex).ToHashSet();
-                var pickedMenus = grant.MenuBitIndexes.Distinct().ToList();
-                var pickedActions = grant.ActionBitIndexes.Distinct().ToList();
-                if (pickedMenus.Any(bit => !menuBits.Contains(bit)))
-                    return VivApiResult.Failed("菜单权限位不属于该应用");
-                if (pickedActions.Any(bit => !actionBits.Contains(bit)))
-                    return VivApiResult.Failed("动作权限位不属于该应用");
+                var menuById = menus.ToDictionary(x => x.Id);
+                var actionById = actions.ToDictionary(x => x.Id);
+                var menuBits = new List<int>();
+                var actionBits = new List<int>();
+
+                foreach (var menuId in app.MenuIds)
+                {
+                    if (!menuById.TryGetValue(menuId, out var menu))
+                        return ("菜单不属于该应用", []);
+                    menuBits.Add(menu.BitIndex);
+                }
+
+                foreach (var actionId in app.ActionIds)
+                {
+                    if (!actionById.TryGetValue(actionId, out var action))
+                        return ("动作不属于该应用", []);
+                    actionBits.Add(action.BitIndex);
+                }
 
                 rows.Add(new AtSystemVersionAppRelation
                 {
-                    ClientAppId = grant.ClientAppId,
-                    MenuMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask(pickedMenus.ToArray())),
-                    SubPageMask = BitIndexMaskMagic.ToText(BigInteger.Zero),
-                    ButtonMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask(pickedActions.ToArray())),
+                    ClientAppId = app.ClientAppId,
+                    MenuMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask(menuBits.ToArray())),
+                    SubPageMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask()),
+                    ButtonMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask(actionBits.ToArray())),
                     Status = EmStatus.Enabled
                 });
             }
 
-            await _versions.ReplaceRelationsAsync(version.Id, rows);
-            return VivApiResult.Success();
+            return (null, rows);
+        }
+
+        private async Task<(List<long> MenuIds, List<long> ActionIds)> IdsOfAsync(AtSystemVersionAppRelation relation)
+        {
+            var menus = await _menus.GetByAppAsync(relation.ClientAppId);
+            var actions = await _actions.ListByMenuIdsAsync(menus.Select(x => x.Id).ToList());
+            var menuMask = BitIndexMaskMagic.FromText(relation.MenuMask);
+            var actionMask = BitIndexMaskMagic.FromText(relation.ButtonMask);
+
+            return (
+                menus.Where(x => BitIndexMaskMagic.Has(menuMask, x.BitIndex)).OrderBy(x => x.Sort).ThenBy(x => x.Id).Select(x => x.Id).ToList(),
+                actions.Where(x => BitIndexMaskMagic.Has(actionMask, x.BitIndex)).OrderBy(x => x.Sort).ThenBy(x => x.Id).Select(x => x.Id).ToList());
         }
 
         private static string? BlankToNull(string? value)

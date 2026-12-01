@@ -86,5 +86,20 @@ namespace Viv.Apex.Api.Controllers
         {
             return await _userService.SaveRoleAsync(request);
         }
+
+        /// <summary>一个角色在各应用上已勾的菜单和动作。</summary>
+        [ProducesResponseType(typeof(RoleGrantsOutput), StatusCodes.Status200OK)]
+        [HttpPost("getRoleGrants")]
+        public async Task<IActionResult> GetRoleGrantsAsync(ApiIdRequest request)
+        {
+            return await _userService.GetRoleGrantsAsync(request);
+        }
+
+        /// <summary>替换一个角色绑定的应用和权限位。不在列表里的应用会被拿掉。</summary>
+        [HttpPost("saveRoleGrants")]
+        public async Task<IActionResult> SaveRoleGrantsAsync(SaveRoleGrantsRequest request)
+        {
+            return await _userService.SaveRoleGrantsAsync(request);
+        }
     }
 }

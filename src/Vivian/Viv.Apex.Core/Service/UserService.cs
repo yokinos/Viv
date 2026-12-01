@@ -19,12 +19,27 @@ namespace Viv.Apex.Core.Service
         private readonly IMenuService _menu;
         private readonly IVivContext _context;
         private readonly IUserRepository _users;
+        private readonly IClientAppRepository _apps;
+        private readonly IMenuRepository _menus;
+        private readonly IMenuActionRepository _actions;
+        private readonly IUserGrantCache _grants;
 
-        public UserService(IMenuService menu, IVivContext context, IUserRepository users)
+        public UserService(
+            IMenuService menu,
+            IVivContext context,
+            IUserRepository users,
+            IClientAppRepository apps,
+            IMenuRepository menus,
+            IMenuActionRepository actions,
+            IUserGrantCache grants)
         {
             _menu = menu;
             _context = context;
             _users = users;
+            _apps = apps;
+            _menus = menus;
+            _actions = actions;
+            _grants = grants;
         }
 
         public async Task<VivApiResult> GetLoginDataAsync(ApiEmptyRequest request)
@@ -184,6 +199,7 @@ namespace Viv.Apex.Core.Service
             }
 
             await _users.ReplaceUserRolesAsync(user.Id, roleIds);
+            await _grants.InvalidateUserAsync(user.Id);
             return VivApiResult.Success();
         }
 
@@ -193,6 +209,9 @@ namespace Viv.Apex.Core.Service
             if (denied is not null) return denied;
 
             var paged = await _users.GetRolePagedListAsync(request);
+            var ids = paged.Items.Select(x => x.Id).ToList();
+            var grants = await _users.ListRoleAppsAsync(ids);
+            var counts = grants.GroupBy(x => x.RoleId).ToDictionary(g => g.Key, g => g.Count());
             var rows = new PagedList<RoleListItem>(paged.PageIndex, paged.PageSize)
             {
                 TotalCount = paged.TotalCount,
@@ -205,7 +224,8 @@ namespace Viv.Apex.Core.Service
                     Name = role.Name ?? string.Empty,
                     RoleCode = role.RoleCode ?? string.Empty,
                     Remark = role.Remark,
-                    Status = role.Status
+                    Status = role.Status,
+                    AppCount = counts.GetValueOrDefault(role.Id)
                 }).ToList()
             };
 
@@ -243,12 +263,119 @@ namespace Viv.Apex.Core.Service
             if (existing is null || existing.UserType != EmUserType.Master)
                 return VivApiResult.Failed("角色不存在");
 
+            var statusChanged = existing.Status != request.Status;
             existing.Name = name;
             existing.RoleCode = code;
             existing.Remark = BlankToNull(request.Remark);
             existing.Status = request.Status;
             await _users.UpdateRoleAsync(existing);
+            if (statusChanged)
+                await InvalidateHoldersAsync(existing.Id);
             return VivApiResult<long>.Success(existing.Id);
+        }
+
+        public async Task<VivApiResult> GetRoleGrantsAsync(ApiIdRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var role = await _users.GetRoleAsync(request.Id);
+            if (role is null || role.UserType != EmUserType.Master)
+                return VivApiResult.Failed("角色不存在");
+
+            var relations = await _users.ListRoleAppsAsync([role.Id]);
+            var byApp = relations.ToDictionary(x => x.ClientAppId);
+            var output = new RoleGrantsOutput
+            {
+                RoleId = role.Id,
+                Name = role.Name ?? string.Empty,
+                RoleCode = role.RoleCode ?? string.Empty
+            };
+
+            foreach (var app in (await _apps.ListAppsAsync()).OrderBy(x => x.Id))
+            {
+                var menus = await _menus.GetByAppAsync(app.Id);
+                var actions = await _actions.ListByMenuIdsAsync(menus.Select(x => x.Id).ToList());
+                byApp.TryGetValue(app.Id, out var relation);
+                var menuMask = BitIndexMaskMagic.FromText(relation?.MenuMask);
+                var actionMask = BitIndexMaskMagic.FromText(relation?.ButtonMask);
+
+                output.Apps.Add(new RoleAppGrant
+                {
+                    ClientAppId = app.Id,
+                    Name = app.Name ?? string.Empty,
+                    AppKey = app.AppKey ?? string.Empty,
+                    Included = relation is not null,
+                    MenuBitIndexes = menus.Where(x => BitIndexMaskMagic.Has(menuMask, x.BitIndex)).Select(x => x.BitIndex).Distinct().ToList(),
+                    ActionBitIndexes = actions.Where(x => BitIndexMaskMagic.Has(actionMask, x.BitIndex)).Select(x => x.BitIndex).Distinct().ToList(),
+                    Menus = menus.OrderBy(x => x.Sort).ThenBy(x => x.Id).Select(x => new RoleMenuOption
+                    {
+                        Id = x.Id,
+                        ParentId = x.ParentId,
+                        Title = x.Title ?? string.Empty,
+                        BitIndex = x.BitIndex,
+                        Status = x.Status
+                    }).ToList(),
+                    Actions = actions.OrderBy(x => x.Sort).ThenBy(x => x.Id).Select(x => new RoleActionOption
+                    {
+                        Id = x.Id,
+                        MenuId = x.MenuId,
+                        Name = x.Name ?? string.Empty,
+                        BitIndex = x.BitIndex,
+                        Status = x.Status
+                    }).ToList()
+                });
+            }
+
+            return VivApiResult<RoleGrantsOutput>.Success(output);
+        }
+
+        public async Task<VivApiResult> SaveRoleGrantsAsync(SaveRoleGrantsRequest request)
+        {
+            var denied = await SuperAdminGate.DenyAsync(_context, _users);
+            if (denied is not null) return denied;
+
+            var role = await _users.GetRoleAsync(request.RoleId);
+            if (role is null || role.UserType != EmUserType.Master)
+                return VivApiResult.Failed("角色不存在");
+
+            var apps = (await _apps.ListAppsAsync()).ToDictionary(x => x.Id);
+            var rows = new List<AtUserRoleApp>();
+
+            foreach (var grant in request.Apps)
+            {
+                if (!apps.ContainsKey(grant.ClientAppId))
+                    return VivApiResult.Failed("应用不存在");
+
+                var menus = await _menus.GetByAppAsync(grant.ClientAppId);
+                var actions = await _actions.ListByMenuIdsAsync(menus.Select(x => x.Id).ToList());
+                var menuBits = menus.Select(x => x.BitIndex).ToHashSet();
+                var actionBits = actions.Select(x => x.BitIndex).ToHashSet();
+                var pickedMenus = grant.MenuBitIndexes.Distinct().ToList();
+                var pickedActions = grant.ActionBitIndexes.Distinct().ToList();
+                if (pickedMenus.Any(bit => !menuBits.Contains(bit)))
+                    return VivApiResult.Failed("菜单权限位不属于该应用");
+                if (pickedActions.Any(bit => !actionBits.Contains(bit)))
+                    return VivApiResult.Failed("动作权限位不属于该应用");
+
+                rows.Add(new AtUserRoleApp
+                {
+                    ClientAppId = grant.ClientAppId,
+                    MenuMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask(pickedMenus.ToArray())),
+                    ButtonMask = BitIndexMaskMagic.ToText(BitIndexMaskMagic.CreateMask(pickedActions.ToArray())),
+                    Status = EmStatus.Enabled
+                });
+            }
+
+            await _users.ReplaceRoleAppsAsync(role.Id, rows);
+            await InvalidateHoldersAsync(role.Id);
+            return VivApiResult.Success();
+        }
+
+        private async Task InvalidateHoldersAsync(long roleId)
+        {
+            foreach (var userId in await _users.ListUserIdsByRoleAsync(roleId))
+                await _grants.InvalidateUserAsync(userId);
         }
 
         private static string? BlankToNull(string? value)

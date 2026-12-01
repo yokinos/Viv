@@ -95,6 +95,13 @@ namespace Viv.Apex.Core.Repository
             }
 
             var versionId = tenant.SystemVersionId.Value;
+            var version = await _dbContext.SingleOrDefaultAsync<AtSystemVersion>(
+                x => x.Id == versionId && x.Status == EmStatus.Enabled);
+            if (version is null)
+            {
+                return [];
+            }
+
             var relations = await _dbContext.FindListAsync<AtSystemVersionAppRelation>(
                 x => x.SystemVersionId == versionId && x.Status == EmStatus.Enabled);
 

@@ -51,7 +51,7 @@ namespace Viv.Apex.Core.Module.Login
                 return FuncResult<LoginOutput>.Failed("集团状态异常");
             }
 
-            // 公司买的是版本，版本绑定的 App 就是它有权用的 App（一个公司可买多个版本，取并集）
+            // 公司只存版本 Id。能进哪些 App 以这些版本当前的关联为准，改版本立即生效。
             var authorizedAppIds = await _companyRepository.GetCompanyAuthorizedAppIdsAsync(company.Id);
             if (authorizedAppIds.IsNullOrEmpty())
             {

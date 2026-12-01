@@ -102,5 +102,14 @@ namespace Viv.Apex.Core.IRepository
 
         /// <summary>是否还有用户挂着这个角色。</summary>
         Task<bool> RoleInUseAsync(long roleId);
+
+        /// <summary>挂着这个角色的用户 Id。授权变更后用来清他们的权限缓存。</summary>
+        Task<List<long>> ListUserIdsByRoleAsync(long roleId);
+
+        /// <summary>这些角色当前的应用授权行。</summary>
+        Task<List<AtUserRoleApp>> ListRoleAppsAsync(IReadOnlyList<long> roleIds);
+
+        /// <summary>用给定应用授权替换角色现有授权。空列表等于全部拿掉。</summary>
+        Task ReplaceRoleAppsAsync(long roleId, IReadOnlyList<AtUserRoleApp> relations);
     }
 }

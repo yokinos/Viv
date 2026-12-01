@@ -1,18 +1,18 @@
 using Viv.Elysia.Request;
 
-namespace Viv.Apex.Core.Entity.Dto.Version
+namespace Viv.Apex.Core.Entity.Dto.User
 {
-    /// <summary>替换一个版本绑定的应用和权限位。不在列表里的应用会被拿掉。</summary>
-    public class SaveVersionGrantsRequest : VivApiRequest
+    /// <summary>替换一个角色绑定的应用和权限位。不在列表里的应用会被拿掉。</summary>
+    public class SaveRoleGrantsRequest : VivApiRequest
     {
-        public long VersionId { get; set; }
+        public long RoleId { get; set; }
 
-        public List<VersionAppGrantInput> Apps { get; set; } = [];
+        public List<RoleAppGrantInput> Apps { get; set; } = [];
 
         public override string Validate()
         {
-            if (VersionId <= 0)
-                return "请指定版本";
+            if (RoleId <= 0)
+                return "请指定角色";
             if (Apps is null || Apps.Any(app => app is null || app.ClientAppId <= 0))
                 return "请指定应用";
             if (Apps.Select(app => app.ClientAppId).Distinct().Count() != Apps.Count)
@@ -25,7 +25,7 @@ namespace Viv.Apex.Core.Entity.Dto.Version
         private static bool HasNegative(List<int>? bits) => bits?.Any(bit => bit < 0) == true;
     }
 
-    public class VersionAppGrantInput
+    public class RoleAppGrantInput
     {
         public long ClientAppId { get; set; }
 

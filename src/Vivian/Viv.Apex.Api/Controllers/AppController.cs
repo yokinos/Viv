@@ -82,6 +82,18 @@ namespace Viv.Apex.Api.Controllers
         }
 
         /// <summary>
+        /// 指定应用的权限树。目录和页面用菜单 Id，动作用动作 Id
+        /// </summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
+        [ProducesResponseType(typeof(List<NodeItem>), StatusCodes.Status200OK)]
+        [HttpPost("getAppPermissions")]
+        public async Task<IActionResult> GetAppPermissionsAsync(ApiIdRequest request)
+        {
+            return await _menuService.GetPermissionTreeAsync(request);
+        }
+
+        /// <summary>
         /// 指定应用的菜单分页，行上带子页面与动作
         /// </summary>
         /// <param name="request"></param>

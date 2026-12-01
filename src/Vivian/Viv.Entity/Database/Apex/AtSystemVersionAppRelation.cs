@@ -6,11 +6,8 @@ using Viv.Momo.Interface;
 namespace Viv.Entity.Database.Apex
 {
     /// <summary>
-    /// 套餐与客户端应用关联表
-    /// 一套版本可绑定多个App，每个App独立配置一套功能掩码
-    ///
-    /// 三个掩码列存的是十进制数字符串（BigInteger 的 ToString），不是 long ——
-    /// 权限位不受 64 位限制，读写走 BitIndexMaskMagic 的 FromText / ToText。
+    /// 套餐与客户端应用的当前关联。一套版本可绑定多个 App。
+    /// 保存版本时把勾选的菜单、动作按位折进掩码列。客户只引用版本 Id，下次登录读这张表的当前行。
     /// </summary>
     public class AtSystemVersionAppRelation : EntityBase, ISoftDeleted, ICreatedAt, ICreatedBy, IUpdatedAt, IUpdatedBy
     {

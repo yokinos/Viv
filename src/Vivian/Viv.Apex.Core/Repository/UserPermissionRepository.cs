@@ -45,7 +45,7 @@ namespace Viv.Apex.Core.Repository
     /// 改一个应用的菜单要一次清掉<b>所有</b>应用映射进来的那张表，按 key 拼就得先枚举 —— 漏一个就是
     /// 权限不同步，而权限不同步的窗口是安全问题。Hash 一个 DEL 全清。</para>
     /// </summary>
-    public class UserPermissionRepository : DataAccessBase, IUserPermissionChecker
+    public class UserPermissionRepository : DataAccessBase, IUserPermissionChecker, IUserGrantCache
     {
         /// <summary>
         /// 缓存时长。角色/菜单/动作变更后最坏等这么久生效；有写路径时应主动调 Invalidate。

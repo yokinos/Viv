@@ -11,6 +11,7 @@ using Viv.Contracts.Interface;
 using Viv.Contracts.Models;
 using Viv.Delusion.Generic;
 using Viv.Elysia.Interface;
+using Viv.Elysia.Request;
 using Viv.Engine;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
@@ -47,6 +48,31 @@ namespace Viv.Apex.Tests
             Assert.Equal(2, data.TotalCount);
             Assert.Equal(["根控制台", "门店端"], data.Items.Select(item => item.Name));
             Assert.Equal(200, page.Code);
+        }
+
+        [Fact]
+        public async Task 应用权限按目录页面动作组成树()
+        {
+            var apps = new AppProbe { Apps = [App(1, "门店端", "shop", "secret")] };
+            var menus = new MenuProbe();
+            menus.Rows.Add(new AtMenu { Id = 10, ClientAppId = 1, ParentId = 0, Title = "订单", Type = EmMenuType.Directory, Sort = 2 });
+            menus.Rows.Add(new AtMenu { Id = 11, ClientAppId = 1, ParentId = 10, Title = "列表", Type = EmMenuType.Page, Sort = 1 });
+            menus.Rows.Add(new AtMenu { Id = 12, ClientAppId = 1, ParentId = 0, Title = "库存", Type = EmMenuType.Page, Sort = 1 });
+            var actions = new ActionProbe();
+            actions.Rows.Add(new AtMenuAction { Id = 21, MenuId = 11, Name = "新增", Sort = 1 });
+            var service = MenuServiceOf(new ContextProbe { UserId = 7 }, new UserProbe(Super()), apps, menus, actions: actions);
+
+            var result = await service.GetPermissionTreeAsync(new ApiIdRequest { Id = 1 });
+
+            var tree = Assert.IsType<List<NodeItem>>(Assert.IsType<VivApiResult<List<NodeItem>>>(result).Data);
+            Assert.Equal([12L, 10L], tree.Select(node => node.Id));
+            Assert.Equal(EmPermissionNodeKind.Page, tree[0].Kind);
+            var page = Assert.Single(tree[1].Children);
+            Assert.Equal(11, page.Id);
+            Assert.Equal(EmPermissionNodeKind.Page, page.Kind);
+            var action = Assert.Single(page.Children);
+            Assert.Equal(21, action.Id);
+            Assert.Equal(EmPermissionNodeKind.Action, action.Kind);
         }
 
         [Fact]
@@ -404,6 +430,9 @@ namespace Viv.Apex.Tests
             public Task<List<AtUserRoleRelation>> ListRelationsByUsersAsync(IReadOnlyList<long> userIds) => throw new NotSupportedException();
             public Task ReplaceUserRolesAsync(long userId, IReadOnlyList<long> roleIds) => throw new NotSupportedException();
             public Task<bool> RoleInUseAsync(long roleId) => throw new NotSupportedException();
+            public Task<List<long>> ListUserIdsByRoleAsync(long roleId) => throw new NotSupportedException();
+            public Task<List<AtUserRoleApp>> ListRoleAppsAsync(IReadOnlyList<long> roleIds) => throw new NotSupportedException();
+            public Task ReplaceRoleAppsAsync(long roleId, IReadOnlyList<AtUserRoleApp> relations) => throw new NotSupportedException();
         }
 
         private sealed class AppProbe : IClientAppRepository

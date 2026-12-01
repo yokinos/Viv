@@ -21,6 +21,21 @@ namespace Viv.Apex.Core.Entity.Vo.Version
 
         public EmStatus Status { get; set; }
 
+        /// <summary>当前绑定的应用，以及已经折进掩码的菜单和动作。</summary>
+        public List<VersionAppLink> Apps { get; set; } = [];
+
+        /// <summary>当前绑定的客户端应用 Id。</summary>
+        public List<long> ClientAppIds { get; set; } = [];
+
         public int AppCount { get; set; }
+    }
+
+    public class VersionAppLink
+    {
+        public long ClientAppId { get; set; }
+
+        public List<long> MenuIds { get; set; } = [];
+
+        public List<long> ActionIds { get; set; } = [];
     }
 }

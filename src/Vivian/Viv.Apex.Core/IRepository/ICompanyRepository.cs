@@ -11,7 +11,7 @@ namespace Viv.Apex.Core.IRepository
         Task<EntityListBucket<AtCompany, AtCompanySystemVersion>?> GetBucketAsync(long companyId);
 
         /// <summary>
-        /// 该公司有权使用的 App Id —— 取自它买的各版本绑定的 App，取并集。
+        /// 该公司有权使用的 App Id。实时读它购买的、仍在启用的版本当前绑定的应用，取并集。
         /// </summary>
         Task<List<long>> GetCompanyAuthorizedAppIdsAsync(long companyId);
 
