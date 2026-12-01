@@ -18,8 +18,8 @@ namespace Viv.Apex.Api.Controllers
     /// </summary>
     [Route("api/[controller]")]
     [ApiController]
-    [VivRequireUserType(EmUserType.Master)]
     [Authorize]
+    [VivRequireUserType(EmUserType.Master)]
     public class AppController : ControllerBase
     {
         private readonly IClientAppService _clientAppService;
@@ -64,6 +64,7 @@ namespace Viv.Apex.Api.Controllers
         /// <returns></returns>
         [ProducesResponseType(typeof(ClientAppListItem), StatusCodes.Status200OK)]
         [HttpPost("getApp")]
+        [VivRequirePermission(Permissions.App.Menu)]
         public async Task<IActionResult> GetAppAsync(ApiIdRequest request)
         {
             return await _clientAppService.GetAppAsync(request);
@@ -76,6 +77,7 @@ namespace Viv.Apex.Api.Controllers
         /// <returns></returns>
         [ProducesResponseType(typeof(List<MenuOption>), StatusCodes.Status200OK)]
         [HttpPost("getMenuOptions")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> GetMenuOptionsAsync(ApiIdRequest request)
         {
             return await _menuService.GetMenuOptionsAsync(request);
@@ -88,6 +90,7 @@ namespace Viv.Apex.Api.Controllers
         /// <returns></returns>
         [ProducesResponseType(typeof(List<NodeItem>), StatusCodes.Status200OK)]
         [HttpPost("getAppPermissions")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> GetAppPermissionsAsync(ApiIdRequest request)
         {
             return await _menuService.GetPermissionTreeAsync(request);
@@ -100,6 +103,7 @@ namespace Viv.Apex.Api.Controllers
         /// <returns></returns>
         [ProducesResponseType(typeof(PagedList<AppMenuRow>), StatusCodes.Status200OK)]
         [HttpPost("getMenuPage")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> GetMenuPageAsync(AppMenuPageRequest request)
         {
             return await _menuService.GetAdminPageAsync(request);
@@ -111,6 +115,7 @@ namespace Viv.Apex.Api.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("saveMenu")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> SaveMenuAsync(SaveAppMenuRequest request)
         {
             return await _menuService.SaveForAppAsync(request);
@@ -122,6 +127,7 @@ namespace Viv.Apex.Api.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("deleteMenu")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> DeleteMenuAsync(DeleteAppMenuRequest request)
         {
             return await _menuService.DeleteForAppAsync(request);
@@ -133,6 +139,7 @@ namespace Viv.Apex.Api.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("saveMenuAction")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> SaveMenuActionAsync(SaveAppMenuActionRequest request)
         {
             return await _menuService.SaveActionForAppAsync(request);
@@ -144,6 +151,7 @@ namespace Viv.Apex.Api.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("deleteMenuAction")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> DeleteMenuActionAsync(DeleteAppMenuActionRequest request)
         {
             return await _menuService.DeleteActionForAppAsync(request);
@@ -155,6 +163,7 @@ namespace Viv.Apex.Api.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("saveMenuSubPage")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> SaveMenuSubPageAsync(SaveAppMenuSubPageRequest request)
         {
             return await _menuService.SaveSubPageForAppAsync(request);
@@ -166,29 +175,39 @@ namespace Viv.Apex.Api.Controllers
         /// <param name="request"></param>
         /// <returns></returns>
         [HttpPost("deleteMenuSubPage")]
+        [VivRequirePermission(Permissions.App.MenuManage)]
         public async Task<IActionResult> DeleteMenuSubPageAsync(DeleteAppMenuSubPageRequest request)
         {
             return await _menuService.DeleteSubPageForAppAsync(request);
         }
 
         /// <summary>某个应用的安装包版本分页。</summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
         [ProducesResponseType(typeof(PagedList<AppVersionListItem>), StatusCodes.Status200OK)]
         [HttpPost("getVersionPage")]
+        [VivRequirePermission(Permissions.App.Version)]
         public async Task<IActionResult> GetVersionPageAsync(AppVersionPageRequest request)
         {
             return await _clientAppService.GetVersionPageAsync(request);
         }
 
         /// <summary>新增或更新安装包版本。Id 为 0 是新增。</summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
         [ProducesResponseType(typeof(long), StatusCodes.Status200OK)]
         [HttpPost("saveVersion")]
+        [VivRequirePermission(Permissions.App.Version)]
         public async Task<IActionResult> SaveVersionAsync(SaveAppVersionRequest request)
         {
             return await _clientAppService.SaveVersionAsync(request);
         }
 
         /// <summary>软删安装包版本。全量上线的要先下线。</summary>
+        /// <param name="request"></param>
+        /// <returns></returns>
         [HttpPost("deleteVersion")]
+        [VivRequirePermission(Permissions.App.Version)]
         public async Task<IActionResult> DeleteVersionAsync(DeleteAppVersionRequest request)
         {
             return await _clientAppService.DeleteVersionAsync(request);

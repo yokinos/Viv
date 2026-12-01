@@ -5,7 +5,6 @@ using Viv.Apex.Core.Entity.Dto.Account;
 using Viv.Apex.Core.Entity.Vo.Account;
 using Viv.Apex.Core.IService;
 using Viv.Elysia.Attributes;
-using Viv.Elysia.Logging;
 using Viv.Entity.Enums;
 
 namespace Viv.Apex.Api.Controllers
@@ -18,12 +17,10 @@ namespace Viv.Apex.Api.Controllers
     public class AccountController : ControllerBase
     {
         private readonly IAccountService _accountService;
-        private readonly IOperationLogScope _operationLog;
 
-        public AccountController(IAccountService accountService, IOperationLogScope operationLog)
+        public AccountController(IAccountService accountService)
         {
             _accountService = accountService;
-            _operationLog = operationLog;
         }
 
         /// <summary>
@@ -37,15 +34,7 @@ namespace Viv.Apex.Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> LoginAsync(LoginRequest request)
         {
-            var result = await _accountService.LoginAsync(request);
-
-            // 登录请求本身没有登录态，UserId 取不到；但要审计的对象是这个账号，从结果里补
-            if (result.Data?.UserId is > 0)
-            {
-                _operationLog.Target("User", result.Data.UserId);
-            }
-
-            return result;
+            return await _accountService.LoginAsync(request);
         }
 
         /// <summary>
