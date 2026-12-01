@@ -5,7 +5,6 @@ using Viv.Delusion.Extension;
 
 namespace Viv.Engine
 {
-    [Serializable]
     public class VivApiResult<T> : VivApiResult
     {
         public VivApiResult() { }
