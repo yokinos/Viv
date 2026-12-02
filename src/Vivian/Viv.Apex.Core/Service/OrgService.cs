@@ -4,7 +4,6 @@ using Viv.Apex.Core.Entity.Dto.Version;
 using Viv.Apex.Core.Entity.Vo.Org;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Apex.Core.Module.Access;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
@@ -18,7 +17,6 @@ namespace Viv.Apex.Core.Service
     public class OrgService : IOrgService
     {
         private readonly IVivContext _context;
-        private readonly IUserRepository _users;
         private readonly IOrgRepository _orgs;
         private readonly IClientAppRepository _apps;
         private readonly IMenuRepository _menus;
@@ -27,7 +25,6 @@ namespace Viv.Apex.Core.Service
 
         public OrgService(
             IVivContext context,
-            IUserRepository users,
             IOrgRepository orgs,
             IClientAppRepository apps,
             IMenuRepository menus,
@@ -35,7 +32,6 @@ namespace Viv.Apex.Core.Service
             ISystemVersionRepository versions)
         {
             _context = context;
-            _users = users;
             _orgs = orgs;
             _apps = apps;
             _menus = menus;
@@ -45,9 +41,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetPageAsync(OrgPageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var paged = await _orgs.GetOrgPagedListAsync(request);
             var all = await _orgs.ListOrgsAsync();
             var names = all.ToDictionary(x => x.Id, x => x.Name ?? string.Empty);
@@ -80,9 +73,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveAsync(SaveOrgRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var name = request.Name.Trim();
             var code = request.OrgCode.Trim();
 
@@ -153,9 +143,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> DeleteAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var (org, _) = await _orgs.GetOrgAsync(request.Id);
             if (org is null)
                 return VivApiResult.Failed("组织不存在");
@@ -174,9 +161,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetCeilingAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var (org, _) = await _orgs.GetOrgAsync(request.Id);
             if (org is null)
                 return VivApiResult.Failed("组织不存在");
@@ -230,9 +214,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveCeilingAsync(SaveOrgCeilingRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var (org, _) = await _orgs.GetOrgAsync(request.OrgId);
             if (org is null)
                 return VivApiResult.Failed("组织不存在");
@@ -292,9 +273,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetSellRightsAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var (org, _) = await _orgs.GetOrgAsync(request.Id);
             if (org is null)
                 return VivApiResult.Failed("组织不存在");
@@ -331,9 +309,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveSellRightsAsync(SaveOrgSellRightsRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var (org, _) = await _orgs.GetOrgAsync(request.OrgId);
             if (org is null)
                 return VivApiResult.Failed("组织不存在");

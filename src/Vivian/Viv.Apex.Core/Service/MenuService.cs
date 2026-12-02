@@ -5,7 +5,6 @@ using Viv.Apex.Core.Entity.Vo.App;
 using Viv.Apex.Core.Entity.Vo.Menu;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Apex.Core.Module.Access;
 using Viv.Apex.Core.Module.Menu;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Generic;
@@ -23,18 +22,16 @@ namespace Viv.Apex.Core.Service
     public class MenuService : IMenuService
     {
         private readonly IVivContext _context;
-        private readonly IUserRepository _users;
         private readonly IClientAppRepository _clientApps;
         private readonly IMenuRepository _menus;
         private readonly IMenuSubPageRepository _subPages;
         private readonly IMenuActionRepository _actions;
         private readonly IIndex<EmClientStack, IMenuRouteAdapter> _adapters;
 
-        public MenuService(IVivContext context, IUserRepository users, IClientAppRepository clientApps, IMenuRepository menus,
+        public MenuService(IVivContext context, IClientAppRepository clientApps, IMenuRepository menus,
             IMenuSubPageRepository subPages, IMenuActionRepository actions, IIndex<EmClientStack, IMenuRouteAdapter> adapters)
         {
             _context = context;
-            _users = users;
             _clientApps = clientApps;
             _menus = menus;
             _subPages = subPages;
@@ -57,9 +54,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetAdminPageAsync(AppMenuPageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
@@ -89,9 +83,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetMenuOptionsAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.Id);
             if (app.Error is not null) return app.Error;
 
@@ -115,9 +106,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetPermissionTreeAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.Id);
             if (app.Error is not null) return app.Error;
 
@@ -173,9 +161,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveForAppAsync(SaveAppMenuRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var resolved = await ResolveAppAsync(request.ClientAppId, requireEnabled: false);
             if (resolved.Error is not null) return resolved.Error;
 
@@ -184,9 +169,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> DeleteForAppAsync(DeleteAppMenuRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
@@ -195,9 +177,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveActionForAppAsync(SaveAppMenuActionRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
@@ -244,9 +223,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> DeleteActionForAppAsync(DeleteAppMenuActionRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
@@ -266,9 +242,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveSubPageForAppAsync(SaveAppMenuSubPageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 
@@ -320,9 +293,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> DeleteSubPageForAppAsync(DeleteAppMenuSubPageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var app = await RequireAppAsync(request.ClientAppId);
             if (app.Error is not null) return app.Error;
 

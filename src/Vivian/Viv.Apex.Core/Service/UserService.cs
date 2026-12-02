@@ -2,7 +2,6 @@ using Viv.Apex.Core.Entity.Dto.User;
 using Viv.Apex.Core.Entity.Vo.User;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Apex.Core.Module.Access;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
@@ -61,9 +60,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetStaffPageAsync(StaffPageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var paged = await _users.GetUserPagedListAsync(request);
             var ids = paged.Items.Select(x => x.Id).ToList();
             var relations = await _users.ListRelationsByUsersAsync(ids);
@@ -107,9 +103,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveStaffAsync(SaveStaffRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var name = request.Name.Trim();
             var phone = request.Phone.Trim();
             var password = request.Password?.Trim();
@@ -167,9 +160,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetStaffRolesAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var user = await _users.GetUserAsync(request.Id);
             if (user is null || user.UserType != EmUserType.Master)
                 return VivApiResult.Failed("员工不存在");
@@ -183,9 +173,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveStaffRolesAsync(SaveStaffRolesRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var user = await _users.GetUserAsync(request.UserId);
             if (user is null || user.UserType != EmUserType.Master)
                 return VivApiResult.Failed("员工不存在");
@@ -205,9 +192,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetRolePageAsync(RolePageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var paged = await _users.GetRolePagedListAsync(request);
             var ids = paged.Items.Select(x => x.Id).ToList();
             var grants = await _users.ListRoleAppsAsync(ids);
@@ -234,9 +218,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveRoleAsync(SaveRoleRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var name = request.Name.Trim();
             var code = request.RoleCode.Trim();
 
@@ -276,9 +257,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetRoleGrantsAsync(ApiIdRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var role = await _users.GetRoleAsync(request.Id);
             if (role is null || role.UserType != EmUserType.Master)
                 return VivApiResult.Failed("角色不存在");
@@ -332,9 +310,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveRoleGrantsAsync(SaveRoleGrantsRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var role = await _users.GetRoleAsync(request.RoleId);
             if (role is null || role.UserType != EmUserType.Master)
                 return VivApiResult.Failed("角色不存在");

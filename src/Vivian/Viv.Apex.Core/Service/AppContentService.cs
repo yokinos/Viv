@@ -2,8 +2,6 @@ using Viv.Apex.Core.Entity.Dto.App;
 using Viv.Apex.Core.Entity.Vo.App;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Apex.Core.Module.Access;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
 using Viv.Engine;
@@ -14,23 +12,17 @@ namespace Viv.Apex.Core.Service
 {
     public class AppContentService : IAppContentService
     {
-        private readonly IVivContext _context;
-        private readonly IUserRepository _users;
         private readonly IClientAppRepository _apps;
         private readonly IClientAppSettingRepository _settings;
         private readonly IClientAppCarouselRepository _carousels;
         private readonly IClientAppArticleRepository _articles;
 
         public AppContentService(
-            IVivContext context,
-            IUserRepository users,
             IClientAppRepository apps,
             IClientAppSettingRepository settings,
             IClientAppCarouselRepository carousels,
             IClientAppArticleRepository articles)
         {
-            _context = context;
-            _users = users;
             _apps = apps;
             _settings = settings;
             _carousels = carousels;
@@ -361,8 +353,8 @@ namespace Viv.Apex.Core.Service
 
         private async Task<VivApiResult?> Gate(long clientAppId)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
+            // 只校验应用存在。能不能调这个接口由控制器上的 [VivRequirePermission] 决定，
+            // 权限判定里已经带了超管旁路，这里不再重复判一次身份。
             if (await _apps.GetAppAsync(clientAppId) is null)
                 return VivApiResult.Failed("应用不存在");
             return null;

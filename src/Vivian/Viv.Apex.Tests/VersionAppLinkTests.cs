@@ -95,48 +95,7 @@ namespace Viv.Apex.Tests
         }
 
         private static SystemVersionService Service(VersionStore versions)
-            => new(new ContextProbe { UserId = 7 }, new UserGate(), versions, new AppCatalog(), new MenuCatalog(), new ActionCatalog());
-
-        private sealed class ContextProbe : IVivContext
-        {
-            public long UserId { get; init; }
-            public long AppId => 0;
-            public long SubjectId => 0;
-            public string TraceId => string.Empty;
-            public IVivContextAccessor VivContextAccessor => throw new NotSupportedException();
-            public void SetSnapshot(VivContextContent model) { }
-            public void Clear() { }
-            public VivContextContent? GetRawSnapshot() => null;
-        }
-
-        private sealed class UserGate : IUserRepository
-        {
-            public Task<AtUser?> GetUserAsync(long userId)
-                => Task.FromResult<AtUser?>(new AtUser { Id = userId, Status = EmStatus.Enabled, IsSuperAdmin = true });
-
-            public Task<bool> AddUserAsync(AtUser user) => throw new NotSupportedException();
-            public Task<bool> UpdateUserAsync(AtUser user) => throw new NotSupportedException();
-            public Task<bool> DeleteUserAsync(long userId) => throw new NotSupportedException();
-            public Task<bool> SoftDeleteUserAsync(long userId) => throw new NotSupportedException();
-            public Task<AtUser?> GetUserByPhoneAsync(string phone, EmUserType userType, long subjectId) => throw new NotSupportedException();
-            public Task<PagedList<AtUser>> GetUserPagedListAsync(IApiPagedRequest request) => throw new NotSupportedException();
-            public Task<UserBucket?> GetUserBucketAsync(long userId) => throw new NotSupportedException();
-            public Task<List<AtUserRole>> GetUserRolesAsync(long userId) => throw new NotSupportedException();
-            public Task<bool> AddRoleAsync(AtUserRole role) => throw new NotSupportedException();
-            public Task<bool> UpdateRoleAsync(AtUserRole role) => throw new NotSupportedException();
-            public Task<bool> DeleteRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<bool> SoftDeleteRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<AtUserRole?> GetRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<PagedList<AtUserRole>> GetRolePagedListAsync(IApiPagedRequest request) => throw new NotSupportedException();
-            public Task<AtUser?> FindByNameAsync(EmUserType userType, string name) => throw new NotSupportedException();
-            public Task<AtUserRole?> FindRoleByCodeAsync(EmUserType userType, string roleCode) => throw new NotSupportedException();
-            public Task<List<AtUserRoleRelation>> ListRelationsByUsersAsync(IReadOnlyList<long> userIds) => throw new NotSupportedException();
-            public Task ReplaceUserRolesAsync(long userId, IReadOnlyList<long> roleIds) => throw new NotSupportedException();
-            public Task<bool> RoleInUseAsync(long roleId) => throw new NotSupportedException();
-            public Task<List<long>> ListUserIdsByRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<List<AtUserRoleApp>> ListRoleAppsAsync(IReadOnlyList<long> roleIds) => throw new NotSupportedException();
-            public Task ReplaceRoleAppsAsync(long roleId, IReadOnlyList<AtUserRoleApp> relations) => throw new NotSupportedException();
-        }
+            => new(versions, new AppCatalog(), new MenuCatalog(), new ActionCatalog());
 
         private sealed class VersionStore : ISystemVersionRepository
         {

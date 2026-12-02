@@ -40,7 +40,7 @@ namespace Viv.Apex.Tests
                     App(3, "别的", "other", "secret-c")
                 ]
             };
-            var service = new ClientAppService(new ContextProbe { UserId = 7 }, new UserProbe(Super()), apps);
+            var service = new ClientAppService(apps);
 
             var page = await service.GetPageAsync(new AppPageRequest { PageIndex = 1, PageSize = 10, Keyword = "app" });
 
@@ -60,7 +60,7 @@ namespace Viv.Apex.Tests
             menus.Rows.Add(new AtMenu { Id = 12, ClientAppId = 1, ParentId = 0, Title = "库存", Type = EmMenuType.Page, Sort = 1 });
             var actions = new ActionProbe();
             actions.Rows.Add(new AtMenuAction { Id = 21, MenuId = 11, Name = "新增", Sort = 1 });
-            var service = MenuServiceOf(new ContextProbe { UserId = 7 }, new UserProbe(Super()), apps, menus, actions: actions);
+            var service = MenuServiceOf(new ContextProbe { UserId = 7 }, apps, menus, actions: actions);
 
             var result = await service.GetPermissionTreeAsync(new ApiIdRequest { Id = 1 });
 
@@ -76,20 +76,10 @@ namespace Viv.Apex.Tests
         }
 
         [Fact]
-        public async Task 非超管不能保存应用()
-        {
-            var service = new ClientAppService(new ContextProbe { UserId = 7 }, new UserProbe(new AtUser { Id = 7, Status = EmStatus.Enabled }), new AppProbe());
-
-            var result = await service.SaveAsync(new SaveAppRequest { Name = "门店", AppKey = "shop" });
-
-            Assert.NotEqual(200, result.Code);
-        }
-
-        [Fact]
         public async Task 新增应用生成密钥_更新不改密钥也不再下发()
         {
             var apps = new AppProbe();
-            var service = new ClientAppService(new ContextProbe { UserId = 7 }, new UserProbe(Super()), apps);
+            var service = new ClientAppService(apps);
 
             var created = await service.SaveAsync(new SaveAppRequest { Name = "门店端", AppKey = "shop-app" });
             var createdData = Assert.IsType<SaveAppOutput>(Assert.IsType<VivApiResult<SaveAppOutput>>(created).Data);
@@ -111,7 +101,7 @@ namespace Viv.Apex.Tests
         public async Task AppKey重复时拒绝保存()
         {
             var apps = new AppProbe { Apps = [App(1, "根控制台", "viv-rootadmin-app", "secret-a")] };
-            var service = new ClientAppService(new ContextProbe { UserId = 7 }, new UserProbe(Super()), apps);
+            var service = new ClientAppService(apps);
 
             var result = await service.SaveAsync(new SaveAppRequest { Name = "另一个", AppKey = "viv-rootadmin-app" });
 
@@ -120,23 +110,11 @@ namespace Viv.Apex.Tests
         }
 
         [Fact]
-        public async Task 非超管不能读菜单分页()
-        {
-            var service = MenuServiceOf(new ContextProbe { UserId = 7 }, new UserProbe(new AtUser { Id = 7, Status = EmStatus.Enabled }));
-
-            var result = await service.GetAdminPageAsync(new AppMenuPageRequest { ClientAppId = 1 });
-
-            Assert.NotEqual(200, result.Code);
-            Assert.Equal("无权操作", result.Message);
-        }
-
-        [Fact]
         public async Task 新增菜单分配权限位_不能改到别的应用()
         {
             var menus = new MenuProbe();
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(1, "根控制台", "viv-rootadmin-app", "secret")] },
                 menus);
 
@@ -163,7 +141,6 @@ namespace Viv.Apex.Tests
             var pages = new SubPageProbe();
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(8, "门店", "shop", "secret")] },
                 menus,
                 pages);
@@ -186,7 +163,6 @@ namespace Viv.Apex.Tests
             var actions = new ActionProbe();
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(8, "门店", "shop", "secret"), App(9, "别的", "other", "secret")] },
                 menus,
                 actions: actions);
@@ -228,7 +204,6 @@ namespace Viv.Apex.Tests
             actions.Rows.Add(new AtMenuAction { Id = 21, MenuId = 2, Name = "删除", Status = EmStatus.Enabled });
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(8, "门店", "shop", "secret")] },
                 menus,
                 actions: actions);
@@ -252,7 +227,6 @@ namespace Viv.Apex.Tests
             actions.Rows.Add(new AtMenuAction { Id = 21, MenuId = 1, Name = "删除", ActionCode = "user:delete", Sort = 1, Status = EmStatus.Enabled });
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(8, "门店", "shop", "secret")] },
                 menus,
                 pages,
@@ -283,7 +257,6 @@ namespace Viv.Apex.Tests
             var menus = new MenuProbe();
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(1, "根控制台", "viv-rootadmin-app", "secret")] },
                 menus);
 
@@ -320,7 +293,6 @@ namespace Viv.Apex.Tests
             var pages = new SubPageProbe();
             var service = MenuServiceOf(
                 new ContextProbe { UserId = 7 },
-                new UserProbe(Super()),
                 new AppProbe { Apps = [App(8, "门店", "shop", "secret")] },
                 menus,
                 pages);
@@ -354,8 +326,6 @@ namespace Viv.Apex.Tests
             Assert.Single(pages.Rows);
         }
 
-        private static AtUser Super() => new() { Id = 7, Status = EmStatus.Enabled, IsSuperAdmin = true };
-
         private static AtClientApp App(long id, string name, string appKey, string secret) => new()
         {
             Id = id,
@@ -378,7 +348,6 @@ namespace Viv.Apex.Tests
 
         private static MenuService MenuServiceOf(
             ContextProbe context,
-            UserProbe users,
             AppProbe? apps = null,
             MenuProbe? menus = null,
             SubPageProbe? pages = null,
@@ -390,7 +359,7 @@ namespace Viv.Apex.Tests
             // 动作位按应用分组发号，需要知道 MenuId → ClientAppId 的归属
             actionProbe.Menus = menuProbe;
 
-            return new(context, users, apps ?? new AppProbe(), menuProbe, pages ?? new SubPageProbe(),
+            return new(context, apps ?? new AppProbe(), menuProbe, pages ?? new SubPageProbe(),
                 actionProbe, new AdapterIndex(new VueMenuRouteAdapter()));
         }
 
@@ -404,35 +373,6 @@ namespace Viv.Apex.Tests
             public void SetSnapshot(VivContextContent model) { }
             public void Clear() { }
             public VivContextContent? GetRawSnapshot() => null;
-        }
-
-        private sealed class UserProbe(AtUser? user) : IUserRepository
-        {
-            public Task<AtUser?> GetUserAsync(long userId)
-                => Task.FromResult(user is not null && user.Id == userId ? user : null);
-
-            public Task<bool> AddUserAsync(AtUser user) => throw new NotSupportedException();
-            public Task<bool> UpdateUserAsync(AtUser user) => throw new NotSupportedException();
-            public Task<bool> DeleteUserAsync(long userId) => throw new NotSupportedException();
-            public Task<bool> SoftDeleteUserAsync(long userId) => throw new NotSupportedException();
-            public Task<AtUser?> GetUserByPhoneAsync(string phone, EmUserType userType, long subjectId) => throw new NotSupportedException();
-            public Task<PagedList<AtUser>> GetUserPagedListAsync(IApiPagedRequest request) => throw new NotSupportedException();
-            public Task<UserBucket?> GetUserBucketAsync(long userId) => throw new NotSupportedException();
-            public Task<List<AtUserRole>> GetUserRolesAsync(long userId) => throw new NotSupportedException();
-            public Task<bool> AddRoleAsync(AtUserRole role) => throw new NotSupportedException();
-            public Task<bool> UpdateRoleAsync(AtUserRole role) => throw new NotSupportedException();
-            public Task<bool> DeleteRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<bool> SoftDeleteRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<AtUserRole?> GetRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<PagedList<AtUserRole>> GetRolePagedListAsync(IApiPagedRequest request) => throw new NotSupportedException();
-            public Task<AtUser?> FindByNameAsync(EmUserType userType, string name) => throw new NotSupportedException();
-            public Task<AtUserRole?> FindRoleByCodeAsync(EmUserType userType, string roleCode) => throw new NotSupportedException();
-            public Task<List<AtUserRoleRelation>> ListRelationsByUsersAsync(IReadOnlyList<long> userIds) => throw new NotSupportedException();
-            public Task ReplaceUserRolesAsync(long userId, IReadOnlyList<long> roleIds) => throw new NotSupportedException();
-            public Task<bool> RoleInUseAsync(long roleId) => throw new NotSupportedException();
-            public Task<List<long>> ListUserIdsByRoleAsync(long roleId) => throw new NotSupportedException();
-            public Task<List<AtUserRoleApp>> ListRoleAppsAsync(IReadOnlyList<long> roleIds) => throw new NotSupportedException();
-            public Task ReplaceRoleAppsAsync(long roleId, IReadOnlyList<AtUserRoleApp> relations) => throw new NotSupportedException();
         }
 
         private sealed class AppProbe : IClientAppRepository

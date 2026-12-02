@@ -20,19 +20,6 @@ namespace Viv.Apex.Tests
     public class RoleGrantTests
     {
         [Fact]
-        public async Task 非超管不能保存角色授权()
-        {
-            var users = NewStore();
-            users.Operator = new AtUser { Id = 7, Status = EmStatus.Enabled };
-            var service = Service(users);
-
-            var result = await service.SaveRoleGrantsAsync(new SaveRoleGrantsRequest { RoleId = 9 });
-
-            Assert.Equal("无权操作", result.Message);
-            Assert.Empty(users.Grants);
-        }
-
-        [Fact]
         public async Task 保存按应用记下掩码_没提交的应用被拿掉_并清掉持有人缓存()
         {
             var users = NewStore();

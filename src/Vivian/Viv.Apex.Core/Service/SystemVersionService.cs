@@ -2,8 +2,6 @@ using Viv.Apex.Core.Entity.Dto.Version;
 using Viv.Apex.Core.Entity.Vo.Version;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Apex.Core.Module.Access;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
 using Viv.Engine;
@@ -14,23 +12,17 @@ namespace Viv.Apex.Core.Service
 {
     public class SystemVersionService : ISystemVersionService
     {
-        private readonly IVivContext _context;
-        private readonly IUserRepository _users;
         private readonly ISystemVersionRepository _versions;
         private readonly IClientAppRepository _apps;
         private readonly IMenuRepository _menus;
         private readonly IMenuActionRepository _actions;
 
         public SystemVersionService(
-            IVivContext context,
-            IUserRepository users,
             ISystemVersionRepository versions,
             IClientAppRepository apps,
             IMenuRepository menus,
             IMenuActionRepository actions)
         {
-            _context = context;
-            _users = users;
             _versions = versions;
             _apps = apps;
             _menus = menus;
@@ -39,9 +31,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> GetPageAsync(VersionPageRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var paged = await _versions.GetPagedListAsync(request);
             var ids = paged.Items.Select(x => x.Id).ToList();
             var relations = await _versions.ListRelationsAsync(ids);
@@ -91,9 +80,6 @@ namespace Viv.Apex.Core.Service
 
         public async Task<VivApiResult> SaveAsync(SaveVersionRequest request)
         {
-            var denied = await SuperAdminGate.DenyAsync(_context, _users);
-            if (denied is not null) return denied;
-
             var built = await BuildRelationsAsync(request.Apps);
             if (built.Error is not null)
                 return VivApiResult.Failed(built.Error);
