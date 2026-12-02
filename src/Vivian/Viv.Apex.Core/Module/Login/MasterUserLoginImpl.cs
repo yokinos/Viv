@@ -6,6 +6,7 @@ using Viv.Apex.Core.Entity.Vo.Account;
 using Viv.Apex.Core.IRepository;
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Interface;
+using Viv.Contracts.Models;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
@@ -40,7 +41,7 @@ namespace Viv.Apex.Core.Module.Login
             }
 
             var clientAppId = validateApp.Data.Id;
-            var validateUser = await ValidateUserAsync(request.UserType, request.UserName, request.Password, 0);
+            var validateUser = await ValidateUserAsync(request.UserType, request.UserName, request.Password, VivSubject.PlatformId);
             if (!validateUser.IsSuccess)
             {
                 return FuncResult<LoginOutput>.Failed(validateUser.Message);

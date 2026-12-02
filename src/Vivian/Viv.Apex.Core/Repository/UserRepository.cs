@@ -11,6 +11,7 @@ using Viv.Log;
 using Viv.Momo;
 using Viv.Momo.Base;
 using Viv.Redis;
+using Viv.Contracts.Models;
 
 namespace Viv.Apex.Core.Repository
 {
@@ -73,7 +74,7 @@ namespace Viv.Apex.Core.Repository
         public async Task<AtUser?> GetUserByPhoneAsync(string phone, EmUserType userType, long subjectId)
         {
             var candidates = await _dbContext.FindListAsync<AtUser>(x => x.Phone == phone && x.UserType == userType && !x.IsDeleted);
-            if (subjectId <= 0)
+            if (subjectId == VivSubject.PlatformId)
             {
                 return candidates.Count == 1 ? candidates[0] : null;
             }
