@@ -62,10 +62,6 @@ namespace Viv.Apex.Core.Module.Login
         public virtual async Task<LoginOutput> BuildLoginOutputAsync(long clientAppId, AtUser user)
         {
             var tokenOptions = _tokenService.GetOptions();
-
-            // 角色编码进 token（一人多角色 = 多条 ClaimTypes.Role claim）。
-            // GetUserRolesAsync 不过滤状态，已禁用的角色不能带进去 —— 那等于把停用的权限重新发一遍。
-            // 登录是低频动作，多这一次查询换「下游不用再查角色表」是划算的。
             var roles = await _userRepository.GetUserRolesAsync(user.Id);
             var roleCodes = roles
                 .Where(static role => role.Status == EmStatus.Enabled && !string.IsNullOrWhiteSpace(role.RoleCode))
@@ -80,17 +76,12 @@ namespace Viv.Apex.Core.Module.Login
                 UserId = user.Id,
                 UserName = user.Name,
                 Roles = roleCodes,
-                // 用户类型进 token 的 claim，供 [VivRequireUserType] 判定。
-                // 取库里那份（user.UserType），不取请求里客户端自报的 —— 那条只是用来选登录实现。
-                // 只走 JWT：不进 x-viv-* 头、不进 IVivContext，框架层不携带业务分类。
                 Extensions = new Dictionary<string, string>
                 {
                     [VivUserClaimTypes.UserType] = ((int)user.UserType).ToString(CultureInfo.InvariantCulture)
                 }
             });
 
-            // refresh token 是 30–45 天的长期凭证，必须用 CSPRNG；GenerateFastString 走的是 Random.Shared，
-            // 状态可被推导，等于把长期会话交给伪随机数。字符池与长度保持不变，已签发的 token 不受影响。
             var newRefreshToken = StringMagic.GenerateSecureString(64);
             var redisSessionKey = GetSessionKey(clientAppId, user.UserType, user.Id);
 
