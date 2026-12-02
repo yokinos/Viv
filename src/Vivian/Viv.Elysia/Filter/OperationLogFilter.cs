@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -6,10 +10,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.DependencyInjection;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Extension;
 using Viv.Elysia.Attributes;
@@ -130,10 +130,7 @@ namespace Viv.Elysia.Filter
                 Module = ResolveModule(context),
                 Operation = operation,
                 Name = attribute?.Name,
-                // 正文优先级：业务 Describe > 特性 Name > 操作类型的中文名（"新增"/"修改"…）
-                Description = bag.Description
-                              ?? attribute?.Name
-                              ?? (operation is null ? null : operation.Value.GetDescription()),
+                Description = bag.Description ?? attribute?.Name ?? (operation is null ? null : operation.Value.GetDescription()),
                 TargetType = bag.TargetType,
                 TargetId = bag.TargetId,
                 UserId = PositiveOrNull(_vivContext.UserId),

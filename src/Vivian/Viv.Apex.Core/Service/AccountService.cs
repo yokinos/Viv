@@ -16,19 +16,11 @@ namespace Viv.Apex.Core.Service
     public class AccountService : IAccountService
     {
         private readonly IIndex<EmUserType, ILoginContract> _loginImpls;
-        private readonly IDistributedLock _distributedLock;
-
-        /// <summary>
-        /// 操作日志的业务补充入口。<b>可选</b>：宿主没调 <c>AddVivOperationLog</c>（如 Worker）时为 null，
-        /// 审计少一个对象标识，但不该让登录跟着解析失败。
-        /// </summary>
         private readonly IOperationLogScope? _operationLog;
 
-        public AccountService(IIndex<EmUserType, ILoginContract> loginImpls, IDistributedLock distributedLock,
-            IOperationLogScope? operationLog = null)
+        public AccountService(IIndex<EmUserType, ILoginContract> loginImpls, IOperationLogScope? operationLog = null)
         {
             _loginImpls = loginImpls;
-            _distributedLock = distributedLock;
             _operationLog = operationLog;
         }
 
@@ -46,8 +38,6 @@ namespace Viv.Apex.Core.Service
                 return VivApiResult<LoginOutput>.Failed(result.Message);
             }
 
-            // 登录请求本身没有登录态、UserId 取不到，但审计要记的对象正是这个账号 —— 只能从结果里补。
-            // 标在成功分支不影响失败留痕：特性本身就会记失败，只是那种情况下不知道是谁。
             if (result.Data?.UserId is > 0)
             {
                 _operationLog?.Target("User", result.Data.UserId);
