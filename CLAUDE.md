@@ -43,7 +43,7 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 | `Viv.Keke` | 服务间通信：HTTP + 框架级 gRPC 宿主 |
 | `Viv.Clockwork` | 后台调度：TickerQ 集成 |
 | `Viv.Cli` | CLI 框架：REPL + 命令发现 + 输出工具 |
-| `Viv.Forge` | 源生成器基类库 |
+| `Viv.Odette` | 源生成器基类库 |
 | `Viv.Kinna` | 长连接推送框架（IM 通用能力） |
 
 #### `Viv.Contracts` — 共享契约
@@ -119,7 +119,7 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 **CLI framework** — `VivCliHost` (REPL loop + Spectre.Console.Cli `CommandApp`); `[VivCommand]` auto-discovery; built-in `Cmd_Clear`; `Out` (formatted output) and `InputMagic` (interactive input) utilities；**命令走宿主容器**（`ScanCommands` 把命令类型写进宿主的 `IServiceCollection`，`CliTypeResolver` 从宿主 provider 开作用域解析，**一个命令一个作用域**；`new VivCliHost(options, services)` → `StartAsync` 之后 `UseContainer(provider)`，见 `### CLI commands (Viv.Cli)`）。
 只依赖 `Microsoft.Extensions.DependencyInjection.Abstractions`，**不认识 Autofac**
 
-#### `Viv.Forge` — 源生成器基类库
+#### `Viv.Odette` — 源生成器基类库
 
 **Source generator base library** — `VivSourceGenerator<TInfo>`（增量管线基类：候选筛选→语义提取→Collect→产出，异常兜底诊断）、`VivAttributeGenerator<TAttribute,TInfo>`（特性驱动基类，按全名匹配特性）、`SourceBuilder`（缩进/using 去重/auto-generated 头）、`SourceGenHelpers`（特性参数读取/标识符清理/字符串转义）。
 具体生成器标注 `[Generator]` 并继承基类，挂载到目标项目 `<ProjectReference OutputItemType="Analyzer">`
@@ -164,8 +164,8 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 | `Viv.Entity` | EF entity classes organized by domain (e.g. `Database/Apex/`) |
 | `Viv.Elysia` | Request validation pipeline — `RequestFilterAttribute`（`RequestParameterValidator` 校验 `IApiRequest` 子类）+ `ApiRequestBase` 请求基类; **操作日志** — `OperationLogFilterAttribute` + `ElysiaLogContextAccessor`（AsyncLocal 预置容器，见下） |
 | `Viv.EventContracts` | Shared message/event class definitions for inter-service messaging |
-| `Viv.Generators` | 应用专用源生成器（netstandard2.0，继承 `Viv.Forge` 基类，字符串全名匹配特性） |
-| `Viv.Meta` | 生成代码宿主（net10.0，挂 Viv.Forge + Viv.Generators 两个 Analyzer，业务引它拿生成类型） |
+| `Viv.Generators` | 应用专用源生成器（netstandard2.0，继承 `Viv.Odette` 基类，字符串全名匹配特性） |
+| `Viv.Meta` | 生成代码宿主（net10.0，挂 Viv.Odette + Viv.Generators 两个 Analyzer，业务引它拿生成类型） |
 | `Viv.Apex.Proxy` | **业务侧 gRPC 代理层**，一个下游服务一个目录：`Common/`（`IProxyModule` 每个服务一个模块 + `ProxyEndpointOption` / `VivProxyOptions` 集合节点 + `AddVivProxies()` 扫描注册）、`Apex/{Ports,Proxies}`（`IProxyApexAppService` 业务端口 + `ApexAppServiceProxy` 实现，实现是 internal）、`Contracts/`（只有 `.proto`，按域分子目录）。**命名约定 `IProxy{服务}{能力}Service`**，`IProxy` 前缀标明跨网络调用。配置统一在 `VivProxies` 集合节点下（`VivProxies:Apex:ServiceName`），加服务只加一个 `IProxyModule` 实现，注册入口与配置结构都不动。框架级能力（`AddVivGrpcServer`/`AddVivGrpcClient`/服务端租户拦截器/`AddVivGrpcKestrel`）在 `Viv.Keke`。**gRPC 四种调用形态目前没有自动化夹具**（原 `Viv.ServiceProxy.Tests` 已随代理层重构删除，其中的 proto 与桩一并移除）。⚠️ 这类示例不能放回本项目的 `Examples/`：自动发现是全局的，任何引用本项目的宿主都会映射出那个假数据服务（Apex.Api 当时就被带上了） |
 | `Viv.Toolbox` | **业务侧通用工具箱（控制台）**：`VivAppBuilder` 的第一个真实宿主，跑 `VivCliHost` 的 REPL。走 Apex 域的配置（`DIOption` 扫 `Viv.Apex.Core`、`EntityTypeOptions` 指 `Viv.Entity.Database.Apex`、库是 `viv_apex_master`），但 `NanaOption` / `OutboxOption` 都为 null —— 工具既不消费 MQ 也不该跟 Worker 抢发件箱；`InboxOption.RetentionDays: 0`，启动路径不碰库 —— 改表结构要靠它自己的 `initviv` 命令（`Cmd_InitViv`），不由启动触发（见 `### Schema sync`）。`Program.cs` 里 `VivCliHost` 先于 `AddVivApp` 构造、`StartAsync` 之后才 `UseContainer`，先后顺序是有意的（见 `### Startup: one-liner API & Worker & Gateway`）|
 

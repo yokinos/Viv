@@ -31,7 +31,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
     <ProjectReference Include="..\Viv.Delusion\Viv.Delusion.csproj" />
-    <ProjectReference Include="..\Viv.Forge\Viv.Forge.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Viv.Odette\Viv.Odette.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

@@ -215,7 +215,7 @@ Viv/
 │   │   ├── Viv.Kinna/                        # 长连接推送框架（连接表、Ack/Resync、限流）
 │   │   ├── Viv.Clockwork/                    # TickerQ 调度
 │   │   ├── Viv.Cli/                          # REPL + 命令自动发现
-│   │   └── Viv.Forge/                        # 源生成器基类
+│   │   └── Viv.Odette/                       # 源生成器基类
 │   │
 │   ├── Vivian/                               # 应用层
 │   │   ├── Viv.Entity/                       # 数据库实体（按领域分目录）

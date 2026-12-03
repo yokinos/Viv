@@ -4,9 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- 生成代码宿主：挂 Viv.Forge（基类库）+ Viv.Generators（具体生成器），生成代码在编译期注入本程序集 -->
+  <!-- 生成代码宿主：挂 Viv.Odette（基类库）+ Viv.Generators（具体生成器），生成代码在编译期注入本程序集 -->
   <ItemGroup>
-    <ProjectReference Include="..\..\Banshee\Viv.Forge\Viv.Forge.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\Banshee\Viv.Odette\Viv.Odette.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Viv.Generators\Viv.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 

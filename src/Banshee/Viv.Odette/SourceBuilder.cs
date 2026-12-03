@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Viv.Forge
+namespace Viv.Odette
 {
     /// <summary>
     /// 源码生成辅助 —— 管理缩进、using 收集去重、<c>// &lt;auto-generated/&gt;</c> 头与代码块，

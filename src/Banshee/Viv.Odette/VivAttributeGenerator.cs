@@ -3,7 +3,7 @@ using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Viv.Forge
+namespace Viv.Odette
 {
     /// <summary>
     /// 特性驱动的源生成器基类 —— 自动完成「扫描带指定特性的声明 → 匹配特性 → 交给子类提取」。

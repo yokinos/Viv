@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 
-namespace Viv.Forge
+namespace Viv.Odette
 {
     /// <summary>
     /// 源生成器抽象基类 —— 封装完整的增量管线：
@@ -95,7 +95,7 @@ namespace Viv.Forge
             id: "VIVGEN001",
             title: "源生成器内部异常",
             messageFormat: "生成器 {0} 抛出异常：{1}",
-            category: "Viv.Forge",
+            category: "Viv.Odette",
             defaultSeverity: DiagnosticSeverity.Error,
             isEnabledByDefault: true);
 #pragma warning restore RS2008

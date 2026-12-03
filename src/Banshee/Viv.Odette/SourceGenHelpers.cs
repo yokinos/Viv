@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
 
-namespace Viv.Forge
+namespace Viv.Odette
 {
     /// <summary>
     /// 源生成器静态工具 —— 特性参数读取、类型全名/可空性、标识符清理与字符串字面量转义。
