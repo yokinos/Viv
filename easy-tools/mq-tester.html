@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>消息队列调试器</title>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('mq-tester-theme-v1');
+    if (!t) t = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root{
+    --bg:#f3f4f8;
+    --surface:#ffffff;
+    --surface-2:#fafbfd;
+    --surface-3:#f6f7fa;
+    --line:#e9ebf1;
+    --line-2:#dfe3eb;
+    --ink:#12141a;
+    --ink-2:#5a6473;
+    --ink-3:#7d8797;
+    --brand:#4f46e5;
+    --brand-2:#7c5cf5;
+    --brand-dark:#4338ca;
+    --brand-soft:#eef1ff;
+    --green:#0d9f6e;
+    --blue:#2563eb;
+    --amber:#d97706;
+    --red:#e11d48;
+    --r-sm:8px; --r:11px; --r-lg:14px;
+    --sh-1:0 1px 2px rgba(17,24,39,.04), 0 5px 16px -8px rgba(17,24,39,.12);
+    --sh-2:0 10px 30px -12px rgba(17,24,39,.18);
+    --mono:'JetBrains Mono','SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --ease:cubic-bezier(.4,0,.2,1);
+    --topbar-bg:rgba(255,255,255,.82);
+    --ambient-1:#e4e8ff; --ambient-2:#f3eefe;
+    --hover:#fbfcfe;
+    --toast-bg:rgba(24,26,33,.94);
+    --overlay:rgba(17,24,39,.32);
+    --ok-bg:#e9f8f1; --ok-line:#c9eddd;
+    --err-bg:#fff7f8; --err-line:#f5c9d3; --err-ink:#9f1239; --err-tag:#fde2e8;
+    --info-bg:#eaf1ff; --info-line:#d3e2ff;
+    --warn-bg:#fff7e8; --warn-line:#ffe6bf;
+    --idle-bg:#f0f1f4; --idle-line:#e3e6ec;
+    --out-bg:#f7f7ff; --out-head:#eff0fe; --out-line:#e0e2fb; --out-ink:#6b6fbf; --out-tag:#e2e4fd;
+    --sys-bg:#f4f6fa; --sys-tag:#e6eaf2; --sys-ink:#4b5563;
+    --in-bg:#f2fbf7; --in-head:#eafaf3; --in-line:#cdeee1; --in-ink:#0b7a56; --in-tag:#d8f5e9;
+    --json-key:#4338ca; --json-str:#0d9f6e; --json-num:#b45309; --json-bool:#7c3aed; --json-null:#9aa1ab;
+    --notice-bg:#fffbeb; --notice-line:#fde8bb; --notice-ink:#92620a;
+  }
+  [data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0b0d12;
+    --surface:#1a1e26;
+    --surface-2:#161a21;
+    --surface-3:#12151b;
+    --line:#262c38;
+    --line-2:#333b4a;
+    --ink:#e6e9ef;
+    --ink-2:#a3acbb;
+    --ink-3:#7f8a99;
+    --brand:#6f6ff0;
+    --brand-2:#8b7bfa;
+    --brand-dark:#5752d8;
+    --brand-soft:#23233f;
+    --green:#34d399;
+    --blue:#60a5fa;
+    --amber:#f5b544;
+    --red:#fb7185;
+    --sh-1:0 1px 2px rgba(0,0,0,.45), 0 5px 16px -8px rgba(0,0,0,.55);
+    --sh-2:0 12px 34px -14px rgba(0,0,0,.7);
+    --topbar-bg:rgba(21,24,31,.86);
+    --ambient-1:#1b2140; --ambient-2:#231a36;
+    --hover:#20242e;
+    --toast-bg:rgba(46,52,66,.97);
+    --overlay:rgba(3,5,9,.64);
+    --ok-bg:rgba(52,211,153,.12); --ok-line:rgba(52,211,153,.3);
+    --err-bg:#2a1720; --err-line:#4b2431; --err-ink:#fca5b8; --err-tag:#3d1f2a;
+    --info-bg:rgba(96,165,250,.12); --info-line:rgba(96,165,250,.3);
+    --warn-bg:rgba(245,181,68,.12); --warn-line:rgba(245,181,68,.3);
+    --idle-bg:#22262f; --idle-line:#333b4a;
+    --out-bg:#1b1f31; --out-head:#20253f; --out-line:#2d3350; --out-ink:#9aa0e0; --out-tag:#2a2f52;
+    --sys-bg:#191d25; --sys-tag:#262c38; --sys-ink:#9aa4b4;
+    --in-bg:#132a22; --in-head:#163127; --in-line:#20463a; --in-ink:#6ee7b7; --in-tag:#1d3d31;
+    --json-key:#a5b4fc; --json-str:#6ee7b7; --json-num:#fbbf24; --json-bool:#c4b5fd; --json-null:#7f8a99;
+    --notice-bg:rgba(245,181,68,.1); --notice-line:rgba(245,181,68,.3); --notice-ink:#e8c07a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(1200px 460px at 50% -230px,var(--ambient-1) 0%,transparent 70%),
+      radial-gradient(900px 400px at 100% 0%,var(--ambient-2) 0%,transparent 70%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;
+    font-size:13px;
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  button,input,select,textarea{font-family:inherit}
+  :focus-visible{outline:2px solid rgba(79,70,229,.55);outline-offset:2px}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+
+  /* ========== 顶栏 ========== */
+  .topbar{
+    flex:0 0 auto;height:56px;
+    display:flex;align-items:center;gap:12px;padding:0 18px;
+    background:var(--topbar-bg);
+    backdrop-filter:blur(14px) saturate(160%);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);
+    border-bottom:1px solid var(--line);
+    position:relative;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:10px;user-select:none}
+  .brand-mark{
+    width:30px;height:30px;border-radius:9px;
+    background:linear-gradient(140deg,var(--brand-2),var(--brand) 55%,#3b37c9);
+    box-shadow:0 4px 12px -4px rgba(79,70,229,.7), inset 0 1px 0 rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+  }
+  .brand-mark svg{width:16px;height:16px;display:block}
+  .brand-txt{display:flex;flex-direction:column;line-height:1.15}
+  .brand-txt b{font-size:13.5px;font-weight:650;letter-spacing:.2px}
+  .brand-txt span{font-size:10.5px;color:var(--ink-3);letter-spacing:.6px;text-transform:uppercase}
+  .spacer{flex:1}
+  .kbd-hint{display:flex;align-items:center;gap:5px;color:var(--ink-3);font-size:11.5px}
+  kbd{
+    font-family:var(--mono);font-size:10.5px;line-height:1;
+    background:var(--surface);border:1px solid var(--line-2);
+    border-bottom-width:2px;border-radius:5px;padding:3px 5px;color:var(--ink-2);
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    height:32px;padding:0 12px;border-radius:var(--r-sm);
+    border:1px solid transparent;font-size:12.5px;font-weight:500;
+    cursor:pointer;white-space:nowrap;
+    transition:background .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease),transform .1s var(--ease);
+  }
+  .btn:active{transform:translateY(.5px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .btn:disabled:hover{background:var(--surface);color:var(--ink-2)}
+  .btn.ghost{background:var(--surface);border-color:var(--line-2);color:var(--ink-2);box-shadow:0 1px 1px rgba(17,24,39,.03)}
+  .btn.ghost:hover{background:var(--surface-3);color:var(--ink);border-color:var(--line-2)}
+  .btn.sm{height:27px;padding:0 9px;font-size:11.5px;border-radius:7px}
+  .btn.sm svg{width:12px;height:12px}
+  .icon-btn{
+    width:32px;height:32px;flex:0 0 auto;
+    display:inline-flex;align-items:center;justify-content:center;
+    border:1px solid var(--line-2);border-radius:var(--r-sm);
+    background:var(--surface);color:var(--ink-2);cursor:pointer;
+    transition:background .16s var(--ease),color .16s var(--ease);
+  }
+  .icon-btn svg{width:15px;height:15px}
+  .icon-btn:hover{background:var(--surface-3);color:var(--ink)}
+
+  /* ========== 协议切换 ========== */
+  .mq-switch{
+    flex:0 0 auto;display:flex;gap:6px;padding:14px 18px 0;
+  }
+  .mq-switch button{
+    display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    padding:8px 14px;border:1px solid var(--line-2);border-radius:10px;
+    background:var(--surface);cursor:pointer;text-align:left;
+    transition:all .16s var(--ease);width:156px;
+  }
+  .mq-switch button b,.mq-switch button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mq-switch button b{font-size:12.5px;font-weight:650;color:var(--ink-2);letter-spacing:.2px}
+  .mq-switch button span{font-size:10.5px;color:var(--ink-3);font-family:var(--mono)}
+  .mq-switch button:hover{border-color:var(--brand);background:var(--surface-3)}
+  .mq-switch button.on{
+    border-color:var(--brand);background:var(--brand-soft);
+    box-shadow:inset 0 0 0 1px rgba(79,70,229,.14), 0 2px 8px -4px rgba(79,70,229,.4);
+  }
+  .mq-switch button.on b{color:var(--brand)}
+  .mq-switch button.on span{color:var(--brand);opacity:.75}
+
+  /* ========== 工作区 ========== */
+  .workspace{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px 16px}
+  .url-bar{flex:0 0 auto;display:flex;gap:9px;align-items:stretch;margin-top:10px}
+  .proto-badge{
+    flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;
+    min-width:78px;padding:0 14px;height:44px;
+    border:1px solid var(--line-2);border-radius:var(--r);
+    background:var(--surface);box-shadow:var(--sh-1);
+    font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.5px;
+    color:var(--brand);
+  }
+  .proto-badge .led{
+    width:7px;height:7px;border-radius:50%;background:var(--ink-3);
+    transition:background .2s var(--ease),box-shadow .2s var(--ease);
+  }
+  .proto-badge.live .led{background:var(--green);box-shadow:0 0 0 3px rgba(13,159,110,.16)}
+  .proto-badge.connecting .led{background:var(--amber);animation:pulse 1s ease-in-out infinite}
+  .proto-badge.err .led{background:var(--red)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  .url-field{position:relative;flex:1;min-width:0}
+  #brokerUrl{
+    width:100%;height:44px;border:1px solid var(--line-2);border-radius:var(--r);
+    padding:0 14px;font-family:var(--mono);font-size:13px;
+    background:var(--surface);color:var(--ink);outline:none;box-shadow:var(--sh-1);
+    transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+  }
+  #brokerUrl::placeholder{color:var(--ink-3)}
+  #brokerUrl:hover{border-color:var(--line-2)}
+  #brokerUrl:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(79,70,229,.1)}
+
+  #connectBtn{
+    flex:0 0 auto;height:44px;padding:0 26px;
+    border:none;border-radius:var(--r);
+    background:linear-gradient(135deg,var(--brand-2),var(--brand) 60%,var(--brand-dark));
+    color:#fff;font-size:13.5px;font-weight:600;letter-spacing:.6px;
+    cursor:pointer;position:relative;
+    box-shadow:0 6px 16px -6px rgba(79,70,229,.65),inset 0 1px 0 rgba(255,255,255,.22);
+    transition:box-shadow .18s var(--ease),transform .1s var(--ease),filter .18s var(--ease),background .18s var(--ease);
+  }
+  #connectBtn:hover{filter:brightness(1.05)}
+  #connectBtn:active{transform:translateY(1px)}
+  #connectBtn.is-stop{
+    background:linear-gradient(135deg,#fb7185,#e11d48);
+    box-shadow:0 6px 16px -6px rgba(225,29,72,.6),inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  #connectBtn:disabled{opacity:.7;cursor:default;filter:saturate(.5)}
+  #connectBtn .spin{
+    display:none;width:13px;height:13px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.4);border-top-color:#fff;
+    animation:spin .7s linear infinite;
+  }
+  #connectBtn.is-loading .spin{display:inline-block;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ========== 面板 ========== */
+  .panel{
+    flex:1;min-height:0;margin-top:12px;
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-lg);box-shadow:var(--sh-1);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .tabs{
+    flex:0 0 auto;display:flex;align-items:center;gap:2px;
+    padding:0 8px;background:var(--surface-2);
+    border-bottom:1px solid var(--line);min-height:42px;
+  }
+  .tab{
+    position:relative;display:flex;align-items:center;gap:6px;
+    height:42px;padding:0 12px;border:none;background:none;cursor:pointer;
+    font-size:12.5px;color:var(--ink-2);transition:color .16s var(--ease);
+  }
+  .tab::after{
+    content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:2px;
+    border-radius:2px 2px 0 0;background:var(--brand);
+    transform:scaleX(0);transition:transform .22s var(--ease);
+  }
+  .tab:hover{color:var(--ink)}
+  .tab.active{color:var(--brand);font-weight:600}
+  .tab.active::after{transform:scaleX(1)}
+  .panes{flex:1;min-height:0;display:flex}
+  .pane{display:none;flex:1;min-height:0;flex-direction:column;overflow:auto;padding:14px 16px}
+  .pane.active{display:flex}
+  .pane::-webkit-scrollbar{width:10px;height:10px}
+
+  .form-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:13px;max-width:760px;width:100%;
+  }
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field label{font-size:12px;color:var(--ink-2);font-weight:500;display:flex;gap:6px;align-items:center}
+  .field label .tip{font-size:11px;color:var(--ink-3);font-weight:400}
+  .field input,.field select{
+    height:36px;border:1px solid var(--line-2);border-radius:var(--r-sm);
+    padding:0 11px;font-family:var(--mono);font-size:12.5px;
+    background:var(--surface);color:var(--ink);outline:none;
+    transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+  }
+  .field select{font-family:inherit;cursor:pointer;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--ink-3) 50%),linear-gradient(135deg,var(--ink-3) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 16px,calc(100% - 11px) 16px;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .field input:focus,.field select:focus{border-color:var(--brand);box-shadow:0 0 0 3.5px rgba(79,70,229,.1)}
+  .field input::placeholder{color:var(--ink-3)}
+
+  .check{
+    display:flex;align-items:center;gap:8px;height:36px;
+    font-size:12px;color:var(--ink-2);cursor:pointer;user-select:none;
+  }
+  .check input{width:14px;height:14px;accent-color:var(--brand);cursor:pointer}
+
+  .notice{
+    display:flex;align-items:flex-start;gap:8px;
+    margin-bottom:14px;padding:9px 11px;max-width:760px;
+    background:var(--notice-bg);border:1px solid var(--notice-line);border-radius:9px;
+    font-size:11.5px;line-height:1.7;color:var(--notice-ink);
+  }
+  .notice svg{width:13px;height:13px;flex:0 0 auto;margin-top:2px}
+  .notice code{font-family:var(--mono);background:var(--surface);padding:1px 4px;border-radius:4px;border:1px solid var(--notice-line)}
+
+  /* 订阅列表 */
+  .sub-form{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap;max-width:760px;margin-bottom:14px}
+  .sub-form .field{flex:1;min-width:180px}
+  .sub-form .field.small{flex:0 0 110px;min-width:110px}
+  .sub-list{display:flex;flex-direction:column;gap:6px;max-width:760px;width:100%}
+  .sub-item{
+    display:flex;align-items:center;gap:10px;
+    padding:8px 12px;border:1px solid var(--line);border-radius:9px;
+    background:var(--surface-2);
+  }
+  .sub-topic{flex:1;font-family:var(--mono);font-size:12.5px;color:var(--ink);min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub-qos{
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.3px;
+    padding:2px 6px;border-radius:5px;background:var(--brand-soft);color:var(--brand);
+  }
+  .sub-count{font-family:var(--mono);font-size:11px;color:var(--ink-3);min-width:42px;text-align:right}
+  .sub-del{border:none;background:none;color:var(--ink-3);cursor:pointer;padding:2px;border-radius:5px;line-height:0}
+  .sub-del:hover{color:var(--red)}
+  .sub-del svg{width:13px;height:13px}
+  .empty-line{font-size:12px;color:var(--ink-3);padding:14px 2px}
+
+  /* 发布区 */
+  .pub-bar{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end;max-width:900px;width:100%;margin-bottom:10px}
+  .pub-bar .field{flex:1;min-width:180px}
+  .pub-bar .field.small{flex:0 0 110px;min-width:110px}
+  textarea#payload{
+    width:100%;max-width:900px;flex:1 1 auto;min-height:76px;resize:vertical;
+    border:1px solid var(--line-2);border-radius:var(--r);
+    padding:11px 13px;font-family:var(--mono);font-size:12.5px;line-height:1.7;
+    background:var(--surface-2);color:var(--ink);outline:none;tab-size:2;
+  }
+  textarea#payload:focus{border-color:var(--brand);background:var(--surface);box-shadow:0 0 0 3px rgba(79,70,229,.09)}
+  .tool-row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;max-width:900px;width:100%}
+  .tool-row .grow{flex:1}
+  .mini{
+    display:inline-flex;align-items:center;gap:5px;
+    border:1px solid var(--line-2);background:var(--surface);border-radius:var(--r-sm);
+    padding:5px 10px;font-size:11.5px;color:var(--ink-2);cursor:pointer;
+    transition:all .16s var(--ease);
+  }
+  .mini:hover{background:var(--surface-3);color:var(--ink)}
+
+  /* 队列面板 */
+  .queue-layout{display:flex;gap:12px;flex:1;min-height:0;max-width:900px;width:100%}
+  .queue-list{
+    flex:0 0 240px;border:1px solid var(--line);border-radius:var(--r-sm);
+    background:var(--surface-2);overflow:auto;max-height:100%;
+  }
+  .queue-item{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;
+    cursor:pointer;border-bottom:1px solid var(--line);
+    font-size:12px;color:var(--ink-2);
+  }
+  .queue-item:last-child{border-bottom:none}
+  .queue-item:hover{background:var(--surface-3)}
+  .queue-item.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .queue-item .n{font-size:10.5px;color:var(--ink-3);margin-left:auto;font-family:var(--mono)}
+  .queue-detail{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .queue-stats{display:flex;gap:9px;flex-wrap:wrap}
+  .qstat{
+    flex:1;min-width:96px;padding:10px 12px;
+    border:1px solid var(--line);border-radius:9px;background:var(--surface-2);
+  }
+  .qstat b{display:block;font-size:19px;font-family:var(--mono);font-weight:600;color:var(--ink);line-height:1.25}
+  .qstat span{font-size:11px;color:var(--ink-3)}
+  .queue-name{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink);
+    word-break:break-all;margin-bottom:2px;
+  }
+
+  /* ========== 分栏 ========== */
+  .splitter{flex:0 0 auto;height:16px;display:flex;align-items:center;justify-content:center;cursor:row-resize}
+  .splitter::before{content:'';width:48px;height:4px;border-radius:3px;background:var(--line-2);transition:all .16s var(--ease)}
+  .splitter:hover::before{background:var(--brand);width:72px}
+  body.dragging{cursor:row-resize;user-select:none}
+  body.dragging .splitter::before{background:var(--brand);width:72px}
+
+  /* ========== 消息区 ========== */
+  .resp{
+    flex:0 0 auto;height:43%;min-height:140px;
+    display:flex;flex-direction:column;
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden;position:relative;
+  }
+  .resp-head{
+    flex:0 0 auto;display:flex;align-items:center;gap:9px;
+    padding:0 12px 0 14px;min-height:44px;
+    border-bottom:1px solid var(--line);background:var(--surface-2);
+  }
+  .resp-title{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink-2)}
+  .resp-title .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3);transition:all .2s var(--ease)}
+  .resp.has-result .resp-title .dot{background:var(--green);box-shadow:0 0 0 3px rgba(13,159,110,.14)}
+  .status{
+    font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.4px;
+    padding:3px 8px;border-radius:6px;background:var(--idle-bg);color:var(--ink-3);
+    border:1px solid var(--idle-line);transition:all .2s var(--ease);
+  }
+  .status.ok{background:var(--ok-bg);color:var(--green);border-color:var(--ok-line)}
+  .status.warn{background:var(--warn-bg);color:var(--amber);border-color:var(--warn-line)}
+  .status.err{background:var(--err-bg);color:var(--red);border-color:var(--err-line)}
+  .status.connecting::after{
+    content:'';display:inline-block;width:5px;height:5px;margin-left:5px;
+    border-radius:50%;background:var(--amber);vertical-align:1px;
+    animation:pulse 1s ease-in-out infinite;
+  }
+  .meta{display:flex;align-items:center;gap:6px}
+  .chip{
+    font-family:var(--mono);font-size:11px;color:var(--ink-2);
+    background:var(--surface);border:1px solid var(--line);
+    padding:2px 7px;border-radius:6px;white-space:nowrap;
+  }
+  .resp-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .filters{display:inline-flex;padding:2px;gap:2px;background:var(--surface-3);border:1px solid var(--line);border-radius:8px}
+  .filters button{
+    border:none;background:none;border-radius:6px;padding:4px 9px;
+    font-size:11.5px;color:var(--ink-2);cursor:pointer;transition:all .16s var(--ease);
+  }
+  .filters button:hover{color:var(--ink)}
+  .filters button.on{background:var(--surface);color:var(--brand);font-weight:600;box-shadow:0 1px 3px rgba(17,24,39,.1)}
+  .resp-body{flex:1;min-height:0;overflow:auto;padding:12px 14px 14px}
+
+  .stream{display:flex;flex-direction:column;gap:8px}
+  .evt{border:1px solid var(--line-2);border-radius:10px;background:var(--surface);overflow:hidden;box-shadow:0 1px 2px rgba(17,24,39,.04);animation:evtIn .18s var(--ease)}
+  @keyframes evtIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .evt-head{
+    display:flex;align-items:center;gap:7px;padding:5px 10px;
+    background:var(--surface-2);border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:11px;color:var(--ink-2);
+  }
+  .evt-tag{
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.3px;
+    padding:1px 6px;border-radius:5px;background:var(--brand-soft);color:var(--brand);
+    max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .evt-body{
+    padding:8px 11px;font-family:var(--mono);font-size:12.5px;line-height:1.65;
+    white-space:pre-wrap;word-break:break-word;color:var(--ink);
+  }
+  .stream-meta{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+
+  .evt.out{background:var(--out-bg);border-color:var(--out-line)}
+  .evt.out .evt-head{background:var(--out-head);border-bottom-color:var(--out-line);color:var(--out-ink)}
+  .evt.out .evt-tag{background:var(--out-tag);color:var(--out-ink)}
+  .evt.in{background:var(--in-bg);border-color:var(--in-line)}
+  .evt.in .evt-head{background:var(--in-head);border-bottom-color:var(--in-line);color:var(--in-ink)}
+  .evt.in .evt-tag{background:var(--in-tag);color:var(--in-ink)}
+  .evt.sys{
+    border-style:dashed;background:var(--sys-bg);padding:7px 11px;
+    font-size:12px;color:var(--sys-ink);display:flex;align-items:center;gap:8px;box-shadow:none;
+  }
+  .evt.sys .evt-tag{background:var(--sys-tag);color:var(--sys-ink)}
+  .evt.sys.err{border-color:var(--err-line);background:var(--err-bg);color:var(--err-ink)}
+  .evt.sys.err .evt-tag{background:var(--err-tag);color:var(--err-ink)}
+
+  .j-key{color:var(--json-key)} .j-str{color:var(--json-str)} .j-num{color:var(--json-num)}
+  .j-bool{color:var(--json-bool)} .j-null{color:var(--json-null)}
+
+  .empty{
+    height:100%;min-height:100px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:9px;
+    color:var(--ink-3);font-size:12.5px;text-align:center;
+  }
+  .empty .ring{
+    width:40px;height:40px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--surface),var(--surface-3));
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink-3);
+  }
+  .empty .ring svg{width:18px;height:18px}
+  .empty b{color:var(--ink-2);font-weight:600;font-size:13px}
+
+  /* 快速发布条 */
+  .msg-bar{
+    flex:0 0 auto;display:flex;gap:8px;align-items:center;
+    padding:9px 12px;background:var(--surface-2);border-top:1px solid var(--line);
+  }
+  .msg-bar .prefix{
+    font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--brand);
+    background:var(--brand-soft);border-radius:5px;padding:3px 7px;flex:0 0 auto;
+  }
+  .msg-bar input{
+    height:33px;border:1px solid var(--line-2);border-radius:8px;
+    padding:0 11px;font-family:var(--mono);font-size:12.5px;
+    background:var(--surface);color:var(--ink);outline:none;min-width:0;
+    transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
+  }
+  .msg-bar input::placeholder{color:var(--ink-3);font-family:inherit}
+  .msg-bar input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+  #quickTopic{flex:0 0 34%;max-width:260px}
+  #quickPayload{flex:1}
+  #quickSend{
+    height:33px;padding:0 15px;border:none;border-radius:8px;
+    background:var(--brand);color:#fff;font-size:12px;font-weight:600;cursor:pointer;
+    transition:background .16s var(--ease);
+  }
+  #quickSend:hover{background:var(--brand-dark)}
+  #quickSend:disabled{background:var(--line-2);cursor:not-allowed;color:var(--ink-3)}
+
+  /* Toast */
+  .toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:100;pointer-events:none}
+  .toast{
+    display:flex;align-items:center;gap:8px;background:var(--toast-bg);color:#fff;
+    font-size:12.5px;padding:9px 15px;border-radius:10px;
+    box-shadow:0 10px 28px -8px rgba(17,24,39,.5);animation:toastIn .22s var(--ease);
+  }
+  .toast svg{width:14px;height:14px;color:#5eead4}
+  .toast.out{animation:toastOut .2s var(--ease) forwards}
+  @keyframes toastIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes toastOut{to{opacity:0;transform:translateY(6px) scale(.98)}}
+
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:var(--ink-3);background-clip:content-box}
+
+  @media (max-width:900px){
+    .kbd-hint{display:none}
+    .mq-switch{padding:12px 12px 0;gap:5px}
+    .mq-switch button{min-width:0;flex:1;padding:7px 9px}
+    .mq-switch button span{display:none}
+    .workspace{padding:10px 12px 12px}
+    .splitter{display:none}
+    .resp{height:42%;min-height:170px}
+    #quickTopic{flex:0 0 40%}
+    .queue-list{flex:0 0 150px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h6l2 5h8"/><path d="M4 17h6l2-5"/><circle cx="20" cy="12" r="1.6"/>
+      </svg>
+    </div>
+    <div class="brand-txt">
+      <b>消息队列调试器</b>
+      <span>mq playground</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="kbd-hint"><kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd><span>发布</span></div>
+  <button class="btn ghost" id="clearMsgs">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+    清空消息
+  </button>
+  <button class="icon-btn" id="themeBtn" title="切换主题">
+    <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<div class="mq-switch" id="mqSwitch">
+  <button class="on" data-proto="mqtt">
+    <b>MQTT</b><span>3.1.1 over WebSocket</span>
+  </button>
+  <button data-proto="stomp">
+    <b>RabbitMQ · STOMP</b><span>web-stomp / 15674</span>
+  </button>
+  <button data-proto="http">
+    <b>RabbitMQ · HTTP</b><span>mgmt api / 15672</span>
+  </button>
+</div>
+
+<main class="workspace">
+  <div class="url-bar">
+    <div class="proto-badge" id="protoBadge"><span class="led"></span><span id="protoBadgeTxt">MQTT</span></div>
+    <div class="url-field">
+      <input id="brokerUrl" type="text" spellcheck="false" autocomplete="off"
+             placeholder="ws://localhost:8083/mqtt">
+    </div>
+    <button id="connectBtn">
+      <span class="spin"></span>
+      <span id="connectTxt">连接</span>
+    </button>
+  </div>
+
+  <section class="panel">
+    <nav class="tabs">
+      <button class="tab active" data-pane="conn">连接</button>
+      <button class="tab" data-pane="sub" id="tabSub">订阅</button>
+      <button class="tab" data-pane="pub">发布</button>
+    </nav>
+    <div class="panes">
+
+      <!-- 连接 -->
+      <div class="pane active" id="pane-conn">
+        <div class="notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+          <span id="connNotice"></span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Client ID <span class="tip">留空自动生成</span></label>
+            <input id="clientId" type="text" spellcheck="false" autocomplete="off">
+          </div>
+          <div class="field">
+            <label>用户名</label>
+            <input id="username" type="text" spellcheck="false" autocomplete="off" placeholder="guest">
+          </div>
+          <div class="field">
+            <label>密码</label>
+            <input id="password" type="password" autocomplete="off" placeholder="guest">
+          </div>
+          <div class="field" id="fieldKeepAlive">
+            <label>Keep Alive <span class="tip">秒</span></label>
+            <input id="keepAlive" type="text" value="60">
+          </div>
+          <div class="field" id="fieldVhost">
+            <label>Virtual Host</label>
+            <input id="vhost" type="text" value="/">
+          </div>
+          <div class="field" id="fieldHeartbeat">
+            <label>Heart beat <span class="tip">ms</span></label>
+            <input id="heartbeat" type="text" value="10000">
+          </div>
+          <div class="field" id="fieldClean">
+            <label>会话</label>
+            <label class="check"><input id="cleanSession" type="checkbox" checked> Clean Session</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 订阅 -->
+      <div class="pane" id="pane-sub">
+        <div class="sub-form">
+          <div class="field">
+            <label id="subTargetLabel">Topic <span class="tip">支持 + 与 # 通配符</span></label>
+            <input id="subTopic" type="text" spellcheck="false" autocomplete="off" placeholder="test/#">
+          </div>
+          <div class="field small" id="subQosWrap">
+            <label>QoS</label>
+            <select id="subQos">
+              <option value="0">0 最多一次</option>
+              <option value="1">1 至少一次</option>
+              <option value="2">2 恰好一次</option>
+            </select>
+          </div>
+          <button class="btn ghost" id="subBtn" style="height:36px">订阅</button>
+        </div>
+        <div class="sub-list" id="subList"></div>
+        <div class="empty-line" id="subEmpty">还没有订阅。连接之后填一个 topic 点订阅。</div>
+      </div>
+
+      <!-- 发布 -->
+      <div class="pane" id="pane-pub">
+        <div class="pub-bar">
+          <div class="field">
+            <label id="pubTargetLabel">Topic</label>
+            <input id="pubTopic" type="text" spellcheck="false" autocomplete="off" placeholder="test/hello">
+          </div>
+          <div class="field small" id="pubQosWrap">
+            <label>QoS</label>
+            <select id="pubQos">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+            </select>
+          </div>
+          <label class="check" id="pubRetainWrap"><input id="pubRetain" type="checkbox"> Retain</label>
+        </div>
+        <textarea id="payload" spellcheck="false" placeholder='{
+  "hello": "mq"
+}'></textarea>
+        <div class="tool-row">
+          <button class="mini" id="fmtJson">格式化 JSON</button>
+          <button class="mini" id="minJson">压缩</button>
+          <span class="grow"></span>
+          <button class="btn ghost" id="publishBtn" style="height:34px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            发布
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="splitter" id="splitter"></div>
+
+  <section class="resp" id="respPanel">
+    <div class="resp-head">
+      <div class="resp-title"><span class="dot"></span><span id="streamTitle">消息</span></div>
+      <span class="status" id="status">未连接</span>
+      <div class="meta" id="meta"></div>
+      <div class="resp-actions">
+        <div class="filters" id="filters">
+          <button class="on" data-f="all">全部</button>
+          <button data-f="in">收到</button>
+          <button data-f="out">发出</button>
+        </div>
+      </div>
+    </div>
+    <div class="resp-body" id="respBody">
+      <div class="empty" id="emptyHint">
+        <div class="ring">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h6l2 5h8"/><path d="M4 17h6l2-5"/></svg>
+        </div>
+        <div><b>还没有消息</b><br><span id="emptySub">填好地址按「连接」，再订阅 topic 开始接收</span></div>
+      </div>
+      <div class="stream" id="stream" style="display:none"></div>
+    </div>
+    <div class="msg-bar">
+      <span class="prefix" id="quickPrefix">PUB</span>
+      <input id="quickTopic" type="text" spellcheck="false" placeholder="topic">
+      <input id="quickPayload" type="text" spellcheck="false" placeholder="消息内容，回车发送">
+      <button id="quickSend" disabled>发送</button>
+    </div>
+  </section>
+</main>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  var toastWrap = $('toasts');
+  function toast(msg) {
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span></span>';
+    el.querySelector('span').textContent = msg;
+    toastWrap.appendChild(el);
+    setTimeout(function () {
+      el.classList.add('out');
+      setTimeout(function () { el.remove(); }, 220);
+    }, 1700);
+  }
+
+  function humanSize(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+  }
+
+  function byteLen(s) { return s ? new TextEncoder().encode(s).length : 0; }
+
+  function nowTs() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+  }
+
+  /* ================= 主题 ================= */
+  var THEME_KEY = 'mq-tester-theme-v1';
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    $('iconSun').style.display = t === 'dark' ? 'none' : 'block';
+    $('iconMoon').style.display = t === 'dark' ? 'block' : 'none';
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  }
+  $('themeBtn').addEventListener('click', function () {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ================= 状态 ================= */
+  var proto = 'mqtt';          // mqtt | stomp | http
+  var connState = 'idle';      // idle | connecting | open | closed
+  var mqttWs = null, stompWs = null;
+  var rxBufs = {};
+  var pingTimer = null, hbTimer = null;
+  var packetId = 1;
+  var subs = [];               // [{topic, qos, count}]
+  var msgCount = 0, byteCount = 0;
+  var streamStart = 0, streamEnd = 0;
+  var filter = 'all';
+  var MAX_EVT = 500;
+  var selectedQueue = null;
+
+  var STORE_KEY = 'mq-tester-state-v1';
+
+  function val(id, def) {
+    var el = $(id);
+    return el ? el.value : (def === undefined ? '' : def);
+  }
+
+  function saveState() {
+    var st = {
+      proto: proto,
+      urls: {},
+      clientId: val('clientId'),
+      username: val('username'),
+      vhost: val('vhost', '/'),
+      keepAlive: val('keepAlive', '60'),
+      heartbeat: val('heartbeat', '10000'),
+      clean: $('cleanSession').checked,
+      subTopic: val('subTopic', subTopicSaved),
+      subQos: val('subQos', subQosSaved),
+      pubTopic: val('pubTopic'),
+      pubQos: val('pubQos', '0'),
+      pubRetain: $('pubRetain').checked,
+      payload: val('payload'),
+      urlMqtt: proto === 'mqtt' ? $('brokerUrl').value : (savedUrls.mqtt || ''),
+      urlStomp: proto === 'stomp' ? $('brokerUrl').value : (savedUrls.stomp || ''),
+      urlHttp: proto === 'http' ? $('brokerUrl').value : (savedUrls.http || '')
+    };
+    savedUrls = { mqtt: st.urlMqtt, stomp: st.urlStomp, http: st.urlHttp };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {}
+  }
+
+  var savedUrls = {};
+  function loadState() {
+    var raw;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  /* ================= 消息流 ================= */
+  function highlightJson(json) {
+    return escapeHtml(json).replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      function (m) {
+        var cls = 'num';
+        if (/^"/.test(m)) cls = /:$/.test(m) ? 'key' : 'str';
+        else if (/^(true|false)$/.test(m)) cls = 'bool';
+        else if (m === 'null') cls = 'null';
+        return '<span class="j-' + cls + '">' + m + '</span>';
+      }
+    );
+  }
+
+  function renderText(el, text) {
+    var pretty = null;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+    if (pretty) el.innerHTML = highlightJson(pretty);
+    else el.textContent = text;
+  }
+
+  function setStatus(text, cls) {
+    var el = $('status');
+    el.className = 'status' + (cls ? ' ' + cls : '');
+    el.textContent = text;
+  }
+
+  function setBadge(state) {
+    var b = $('protoBadge');
+    b.className = 'proto-badge' + (state ? ' ' + state : '');
+  }
+
+  function updateMeta() {
+    var parts = [];
+    if (streamStart) parts.push((((streamEnd || performance.now()) - streamStart) / 1000).toFixed(1) + ' s');
+    parts.push(msgCount + ' 条');
+    if (byteCount) parts.push(humanSize(byteCount));
+    $('meta').innerHTML = parts.map(function (t) { return '<span class="chip">' + t + '</span>'; }).join('');
+  }
+
+  function addEvent(o) {
+    // o: {dir:'in'|'out'|'sys', tag, text, err}
+    var wrap = $('stream');
+    var box = $('respBody');
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+
+    $('emptyHint').style.display = 'none';
+    wrap.style.display = 'flex';
+
+    var el = document.createElement('div');
+    var dir = o.dir || 'sys';
+
+    if (dir === 'sys') {
+      el.className = 'evt sys' + (o.err ? ' err' : '');
+      el.dataset.dir = 'sys';
+      var tg = document.createElement('span');
+      tg.className = 'evt-tag';
+      tg.textContent = o.tag || 'SYS';
+      var tx = document.createElement('span');
+      tx.textContent = o.text;
+      el.appendChild(tg);
+      el.appendChild(tx);
+    } else {
+      el.className = 'evt ' + dir;
+      el.dataset.dir = dir;
+      var head = document.createElement('div');
+      head.className = 'evt-head';
+      var tag = document.createElement('span');
+      tag.className = 'evt-tag';
+      tag.textContent = o.tag || (dir === 'out' ? 'publish' : 'message');
+      tag.title = o.tag || '';
+      head.appendChild(tag);
+
+      var meta = document.createElement('span');
+      meta.className = 'stream-meta';
+      var bits = [nowTs()];
+      if (o.extra) bits.unshift(o.extra);
+      bits.push(humanSize(byteLen(o.text)));
+      meta.textContent = bits.join(' · ');
+      head.appendChild(meta);
+
+      var body = document.createElement('div');
+      body.className = 'evt-body';
+      renderText(body, o.text);
+      el.appendChild(head);
+      el.appendChild(body);
+
+      msgCount++;
+      byteCount += byteLen(o.text);
+    }
+
+    el.style.display = (filter === 'all' || filter === dir) ? '' : 'none';
+    wrap.appendChild(el);
+    while (wrap.children.length > MAX_EVT) wrap.removeChild(wrap.firstChild);
+
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+    respPanelState(true);
+    updateMeta();
+  }
+
+  function respPanelState(has) {
+    $('respPanel').classList.toggle('has-result', !!has);
+  }
+
+  function clearStream() {
+    $('stream').innerHTML = '';
+    $('stream').style.display = 'none';
+    $('emptyHint').style.display = 'flex';
+    msgCount = 0; byteCount = 0; streamStart = 0; streamEnd = 0;
+    $('meta').innerHTML = '';
+    $('respPanel').classList.remove('has-result');
+  }
+
+  function applyFilter(f) {
+    filter = f;
+    document.querySelectorAll('#filters button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.f === f);
+    });
+    document.querySelectorAll('#stream .evt').forEach(function (el) {
+      var d = el.dataset.dir;
+      el.style.display = (f === 'all' || f === d) ? '' : 'none';
+    });
+  }
+
+  document.querySelectorAll('#filters button').forEach(function (b) {
+    b.addEventListener('click', function () { applyFilter(b.dataset.f); });
+  });
+
+  $('clearMsgs').addEventListener('click', function () {
+    clearStream();
+    toast('已清空消息');
+  });
+
+  /* ================= Tabs ================= */
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelectorAll('.pane').forEach(function (p) { p.classList.remove('active'); });
+      tab.classList.add('active');
+      $('pane-' + tab.dataset.pane).classList.add('active');
+    });
+  });
+
+  /* ================= 协议切换 ================= */
+  var PROTO_META = {
+    mqtt: {
+      badge: 'MQTT',
+      url: 'ws://localhost:8083/mqtt',
+      subLabel: 'Topic',
+      subTip: '支持 + 与 # 通配符',
+      pubLabel: 'Topic',
+      quick: 'PUB',
+      notice: '浏览器只能用 WebSocket 端口连 MQTT：EMQX 常用 <code>ws://host:8083/mqtt</code>，Mosquitto 需开 <code>listener 9001</code> + <code>protocol websockets</code>，RabbitMQ 用 web-mqtt 插件的 <code>ws://host:15675/ws</code>。'
+    },
+    stomp: {
+      badge: 'STOMP',
+      url: 'ws://localhost:15674/ws',
+      subLabel: 'Destination',
+      subTip: '/queue/test 或 /topic/test',
+      pubLabel: 'Destination',
+      quick: 'SEND',
+      notice: '需要启用 RabbitMQ 的 <code>rabbitmq_web_stomp</code> 插件，默认端口 <code>15674</code>。订阅队列用 <code>/queue/名字</code>，广播用 <code>/topic/名字</code>。'
+    },
+    http: {
+      badge: 'HTTP',
+      url: 'http://localhost:15672',
+      subLabel: '队列',
+      subTip: '',
+      pubLabel: 'Routing Key',
+      quick: 'PUB',
+      notice: '走 RabbitMQ Management HTTP API，需要 <code>rabbitmq_management</code> 插件。跨域调用要在 <code>rabbitmq.conf</code> 里配 <code>management.cors.allow_origins = *</code>，否则浏览器会拦。<b>本模式不会持续接收消息</b>，只能按需拉取。'
+    }
+  };
+
+  function applyProto(p, silent) {
+    if (connState === 'open' || connState === 'connecting') disconnect(true);
+    proto = p;
+
+    // 从 HTTP 的队列面板切回来时，先把订阅面板结构恢复出来
+    if (!$('subTopic')) {
+      $('pane-sub').innerHTML = subPaneHtml();
+      restoreSubPane();
+    }
+
+    document.querySelectorAll('#mqSwitch button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.proto === p);
+    });
+
+    var m = PROTO_META[p];
+    $('protoBadgeTxt').textContent = m.badge;
+    $('connNotice').innerHTML = m.notice;
+    $('subTargetLabel').innerHTML = m.subLabel + (m.subTip ? ' <span class="tip">' + m.subTip + '</span>' : '');
+    $('pubTargetLabel').textContent = m.pubLabel;
+    $('quickPrefix').textContent = m.quick;
+    $('connectTxt').textContent = '连接';
+    $('brokerUrl').value = savedUrls[p] || m.url;
+    $('brokerUrl').placeholder = m.url;
+
+    // 字段可见性
+    var isMqtt = p === 'mqtt', isStomp = p === 'stomp', isHttp = p === 'http';
+    $('fieldKeepAlive').style.display = isMqtt ? '' : 'none';
+    $('fieldClean').style.display = isMqtt ? '' : 'none';
+    $('fieldHeartbeat').style.display = isStomp ? '' : 'none';
+    $('fieldVhost').style.display = isHttp || isStomp ? '' : 'none';
+    $('clientId').parentNode.style.display = isMqtt ? '' : 'none';
+    $('subQosWrap').style.display = isMqtt ? '' : 'none';
+    $('pubQosWrap').style.display = isMqtt ? '' : 'none';
+    $('pubRetainWrap').style.display = isMqtt ? '' : 'none';
+    $('tabSub').textContent = isHttp ? '队列' : '订阅';
+
+    if (isHttp) {
+      $('pane-sub').innerHTML = httpQueuePaneHtml();
+      bindQueuePane();
+    }
+
+    connState = 'idle';
+    setBadge('');
+    setStatus('未连接', '');
+    clearStream();
+    $('emptySub').textContent = isHttp
+      ? '连接后可以在「队列」里拉取积压的消息'
+      : '填好地址按「连接」，再订阅 topic 开始接收';
+    updateSubList();
+    updateSendButtons();
+    if (!silent) saveState();
+  }
+
+  function subPaneHtml() {
+    return '<div class="sub-form">' +
+      '<div class="field"><label id="subTargetLabel">Topic <span class="tip">支持 + 与 # 通配符</span></label>' +
+      '<input id="subTopic" type="text" spellcheck="false" autocomplete="off" placeholder="test/#"></div>' +
+      '<div class="field small" id="subQosWrap"><label>QoS</label>' +
+      '<select id="subQos"><option value="0">0 最多一次</option><option value="1">1 至少一次</option><option value="2">2 恰好一次</option></select></div>' +
+      '<button class="btn ghost" id="subBtn" style="height:36px">订阅</button></div>' +
+      '<div class="sub-list" id="subList"></div>' +
+      '<div class="empty-line" id="subEmpty">还没有订阅。连接之后填一个 topic 点订阅。</div>';
+  }
+
+  function restoreSubPane() {
+    $('subTopic').value = subTopicSaved;
+    $('subQos').value = subQosSaved;
+    $('subBtn').addEventListener('click', doSubscribe);
+    $('subTopic').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); doSubscribe(); }
+    });
+    var m = PROTO_META[proto];
+    $('subTargetLabel').innerHTML = m.subLabel + (m.subTip ? ' <span class="tip">' + m.subTip + '</span>' : '');
+    $('subQosWrap').style.display = proto === 'mqtt' ? '' : 'none';
+    updateSubList();
+  }
+
+  var subTopicSaved = '', subQosSaved = '0';
+
+  function httpQueuePaneHtml() {
+    return '<div class="queue-layout">' +
+      '<div class="queue-list" id="queueList"><div class="empty-line" style="padding:12px">连接后加载队列</div></div>' +
+      '<div class="queue-detail">' +
+        '<div class="tool-row" style="margin-top:0">' +
+          '<button class="mini" id="queueRefresh">刷新队列</button>' +
+          '<span class="grow"></span>' +
+          '<label style="font-size:11.5px;color:var(--ink-2)">拉取条数</label>' +
+          '<input id="queueCount" value="10" style="width:56px;height:27px;border:1px solid var(--line-2);border-radius:6px;padding:0 7px;background:var(--surface);color:var(--ink);font-family:var(--mono);font-size:11.5px">' +
+          '<button class="mini" id="queueGet" disabled>拉取消息</button>' +
+        '</div>' +
+        '<div class="empty-line" id="queueHint">左边选一个队列</div>' +
+      '</div></div>';
+  }
+
+  /* ================= 连接管理 ================= */
+  function updateSendButtons() {
+    var live = connState === 'open';
+    $('quickSend').disabled = !live;
+    $('publishBtn').disabled = !live;
+    $('subBtn') && ($('subBtn').disabled = !live);
+    var btn = $('connectBtn');
+    btn.classList.toggle('is-stop', live || connState === 'connecting');
+    btn.classList.remove('is-loading');
+    $('connectTxt').textContent = connState === 'connecting' ? '取消'
+      : (live ? '断开' : (proto === 'http' ? '连接' : '连接'));
+  }
+
+  function connect() {
+    var url = $('brokerUrl').value.trim();
+    if (!url) { toast('地址不能为空'); return; }
+    savedUrls[proto] = url;
+
+    if (proto === 'mqtt') connectMqtt(url);
+    else if (proto === 'stomp') connectStomp(url);
+    else connectHttp(url);
+  }
+
+  function disconnect(silent) {
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+
+    if (mqttWs) {
+      try { mqttWs.send(MQTT.disconnect()); } catch (e) {}
+      try { mqttWs.onclose = null; mqttWs.close(); } catch (e) {}
+      mqttWs = null;
+    }
+    if (stompWs) {
+      try {
+        if (stompWs.readyState === 1) stompWs.send(stompFrame('DISCONNECT', { receipt: 'bye' }));
+      } catch (e) {}
+      try { stompWs.onclose = null; stompWs.close(); } catch (e) {}
+      stompWs = null;
+    }
+
+    connState = 'idle';
+    setBadge('');
+    setStatus('未连接', '');
+    updateSendButtons();
+    if (!silent) addEvent({ dir: 'sys', tag: 'CLOSE', text: '已断开连接' });
+  }
+
+  $('connectBtn').addEventListener('click', function () {
+    if (connState === 'open' || connState === 'connecting') disconnect(false);
+    else connect();
+  });
+
+  /* ================= MQTT 协议实现（3.1.1 over WebSocket） ================= */
+  var MQTT = (function () {
+    var enc = new TextEncoder();
+    var dec = new TextDecoder();
+
+    function concat(list) {
+      var len = 0;
+      list.forEach(function (p) { len += p.length; });
+      var out = new Uint8Array(len), off = 0;
+      list.forEach(function (p) { out.set(p, off); off += p.length; });
+      return out;
+    }
+    function u16(n) { return new Uint8Array([(n >> 8) & 255, n & 255]); }
+    function str(s) { var b = enc.encode(s); return concat([u16(b.length), b]); }
+    function varint(n) {
+      var bytes = [];
+      do {
+        var d = n % 128;
+        n = Math.floor(n / 128);
+        if (n > 0) d |= 128;
+        bytes.push(d);
+      } while (n > 0);
+      return new Uint8Array(bytes);
+    }
+    function packet(type, flags, body) {
+      return concat([new Uint8Array([(type << 4) | flags]), varint(body.length), body]);
+    }
+
+    function connect(o) {
+      var flags = 0;
+      if (o.clean) flags |= 0x02;
+      if (o.username) flags |= 0x80;
+      if (o.password) flags |= 0x40;
+      var payload = [str(o.clientId || '')];
+      if (o.username) payload.push(str(o.username));
+      if (o.password) payload.push(str(o.password));
+      var vh = concat([str('MQTT'), new Uint8Array([4, flags]), u16(o.keepAlive || 60)]);
+      return packet(1, 0, concat([vh].concat(payload)));
+    }
+    function publish(topic, body, qos, retain, pid) {
+      var flags = ((qos & 3) << 1) | (retain ? 1 : 0);
+      var parts = [str(topic)];
+      if (qos > 0) parts.push(u16(pid));
+      parts.push(typeof body === 'string' ? enc.encode(body) : body);
+      return packet(3, flags, concat(parts));
+    }
+    function subscribe(pid, items) {
+      var parts = [u16(pid)];
+      items.forEach(function (it) { parts.push(str(it.topic), new Uint8Array([it.qos])); });
+      return packet(8, 2, concat(parts));
+    }
+    function unsubscribe(pid, topics) {
+      var parts = [u16(pid)];
+      topics.forEach(function (t) { parts.push(str(t)); });
+      return packet(10, 2, concat(parts));
+    }
+    function pingreq() { return new Uint8Array([0xC0, 0x00]); }
+    function disconnectPkt() { return new Uint8Array([0xE0, 0x00]); }
+    function puback(pid) { return packet(4, 0, u16(pid)); }
+
+    function Parser() {
+      this.buf = new Uint8Array(0);
+    }
+    Parser.prototype.push = function (chunk) {
+      var nb = new Uint8Array(this.buf.length + chunk.length);
+      nb.set(this.buf); nb.set(chunk, this.buf.length);
+      this.buf = nb;
+      var out = [];
+      while (true) {
+        if (this.buf.length < 2) break;
+        var type = this.buf[0] >> 4, flags = this.buf[0] & 15;
+        var mul = 1, len = 0, i = 1, done = false;
+        while (i < this.buf.length) {
+          var b = this.buf[i++];
+          len += (b & 127) * mul;
+          mul *= 128;
+          if (!(b & 128)) { done = true; break; }
+          if (mul > 128 * 128 * 128) break;
+        }
+        if (!done) break;
+        if (this.buf.length < i + len) break;
+        out.push({ type: type, flags: flags, body: this.buf.slice(i, i + len) });
+        this.buf = this.buf.slice(i + len);
+      }
+      return out;
+    };
+    Parser.prototype.parsePublish = function (p) {
+      var b = p.body, qos = (p.flags >> 1) & 3;
+      var tl = (b[0] << 8) | b[1];
+      var topic = dec.decode(b.slice(2, 2 + tl));
+      var off = 2 + tl, pid = 0;
+      if (qos > 0) { pid = (b[off] << 8) | b[off + 1]; off += 2; }
+      return {
+        topic: topic,
+        payload: dec.decode(b.slice(off)),
+        qos: qos,
+        retain: !!(p.flags & 1),
+        dup: !!(p.flags & 8),
+        pid: pid
+      };
+    };
+    Parser.prototype.readPid = function (b) { return (b[0] << 8) | b[1]; };
+    Parser.prototype.readConnack = function (b) { return { sessionPresent: !!(b[0] & 1), code: b[1] }; };
+    Parser.prototype.readSuback = function (b) {
+      var pid = (b[0] << 8) | b[1];
+      var codes = [];
+      for (var i = 2; i < b.length; i++) codes.push(b[i]);
+      return { pid: pid, codes: codes };
+    };
+    return {
+      connect: connect, publish: publish, subscribe: subscribe,
+      unsubscribe: unsubscribe, pingreq: pingreq, disconnect: disconnectPkt,
+      puback: puback, Parser: Parser, enc: enc, dec: dec
+    };
+  })();
+
+  var CONNACK_TEXT = {
+    1: '协议版本不被接受',
+    2: 'Client ID 被拒绝',
+    3: '服务不可用',
+    4: '用户名或密码错误',
+    5: '未授权'
+  };
+
+  function connectMqtt(url) {
+    if (!/^wss?:\/\//i.test(url)) {
+      addEvent({ dir: 'sys', tag: 'ERROR', text: 'MQTT 需要用 WebSocket 地址：ws:// 或 wss:// 开头（不是 tcp:// 或 mqtt://）', err: true });
+      return;
+    }
+    connState = 'connecting';
+    setStatus('连接中', 'warn connecting');
+    setBadge('connecting');
+    updateSendButtons();
+    $('connectBtn').classList.add('is-loading');
+    streamStart = performance.now(); streamEnd = 0;
+    subs = [];
+    updateSubList();
+
+    var clientId = $('clientId').value.trim() || ('mq_' + Math.random().toString(16).slice(2, 10));
+    $('clientId').value = clientId;
+
+    var ws;
+    try {
+      ws = new WebSocket(url, ['mqtt']);
+    } catch (e) {
+      addEvent({ dir: 'sys', tag: 'ERROR', text: '地址无效：' + e.message, err: true });
+      connState = 'idle'; setStatus('未连接', ''); setBadge('err'); updateSendButtons();
+      return;
+    }
+    ws.binaryType = 'arraybuffer';
+    var parser = new MQTT.Parser();
+    mqttWs = ws;
+
+    ws.onopen = function () {
+      addEvent({ dir: 'sys', tag: 'CONNECT', text: 'TCP 通道已建立，发送 CONNECT（clientId=' + clientId + '）' });
+      ws.send(MQTT.connect({
+        clientId: clientId,
+        clean: $('cleanSession').checked,
+        username: $('username').value.trim(),
+        password: $('password').value,
+        keepAlive: parseInt($('keepAlive').value, 10) || 60
+      }));
+    };
+
+    ws.onmessage = function (ev) {
+      var data = new Uint8Array(ev.data);
+      var pkts = parser.push(data);
+      pkts.forEach(function (p) {
+        if (p.type === 2) {
+          var ack = parser.readConnack(p.body);
+          if (ack.code === 0) {
+            connState = 'open';
+            setStatus('已连接', 'ok');
+            setBadge('live');
+            updateSendButtons();
+            addEvent({ dir: 'sys', tag: 'CONNACK', text: '连接成功' + (ack.sessionPresent ? '（恢复已有会话）' : '') });
+            var ka = parseInt($('keepAlive').value, 10) || 60;
+            pingTimer = setInterval(function () {
+              if (ws.readyState === 1) {
+                try { ws.send(MQTT.pingreq()); } catch (e) {}
+              }
+            }, Math.max(5, ka / 2) * 1000);
+          } else {
+            addEvent({
+              dir: 'sys', tag: 'CONNACK', err: true,
+              text: '连接被拒绝：' + (CONNACK_TEXT[ack.code] || ('原因码 ' + ack.code))
+            });
+            setBadge('err');
+            setStatus('连接失败', 'err');
+            connState = 'idle';
+            updateSendButtons();
+            try { ws.close(); } catch (e) {}
+          }
+        } else if (p.type === 3) {
+          var m = parser.parsePublish(p);
+          addEvent({
+            dir: 'in', tag: m.topic, text: m.payload,
+            extra: 'QoS' + m.qos + (m.retain ? ' · retain' : '')
+          });
+          if (m.qos === 1) { try { ws.send(MQTT.puback(m.pid)); } catch (e) {} }
+        } else if (p.type === 9) {
+          var sa = parser.readSuback(p.body);
+          addEvent({ dir: 'sys', tag: 'SUBACK', text: '订阅已确认：' + sa.codes.map(function (c) {
+            return c === 128 ? '失败' : ('QoS' + c);
+          }).join(', ') });
+        } else if (p.type === 11) {
+          addEvent({ dir: 'sys', tag: 'UNSUBACK', text: '已取消订阅' });
+        } else if (p.type === 13) {
+          // PINGRESP，静默
+        }
+      });
+    };
+
+    ws.onerror = function () {
+      addEvent({
+        dir: 'sys', tag: 'ERROR', err: true,
+        text: '连接出错：地址不可达、端口不是 WebSocket，或 broker 不接受该子协议'
+      });
+      setBadge('err');
+    };
+
+    ws.onclose = function (e) {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      mqttWs = null;
+      connState = 'idle';
+      setBadge('');
+      setStatus('已断开', '');
+      updateSendButtons();
+      streamEnd = performance.now();
+      updateMeta();
+      addEvent({ dir: 'sys', tag: 'CLOSE', text: '连接关闭 · code ' + e.code + (e.reason ? ' · ' + e.reason : '') });
+    };
+  }
+
+  /* ================= STOMP 协议实现 ================= */
+  function stompFrame(cmd, headers, body) {
+    var s = cmd + '\n';
+    Object.keys(headers || {}).forEach(function (k) {
+      if (headers[k] === undefined || headers[k] === null || headers[k] === '') return;
+      s += k + ':' + String(headers[k]).replace(/\n/g, '\\n') + '\n';
+    });
+    s += '\n';
+    s += (body || '');
+    return s + '\0';
+  }
+
+  function parseStomp(text) {
+    var frames = [];
+    // 心跳是孤立的换行，先去掉
+    var parts = text.split('\0');
+    parts.forEach(function (raw) {
+      var chunk = raw.replace(/^\n+/, '');
+      if (!chunk.trim()) return;
+      var sep = chunk.indexOf('\n\n');
+      var head, body;
+      if (sep === -1) { head = chunk; body = ''; }
+      else { head = chunk.slice(0, sep); body = chunk.slice(sep + 2); }
+      var lines = head.split('\n');
+      var cmd = lines.shift();
+      var headers = {};
+      lines.forEach(function (line) {
+        if (!line) return;
+        var i = line.indexOf(':');
+        if (i === -1) return;
+        var k = line.slice(0, i);
+        var v = line.slice(i + 1).replace(/\\n/g, '\n').replace(/\\c/g, ':');
+        headers[k] = (headers[k] !== undefined) ? headers[k] + ',' + v : v;
+      });
+      frames.push({ cmd: cmd, headers: headers, body: body });
+    });
+    return frames;
+  }
+
+  function connectStomp(url) {
+    if (!/^wss?:\/\//i.test(url)) {
+      addEvent({ dir: 'sys', tag: 'ERROR', text: 'STOMP 需要用 ws:// 或 wss:// 地址（RabbitMQ web-stomp 默认 15674）', err: true });
+      return;
+    }
+    connState = 'connecting';
+    setStatus('连接中', 'warn connecting');
+    setBadge('connecting');
+    updateSendButtons();
+    $('connectBtn').classList.add('is-loading');
+    streamStart = performance.now(); streamEnd = 0;
+    subs = [];
+    updateSubList();
+
+    var ws;
+    try {
+      ws = new WebSocket(url, 'v12.stomp');
+    } catch (e) {
+      addEvent({ dir: 'sys', tag: 'ERROR', text: '地址无效：' + e.message, err: true });
+      connState = 'idle'; setStatus('未连接', ''); setBadge('err'); updateSendButtons();
+      return;
+    }
+    stompWs = ws;
+    var hb = parseInt($('heartbeat').value, 10) || 10000;
+
+    ws.onopen = function () {
+      ws.send(stompFrame('CONNECT', {
+        'accept-version': '1.2',
+        host: $('vhost').value.trim() || '/',
+        login: $('username').value.trim(),
+        passcode: $('password').value,
+        'heart-beat': hb + ',' + hb
+      }));
+      addEvent({ dir: 'sys', tag: 'CONNECT', text: '已发送 STOMP CONNECT（host=' + ($('vhost').value || '/') + '）' });
+    };
+
+    ws.onmessage = function (ev) {
+      var text = typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data);
+      parseStomp(text).forEach(function (f) {
+        if (f.cmd === 'CONNECTED') {
+          connState = 'open';
+          setStatus('已连接', 'ok');
+          setBadge('live');
+          updateSendButtons();
+          addEvent({
+            dir: 'sys', tag: 'CONNECTED',
+            text: '连接成功 · session=' + (f.headers.session || '-') + ' · server=' + (f.headers.server || '-')
+          });
+          var srv = (f.headers['heart-beat'] || '0,0').split(',').map(Number);
+          var cx = hb, cy = srv[0] || 0;
+          if (cy > 0) {
+            var interval = Math.max(cx, cy);
+            hbTimer = setInterval(function () {
+              if (ws.readyState === 1) { try { ws.send('\n'); } catch (e) {} }
+            }, interval);
+          }
+        } else if (f.cmd === 'MESSAGE') {
+          addEvent({
+            dir: 'in',
+            tag: f.headers.destination || 'message',
+            text: f.body,
+            extra: f.headers['message-id'] ? 'id:' + String(f.headers['message-id']).slice(0, 12) : ''
+          });
+        } else if (f.cmd === 'RECEIPT') {
+          addEvent({ dir: 'sys', tag: 'RECEIPT', text: '服务端已确认 receipt-id=' + (f.headers['receipt-id'] || '-') });
+        } else if (f.cmd === 'ERROR') {
+          setBadge('err');
+          addEvent({
+            dir: 'sys', tag: 'ERROR', err: true,
+            text: (f.headers.message || '服务端返回错误') + (f.body ? ' · ' + f.body.slice(0, 200) : '')
+          });
+        }
+      });
+    };
+
+    ws.onerror = function () {
+      setBadge('err');
+      addEvent({
+        dir: 'sys', tag: 'ERROR', err: true,
+        text: '连接出错：地址不可达，或 broker 没开 web-stomp 插件 / 不支持 v12.stomp 子协议'
+      });
+    };
+
+    ws.onclose = function (e) {
+      if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+      stompWs = null;
+      connState = 'idle';
+      setBadge('');
+      setStatus('已断开', '');
+      updateSendButtons();
+      streamEnd = performance.now();
+      updateMeta();
+      addEvent({ dir: 'sys', tag: 'CLOSE', text: '连接关闭 · code ' + e.code });
+    };
+  }
+
+  /* ================= HTTP（RabbitMQ Management） ================= */
+  function httpBase() {
+    return $('brokerUrl').value.trim().replace(/\/+$/, '');
+  }
+  function httpAuth() {
+    var u = $('username').value.trim(), p = $('password').value;
+    return 'Basic ' + btoa(u + ':' + p);
+  }
+  function vhostPath() {
+    return encodeURIComponent($('vhost').value.trim() || '/');
+  }
+
+  function connectHttp(url) {
+    connState = 'connecting';
+    setStatus('连接中', 'warn connecting');
+    setBadge('connecting');
+    updateSendButtons();
+    streamStart = performance.now(); streamEnd = 0;
+
+    fetch(httpBase() + '/api/overview', { headers: { Authorization: httpAuth() } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (o) {
+        connState = 'open';
+        setStatus('已连接', 'ok');
+        setBadge('live');
+        updateSendButtons();
+        addEvent({
+          dir: 'sys', tag: 'HTTP',
+          text: '连接成功 · RabbitMQ ' + (o.rabbitmq_version || '?') + ' · ' + (o.product_name || 'management')
+        });
+        loadQueues();
+      })
+      .catch(function (e) {
+        connState = 'idle';
+        setBadge('err');
+        setStatus('连接失败', 'err');
+        updateSendButtons();
+        addEvent({
+          dir: 'sys', tag: 'ERROR', err: true,
+          text: 'Management API 请求失败：' + e.message +
+            '（检查端口 15672、账号密码、是否开启 management 插件；跨域还需配置 management.cors.allow_origins）'
+        });
+      });
+  }
+
+  function loadQueues() {
+    var list = $('queueList');
+    if (!list) return;
+    list.innerHTML = '<div class="empty-line" style="padding:12px">加载中…</div>';
+    fetch(httpBase() + '/api/queues/' + vhostPath(), { headers: { Authorization: httpAuth() } })
+      .then(function (r) { return r.json(); })
+      .then(function (qs) {
+        if (!Array.isArray(qs)) throw new Error('返回格式不对');
+        list.innerHTML = '';
+        if (!qs.length) {
+          list.innerHTML = '<div class="empty-line" style="padding:12px">这个 vhost 下没有队列</div>';
+          return;
+        }
+        qs.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (q) {
+          var el = document.createElement('div');
+          el.className = 'queue-item';
+          el.dataset.name = q.name;
+          el.innerHTML = '<span></span><span class="n"></span>';
+          el.firstChild.textContent = q.name;
+          el.lastChild.textContent = (q.messages || 0) + ' 条';
+          el.addEventListener('click', function () {
+            document.querySelectorAll('.queue-item').forEach(function (x) { x.classList.remove('on'); });
+            el.classList.add('on');
+            selectedQueue = q.name;
+            $('queueGet').disabled = false;
+            renderQueueDetail(q);
+          });
+          list.appendChild(el);
+        });
+        addEvent({ dir: 'sys', tag: 'QUEUES', text: '已加载 ' + qs.length + ' 个队列' });
+      })
+      .catch(function (e) {
+        list.innerHTML = '<div class="empty-line" style="padding:12px">加载失败</div>';
+        addEvent({ dir: 'sys', tag: 'ERROR', err: true, text: '队列列表加载失败：' + e.message });
+      });
+  }
+
+  function renderQueueDetail(q) {
+    var hint = $('queueHint');
+    hint.className = '';
+    hint.innerHTML = '';
+    hint.style.padding = '0';
+
+    var name = document.createElement('div');
+    name.className = 'queue-name';
+    name.textContent = q.name;
+    hint.appendChild(name);
+
+    var stats = document.createElement('div');
+    stats.className = 'queue-stats';
+    [
+      ['就绪', q.messages_ready || 0],
+      ['未确认', q.messages_unacknowledged || 0],
+      ['消费者', q.consumers || 0]
+    ].forEach(function (p) {
+      var d = document.createElement('div');
+      d.className = 'qstat';
+      var b = document.createElement('b');
+      b.textContent = p[1];
+      var sp = document.createElement('span');
+      sp.textContent = p[0];
+      d.appendChild(b);
+      d.appendChild(sp);
+      stats.appendChild(d);
+    });
+    hint.appendChild(stats);
+  }
+
+  function getQueueMessages() {
+    if (!selectedQueue) { toast('先选一个队列'); return; }
+    var n = parseInt($('queueCount').value, 10) || 10;
+    var body = { count: n, ackmode: 'ack_requeue_true', encoding: 'auto' };
+    fetch(httpBase() + '/api/queues/' + vhostPath() + '/' + encodeURIComponent(selectedQueue) + '/get', {
+      method: 'POST',
+      headers: { Authorization: httpAuth(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (arr) {
+        if (!Array.isArray(arr)) throw new Error(arr.error || '返回格式不对');
+        if (!arr.length) {
+          addEvent({ dir: 'sys', tag: 'GET', text: '队列为空，没有拉到消息' });
+          return;
+        }
+        arr.forEach(function (m) {
+          var text = m.payload_encoding === 'base64'
+            ? '[base64] ' + m.payload
+            : (m.payload || '');
+          addEvent({
+            dir: 'in', tag: selectedQueue, text: text,
+            extra: 'x' + (m.message_count || 1) + ' · ' + (m.routing_key || '')
+          });
+        });
+        toast('拉取到 ' + arr.length + ' 条');
+      })
+      .catch(function (e) {
+        addEvent({ dir: 'sys', tag: 'ERROR', err: true, text: '拉取失败：' + e.message });
+      });
+  }
+
+  function publishHttp(topic, payload) {
+    var vh = $('vhost').value.trim() || '/';
+    fetch(httpBase() + '/api/exchanges/' + encodeURIComponent(vh) + '/amq.default/publish', {
+      method: 'POST',
+      headers: { Authorization: httpAuth(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        properties: {},
+        routing_key: topic,
+        payload: payload,
+        payload_encoding: 'string'
+      })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (o) {
+        if (o.routed) {
+          addEvent({ dir: 'out', tag: topic, text: payload, extra: 'routed' });
+          toast('已投递到 ' + topic);
+        } else {
+          addEvent({ dir: 'sys', tag: 'WARN', err: true, text: '消息没有被路由：没有队列绑定到 ' + topic });
+        }
+      })
+      .catch(function (e) {
+        addEvent({ dir: 'sys', tag: 'ERROR', err: true, text: '发布失败：' + e.message });
+      });
+  }
+
+  /* ================= 订阅 ================= */
+  function updateSubList() {
+    var wrap = $('subList');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    $('subEmpty').style.display = subs.length ? 'none' : '';
+    subs.forEach(function (s, i) {
+      var el = document.createElement('div');
+      el.className = 'sub-item';
+      var t = document.createElement('span');
+      t.className = 'sub-topic';
+      t.textContent = s.topic;
+      var q = document.createElement('span');
+      q.className = 'sub-qos';
+      q.textContent = proto === 'mqtt' ? 'QoS ' + s.qos : 'STOMP';
+      var c = document.createElement('span');
+      c.className = 'sub-count';
+      c.textContent = s.count + ' 条';
+      var del = document.createElement('button');
+      del.className = 'sub-del';
+      del.title = '取消订阅';
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+      del.addEventListener('click', function () { unsubscribeOne(s.topic); });
+      el.appendChild(t); el.appendChild(q); el.appendChild(c); el.appendChild(del);
+      wrap.appendChild(el);
+    });
+  }
+
+  function doSubscribe() {
+    if (connState !== 'open') { toast('先建立连接'); return; }
+    var topic = $('subTopic').value.trim();
+    if (!topic) { toast('填一个 ' + (proto === 'mqtt' ? 'topic' : 'destination')); return; }
+
+    if (subs.some(function (s) { return s.topic === topic; })) { toast('已经订阅过了'); return; }
+    subs.push({ topic: topic, qos: parseInt($('subQos').value, 10) || 0, count: 0 });
+
+    if (proto === 'mqtt') {
+      mqttWs.send(MQTT.subscribe(packetId++, [{ topic: topic, qos: parseInt($('subQos').value, 10) || 0 }]));
+      addEvent({ dir: 'sys', tag: 'SUBSCRIBE', text: '订阅 ' + topic + '（QoS' + $('subQos').value + '）' });
+    } else {
+      var id = 'sub-' + (packetId++);
+      stompWs.send(stompFrame('SUBSCRIBE', { id: id, destination: topic, ack: 'auto' }));
+      subs[subs.length - 1].id = id;
+      addEvent({ dir: 'sys', tag: 'SUBSCRIBE', text: '订阅 ' + topic });
+    }
+    subTopicSaved = topic;
+    subQosSaved = $('subQos').value;
+    updateSubList();
+    saveState();
+  }
+
+  function unsubscribeOne(topic) {
+    var idx = -1;
+    subs.forEach(function (s, i) { if (s.topic === topic) idx = i; });
+    if (idx === -1) return;
+    var s = subs[idx];
+    if (proto === 'mqtt' && mqttWs && mqttWs.readyState === 1) {
+      mqttWs.send(MQTT.unsubscribe(packetId++, [topic]));
+    } else if (proto === 'stomp' && stompWs && stompWs.readyState === 1) {
+      stompWs.send(stompFrame('UNSUBSCRIBE', { id: s.id || ('sub-' + idx) }));
+    }
+    subs.splice(idx, 1);
+    updateSubList();
+    addEvent({ dir: 'sys', tag: 'UNSUBSCRIBE', text: '取消订阅 ' + topic });
+  }
+
+  /* ================= 发布 ================= */
+  function publish(topic, payload) {
+    if (proto === 'http') { publishHttp(topic, payload); return; }
+    if (connState !== 'open') { toast('先建立连接'); return; }
+
+    if (proto === 'mqtt') {
+      var qos = parseInt($('pubQos').value, 10) || 0;
+      mqttWs.send(MQTT.publish(topic, payload, qos, $('pubRetain').checked, packetId++));
+      addEvent({ dir: 'out', tag: topic, text: payload, extra: 'QoS' + qos + ($('pubRetain').checked ? ' · retain' : '') });
+    } else {
+      var headers = { destination: topic, 'content-type': 'application/json', 'content-length': byteLen(payload), receipt: 'r-' + (packetId++) };
+      stompWs.send(stompFrame('SEND', headers, payload));
+      addEvent({ dir: 'out', tag: topic, text: payload, extra: 'STOMP' });
+    }
+  }
+
+  function doPublish() {
+    var topic = $('pubTopic').value.trim();
+    if (!topic) { toast('填一个 ' + (proto === 'http' ? 'routing key' : 'topic')); return; }
+    publish(topic, $('payload').value);
+    saveState();
+  }
+
+  function quickPublish() {
+    var topic = $('quickTopic').value.trim() || $('pubTopic').value.trim();
+    if (!topic) { toast('填一个 topic'); return; }
+    var payload = $('quickPayload').value;
+    if (!payload) { toast('消息内容为空'); return; }
+    publish(topic, payload);
+    $('quickPayload').value = '';
+  }
+
+  $('publishBtn').addEventListener('click', doPublish);
+  $('quickSend').addEventListener('click', quickPublish);
+  $('quickPayload').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); quickPublish(); }
+  });
+  $('pubTopic').addEventListener('input', function () {
+    if (!$('quickTopic').value) $('quickTopic').placeholder = $('pubTopic').value;
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (document.activeElement === $('quickPayload')) quickPublish();
+      else doPublish();
+    }
+  });
+
+  /* 绑定订阅面板（初始） */
+  function bindSubPaneInitial() {
+    $('subBtn').addEventListener('click', doSubscribe);
+    $('subTopic').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); doSubscribe(); }
+    });
+  }
+
+  function bindQueuePane() {
+    if (!$('queueRefresh')) return;
+    $('queueRefresh').addEventListener('click', function () {
+      if (connState !== 'open') { toast('先连接'); return; }
+      loadQueues();
+    });
+    $('queueGet').addEventListener('click', getQueueMessages);
+  }
+
+  /* ================= 格式化工具 ================= */
+  $('fmtJson').addEventListener('click', function () {
+    try {
+      $('payload').value = JSON.stringify(JSON.parse($('payload').value), null, 2);
+      toast('已格式化');
+    } catch (e) {
+      toast('不是合法 JSON');
+    }
+  });
+  $('minJson').addEventListener('click', function () {
+    try {
+      $('payload').value = JSON.stringify(JSON.parse($('payload').value));
+      toast('已压缩');
+    } catch (e) { toast('不是合法 JSON'); }
+  });
+
+  /* ================= 拖拽分栏 ================= */
+  var splitter = $('splitter');
+  var dragging = false;
+  splitter.addEventListener('mousedown', function (e) {
+    e.preventDefault(); dragging = true;
+    document.body.classList.add('dragging');
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (!dragging) return;
+    var rect = $('respPanel').parentElement.getBoundingClientRect();
+    var h = rect.bottom - 16 - e.clientY;
+    h = Math.max(140, Math.min(rect.height - 220, h));
+    $('respPanel').style.height = h + 'px';
+  });
+  window.addEventListener('mouseup', function () {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove('dragging');
+  });
+
+  /* ================= 协议切换绑定 ================= */
+  document.querySelectorAll('#mqSwitch button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (proto === b.dataset.proto) return;
+      applyProto(b.dataset.proto);
+    });
+  });
+
+  /* ================= 启动 ================= */
+  var saved = loadState();
+  if (saved) {
+    savedUrls = { mqtt: saved.urlMqtt || '', stomp: saved.urlStomp || '', http: saved.urlHttp || '' };
+    $('clientId').value = saved.clientId || '';
+    $('username').value = saved.username || '';
+    $('vhost').value = saved.vhost || '/';
+    $('keepAlive').value = saved.keepAlive || '60';
+    $('heartbeat').value = saved.heartbeat || '10000';
+    $('cleanSession').checked = saved.clean !== false;
+    $('subQos').value = saved.subQos || '0';
+    $('pubTopic').value = saved.pubTopic || '';
+    $('pubQos').value = saved.pubQos || '0';
+    $('pubRetain').checked = !!saved.pubRetain;
+    if (saved.payload) $('payload').value = saved.payload;
+    subTopicSaved = saved.subTopic || '';
+    subQosSaved = saved.subQos || '0';
+    $('subTopic').value = subTopicSaved;
+  }
+  if (!$('payload').value) {
+    $('payload').value = '{\n  "hello": "mq",\n  "ts": 0\n}';
+  }
+
+  ['brokerUrl', 'clientId', 'username', 'vhost', 'keepAlive', 'heartbeat', 'subTopic', 'pubTopic', 'payload'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener('change', saveState);
+    if (el) el.addEventListener('input', function () {
+      if (proto === 'mqtt' && id === 'brokerUrl') savedUrls.mqtt = el.value;
+      if (proto === 'stomp' && id === 'brokerUrl') savedUrls.stomp = el.value;
+      if (proto === 'http' && id === 'brokerUrl') savedUrls.http = el.value;
+    });
+  });
+  $('cleanSession').addEventListener('change', saveState);
+  $('pubQos').addEventListener('change', saveState);
+
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+  bindSubPaneInitial();
+  applyProto(saved && saved.proto || 'mqtt', true);
+  updateSendButtons();
+  updateMeta();
+})();
+</script>
+</body>
+</html>
