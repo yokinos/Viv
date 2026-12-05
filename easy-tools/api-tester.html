@@ -164,6 +164,19 @@
   }
   .btn.ghost:hover{background:var(--surface-3);color:var(--ink);border-color:var(--line-2)}
   .btn.ghost.danger:hover{color:var(--red);border-color:var(--err-line);background:var(--err-bg)}
+  .btn.ghost.active{
+    background:var(--brand-soft);
+    border-color:rgba(79,70,229,.3);
+    color:var(--brand);
+  }
+  .btn.ghost.active:hover{background:var(--brand-soft);color:var(--brand)}
+
+  /* 变量实值预览：含 {{变量}} 的字段只读显示替换后的值 */
+  .is-live{
+    color:var(--brand)!important;
+    background:var(--brand-soft)!important;
+  }
+  .kv-row input[type=text]::-webkit-calendar-picker-indicator{display:none!important}
   .btn.sm{height:27px;padding:0 9px;font-size:11.5px;border-radius:7px}
   .btn.sm svg{width:12px;height:12px}
 
@@ -179,6 +192,28 @@
   .env-btn #envBtnTxt{
     max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
+  /* 环境下拉 */
+  .env-wrap{position:relative;flex:0 0 auto}
+  .env-menu{
+    position:absolute;right:0;top:calc(100% + 8px);z-index:70;
+    min-width:210px;max-width:280px;padding:6px;display:none;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--sh-2);
+  }
+  .env-menu.open{display:block}
+  .env-menu .env-item{
+    display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 10px;
+    border:none;border-radius:8px;background:none;text-align:left;
+    font-family:inherit;font-size:12.5px;color:var(--ink);cursor:pointer;
+    transition:background .14s var(--ease),color .14s var(--ease);
+  }
+  .env-menu .env-item:hover{background:var(--surface-3)}
+  .env-menu .env-item.on{color:var(--brand);background:var(--brand-soft)}
+  .env-menu .env-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .env-menu .env-item .tick{width:12px;opacity:0;flex:0 0 auto}
+  .env-menu .env-item.on .tick{opacity:1}
+  .env-menu .sep{height:1px;margin:5px 4px;background:var(--line)}
+  .env-menu .env-item.mgr{color:var(--ink-2)}
   .btn .count{
     display:none;min-width:15px;height:15px;line-height:15px;padding:0 4px;
     border-radius:7px;background:var(--brand-soft);color:var(--brand);
@@ -250,18 +285,42 @@
     transition:color .16s var(--ease);
   }
   #url{
-    width:100%;height:44px;
+    width:100%;min-height:44px;box-sizing:border-box;display:block;
     border:1px solid var(--line-2);border-radius:var(--r);
-    padding:0 14px 0 36px;
-    font-family:var(--mono);font-size:13px;
-    background:var(--surface);color:var(--ink);outline:none;
+    padding:8px 14px 8px 36px;
+    font-family:var(--mono);font-size:13px;line-height:26px;
+    background:var(--surface);color:var(--ink);outline:none;cursor:text;
+    white-space:pre;overflow:hidden;
     box-shadow:var(--sh-1);
     transition:border-color .16s var(--ease),box-shadow .16s var(--ease);
   }
-  #url::placeholder{color:var(--ink-3)}
+  #url.is-empty::before{content:attr(data-ph);color:var(--ink-3);pointer-events:none}
   #url:hover{border-color:var(--line-2)}
   #url:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(79,70,229,.1)}
   .url-field:focus-within .ico{color:var(--brand)}
+
+  /* URL 里的变量胶囊 */
+  .vc{
+    display:inline-flex;align-items:center;gap:5px;
+    vertical-align:middle;max-width:420px;height:21px;
+    padding:0 7px;margin:0 2px;
+    border:1px solid rgba(79,70,229,.24);border-radius:6px;
+    background:var(--brand-soft);color:var(--brand);
+    font-size:11.5px;font-weight:600;line-height:19px;letter-spacing:.2px;
+    white-space:nowrap;cursor:default;
+  }
+  .vc-n{display:inline-block;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  .vc-v{display:none;overflow:hidden;text-overflow:ellipsis;font-weight:500;max-width:340px}
+  .vc.vc-live{background:var(--brand);border-color:var(--brand);color:#fff}
+  .vc.vc-live .vc-n{display:none}
+  .vc.vc-live .vc-v{display:inline-block}
+  .vc.vc-missing{background:var(--err-bg);border-color:var(--err-line);color:var(--err-ink-2)}
+  .vc-x{
+    display:none;width:12px;text-align:center;font-size:12px;line-height:1;
+    opacity:.7;cursor:pointer;
+  }
+  .vc:hover .vc-x{display:inline-block}
+  .vc-x:hover{opacity:1}
 
   #send{
     flex:0 0 auto;
@@ -886,9 +945,16 @@
   </div>
   <div class="spacer"></div>
   <div class="kbd-hint"><kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd><span>发送</span></div>
-  <button class="btn ghost env-btn" id="envBtn" title="环境变量">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2.4"/></svg>
-    <span id="envBtnTxt">默认</span>
+  <div class="env-wrap">
+    <button class="btn ghost env-btn" id="envBtn" title="环境变量">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2.4"/></svg>
+      <span id="envBtnTxt">默认</span>
+    </button>
+    <div class="env-menu" id="envMenu"></div>
+  </div>
+  <button class="btn ghost" id="previewBtn" title="实值预览">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"/><path d="M15 4h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+    <span id="previewBtnTxt">实值</span>
   </button>
   <button class="btn ghost" id="histBtn" title="请求历史">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
@@ -930,8 +996,8 @@
     </div>
     <div class="url-field">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"/></svg>
-      <input id="url" type="text" spellcheck="false" autocomplete="off"
-             placeholder="http://localhost:5000/api/your-endpoint">
+      <div id="url" contenteditable="true" spellcheck="false" class="is-empty"
+           data-ph="http://localhost:5000/api/your-endpoint"></div>
     </div>
     <button id="send">
       <span class="spin"></span>
@@ -1126,7 +1192,9 @@
     <div class="env-vars" id="envVars"></div>
     <button class="add-row" id="envAddVar" style="margin-top:10px">＋ 添加变量</button>
     <div class="env-hint">
-      未定义的变量会原样保留，方便你发现拼错的名字。变量只存在浏览器本地。
+      约定两个名字：<code>baseUrl</code> 会在<b>切换环境时自动填到地址栏</b>，<code>token</code> 会自动补一行
+      <code>Authorization: Bearer</code>。其它变量写 <code>{{变量}}</code> 即可，切换环境立刻换成新值。
+      未定义的变量会标红提示，变量只存在浏览器本地。
     </div>
     <div class="modal-actions">
       <button class="btn ghost" id="envCancel">取消</button>
@@ -1134,6 +1202,23 @@
     </div>
   </div>
 </div>
+
+<datalist id="headerNames">
+  <option value="Authorization"></option>
+  <option value="Content-Type"></option>
+  <option value="Accept"></option>
+  <option value="Accept-Language"></option>
+  <option value="Cache-Control"></option>
+  <option value="Cookie"></option>
+  <option value="Origin"></option>
+  <option value="Referer"></option>
+  <option value="User-Agent"></option>
+  <option value="X-Request-Id"></option>
+  <option value="X-Api-Key"></option>
+  <option value="X-Tenant-Id"></option>
+  <option value="If-None-Match"></option>
+</datalist>
+<datalist id="headerValues"></datalist>
 
 <script>
 (function () {
@@ -1202,16 +1287,19 @@
     try { localStorage.setItem(ENV_KEY, JSON.stringify(envStore)); } catch (e) {}
   }
 
-  function currentVars() {
-    var arr = envStore.list[envStore.current] || [];
+  function varsOf(store) {
+    var s = store || envStore;
+    var arr = (s && s.list && s.list[s.current]) || [];
     var m = {};
     arr.forEach(function (p) { if (p[0]) m[p[0]] = p[1]; });
     return m;
   }
 
-  function applyVars(str) {
+  function currentVars() { return varsOf(envStore); }
+
+  function applyVars(str, store) {
     if (str === undefined || str === null || str === '') return str;
-    var vars = currentVars();
+    var vars = varsOf(store);
     return String(str).replace(/\{\{\s*([\w.$-]+)\s*\}\}/g, function (m, name) {
       return Object.prototype.hasOwnProperty.call(vars, name) ? vars[name] : m;
     });
@@ -1220,7 +1308,139 @@
   function syncEnvBtn() {
     $('envBtnTxt').textContent = envStore.current;
     var n = (envStore.list[envStore.current] || []).filter(function (p) { return p[0]; }).length;
-    $('envBtn').title = '环境变量 · ' + envStore.current + '（' + n + ' 个）';
+    $('envBtn').title = '环境 · ' + envStore.current + '（' + n + ' 个变量）· 点击切换并自动填充';
+  }
+
+  /* ---- 环境下拉 ---- */
+  var TICK_SVG = '<svg class="tick" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+
+  function renderEnvMenu() {
+    var m = $('envMenu');
+    m.innerHTML = '';
+    Object.keys(envStore.list).forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'env-item' + (name === envStore.current ? ' on' : '');
+      b.innerHTML = '<span class="nm"></span>' + TICK_SVG;
+      b.querySelector('.nm').textContent = name;
+      b.addEventListener('click', function () {
+        closeEnvMenu();
+        switchEnv(name);
+      });
+      m.appendChild(b);
+    });
+    var sep = document.createElement('div');
+    sep.className = 'sep';
+    m.appendChild(sep);
+    var mgr = document.createElement('button');
+    mgr.type = 'button';
+    mgr.className = 'env-item mgr';
+    mgr.innerHTML = '<span class="nm">管理环境…</span>';
+    mgr.addEventListener('click', function () {
+      closeEnvMenu();
+      openEnv();
+    });
+    m.appendChild(mgr);
+  }
+
+  function openEnvMenu() {
+    renderEnvMenu();
+    $('envMenu').classList.add('open');
+    $('envBtn').classList.add('active');
+  }
+
+  function closeEnvMenu() {
+    $('envMenu').classList.remove('open');
+    $('envBtn').classList.remove('active');
+  }
+
+  function envMenuOpen() { return $('envMenu').classList.contains('open'); }
+
+  $('envBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (envMenuOpen()) closeEnvMenu(); else openEnvMenu();
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!envMenuOpen()) return;
+    if (e.target.closest && e.target.closest('.env-wrap')) return;
+    closeEnvMenu();
+  });
+
+  /* ---- 按环境自动填充 ---- */
+  // 约定：baseUrl -> 地址栏，token -> Authorization（Auth 面板为空时）
+  function autoFillUrl() {
+    var base = (varsOf().baseUrl || '').trim();
+    if (!base) return false;
+    var txt = urlText().trim();
+    if (!txt) { urlSet('{{baseUrl}}'); return true; }
+    // 已经是 {{变量}} 打头，交给预览去替换
+    if (txt.indexOf('{{') === 0) return false;
+    // 纯路径
+    if (txt.charAt(0) === '/' || txt.charAt(0) === '?') { urlSet('{{baseUrl}}' + txt); return true; }
+    // 完整地址：换掉前缀，保留路径
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(txt)) {
+      var rest = txt.replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/?#]*/i, '');
+      urlSet('{{baseUrl}}' + rest);
+      return true;
+    }
+    // 其它（不带协议的写法）当成路径挂在 baseUrl 后面
+    urlSet('{{baseUrl}}/' + txt.replace(/^\/+/, ''));
+    return true;
+  }
+
+  function autoFillAuth() {
+    if (!(varsOf().token || '').trim()) return null;
+    var type = $('authType').value;
+
+    // Bearer 模式：把 token 框填成 {{token}}，跟着环境走；已有内容就不动
+    if (type === 'bearer') {
+      if (valOf($('authToken')).trim()) return null;
+      setVal($('authToken'), '{{token}}');
+      syncAuth();
+      return 'Auth 面板';
+    }
+
+    // 无鉴权模式：直接补一行 Authorization
+    if (type !== 'none') return null;
+    var rows = $('headersList').querySelectorAll('.kv-row');
+    var emptyRow = null;
+    for (var i = 0; i < rows.length; i++) {
+      var ins = rows[i].querySelectorAll('input[type=text]');
+      if (ins[0].value.trim().toLowerCase() === 'authorization') return null;
+      if (!ins[0].value.trim() && !emptyRow) emptyRow = rows[i];
+    }
+    if (emptyRow) {
+      var e = emptyRow.querySelectorAll('input[type=text]');
+      setVal(e[0], 'Authorization');
+      setVal(e[1], 'Bearer {{token}}');
+      var chk = emptyRow.querySelector('input[type=checkbox]');
+      if (chk) chk.checked = true;
+    } else {
+      addRow($('headersList'), 'Authorization', 'Bearer {{token}}');
+    }
+    return 'Authorization 请求头';
+  }
+
+  function autoFillFromEnv() {
+    var filled = [];
+    if (autoFillUrl()) filled.push('地址栏');
+    var a = autoFillAuth();
+    if (a) filled.push(a);
+    if (filled.length) updateBadges();
+    return filled;
+  }
+
+  function switchEnv(name) {
+    if (!name || !envStore.list[name]) return;
+    envStore.current = name;
+    saveEnvStore();
+    syncEnvBtn();
+    // 点同一个环境也算「重新填充一次」，方便把写死的地址拉回环境
+    var filled = autoFillFromEnv();
+    applyPreview();
+    saveState();
+    toast('已切到「' + name + '」' + (filled.length ? '，自动填充：' + filled.join(' / ') : ''));
   }
 
   function envVarRow(k, v) {
@@ -1291,9 +1511,9 @@
   function closeEnv() {
     $('envMask').classList.remove('open');
     draftEnv = null;
+    applyPreview(envStore);
   }
 
-  $('envBtn').addEventListener('click', openEnv);
   $('envCancel').addEventListener('click', closeEnv);
   $('envMask').addEventListener('click', function (e) {
     if (e.target === $('envMask')) closeEnv();
@@ -1303,6 +1523,8 @@
     draftEnv.list[draftEnv.current] = collectEnvVars();
     draftEnv.current = $('envSelect').value;
     renderEnvVars();
+    // 选中环境后立刻把界面上的 {{变量}} 换成新环境的值
+    applyPreview(draftEnv);
   });
 
   $('envAddVar').addEventListener('click', function () {
@@ -1331,6 +1553,7 @@
       draftEnv.current = name;
       row.remove();
       renderEnvSelect();
+      applyPreview(draftEnv);
     }
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); commit(); }
@@ -1348,6 +1571,7 @@
     delete draftEnv.list[name];
     draftEnv.current = Object.keys(draftEnv.list)[0];
     renderEnvSelect();
+    applyPreview(draftEnv);
     toast('已删除「' + name + '」');
   });
 
@@ -1357,7 +1581,370 @@
     saveEnvStore();
     syncEnvBtn();
     closeEnv();
-    toast('环境「' + envStore.current + '」已保存');
+    var filled = autoFillFromEnv();
+    applyPreview();
+    saveState();
+    toast('环境「' + envStore.current + '」已保存' +
+      (filled.length ? '，自动填充：' + filled.join(' / ') : ''));
+  });
+
+  /* ================= 变量实值预览 ================= */
+  // 开启预览后：含 {{变量}} 的字段只读显示替换后的真实值，切换环境立即刷新。
+  // 模板原文保存在 tplMap 里，关闭预览或保存草稿时用模板，不会把实值写死。
+  var PREVIEW_SEL = '#wsProtocol,#authToken,#authUser,#authPass,#authRaw,#body,' +
+    '#paramsList input[type=text],#headersList input[type=text]';
+  var previewOn = true;
+  var tplMap = new Map();
+
+  function previewFields() {
+    var out = [];
+    document.querySelectorAll(PREVIEW_SEL).forEach(function (el) { out.push(el); });
+    return out;
+  }
+
+  // 当前应保存/记录的值：预览状态下取模板，避免把实值写进草稿
+  function valOf(el) {
+    return (previewOn && tplMap.has(el)) ? tplMap.get(el) : el.value;
+  }
+
+  function setVal(el, v) {
+    el.value = v;
+    if (tplMap.has(el)) tplMap.set(el, v);
+  }
+
+  // 单个字段：把模板替换成实值并置为只读（含变量的才只读）
+  function resolveField(el, store) {
+    if (!tplMap.has(el)) tplMap.set(el, el.value);
+    var tpl = tplMap.get(el);
+    var out = applyVars(tpl, store);
+    var live = out !== tpl;
+    el.value = out;
+    el.readOnly = live;
+    el.classList.toggle('is-live', live);
+    el.classList.remove('is-editing');
+    el.title = live ? '变量实值 · 点一下可编辑模板' : '';
+    return live;
+  }
+
+  function applyPreview(store) {
+    if (!previewOn) return 0;
+    var n = 0;
+    previewFields().forEach(function (el) { if (resolveField(el, store)) n++; });
+    tplMap.forEach(function (v, el) { if (!el.isConnected) tplMap.delete(el); });
+    refreshUrlChips(store);
+    return n;
+  }
+
+  function enterPreview(store) {
+    if (previewOn && tplMap.size) {
+      var c = applyPreview(store);
+      syncPreviewBtn();
+      return c;
+    }
+    previewOn = true;
+    tplMap.clear();
+    previewFields().forEach(function (el) { tplMap.set(el, el.value); });
+    var n = applyPreview(store);
+    syncPreviewBtn();
+    return n;
+  }
+
+  function exitPreview() {
+    if (!previewOn) return;
+    previewOn = false;
+    tplMap.forEach(function (tpl, el) {
+      if (!el.isConnected) return;
+      el.value = tpl;
+      el.readOnly = false;
+      el.classList.remove('is-live', 'is-editing');
+      el.title = '';
+    });
+    tplMap.clear();
+    syncPreviewBtn();
+    refreshUrlChips();
+  }
+
+  function withPreviewPaused(fn) {
+    var was = previewOn;
+    if (was) exitPreview();
+    var r = fn();
+    if (was) enterPreview();
+    return r;
+  }
+
+  function syncPreviewBtn() {
+    var b = $('previewBtn');
+    if (!b) return;
+    b.classList.toggle('active', previewOn);
+    $('previewBtnTxt').textContent = previewOn ? '实值' : '模板';
+    b.title = previewOn
+      ? '正在显示变量实值（点字段即可编辑模板）· 点击切回模板'
+      : '正在显示 {{变量}} 模板 · 点击预览当前环境的真实值';
+  }
+
+  function togglePreview() {
+    if (previewOn) {
+      exitPreview();
+      toast('已切回模板，可自由编辑');
+    } else {
+      var n = enterPreview();
+      toast(n ? '已填充 ' + n + ' 个字段的实值' : '当前请求里没有 {{变量}}');
+    }
+    saveState();
+  }
+
+  $('previewBtn').addEventListener('click', togglePreview);
+
+  // 点到实值字段 -> 先还原模板再编辑；失焦后重新替换成实值
+  document.addEventListener('focusin', function (e) {
+    var el = e.target;
+    if (!previewOn || !el.classList || !el.classList.contains('is-live')) return;
+    var tpl = tplMap.get(el);
+    if (tpl === undefined) return;
+    el.value = tpl;
+    el.readOnly = false;
+    el.classList.remove('is-live');
+    el.classList.add('is-editing');
+  });
+
+  document.addEventListener('focusout', function (e) {
+    var el = e.target;
+    if (!previewOn || !el || !tplMap.has(el)) return;
+    tplMap.set(el, el.value);
+    resolveField(el);
+  });
+
+  // 预览状态下继续编辑（含新增行）都要同步回模板；
+  // 用捕获阶段，保证比字段自身的 saveState 更早更新模板
+  document.addEventListener('input', function (e) {
+    if (previewOn && e.target && e.target.matches && e.target.matches(PREVIEW_SEL)) {
+      tplMap.set(e.target, e.target.value);
+    }
+  }, true);
+
+  /* ================= URL 变量胶囊 ================= */
+  // {{baseUrl}} 在地址栏里显示成胶囊：模板态显示变量名，实值态直接显示解析后的值
+  var urlEl = $('url');
+  var urlComposing = false;
+
+  function makeChip(name) {
+    var s = document.createElement('span');
+    s.className = 'vc';
+    s.setAttribute('contenteditable', 'false');
+    s.dataset.name = name;
+
+    var n = document.createElement('span');
+    n.className = 'vc-n';
+    n.textContent = name;
+
+    var v = document.createElement('span');
+    v.className = 'vc-v';
+
+    var x = document.createElement('span');
+    x.className = 'vc-x';
+    x.textContent = '×';
+    x.title = '删除这个变量';
+    x.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      s.remove();
+      updateUrlEmpty();
+      refreshUrlChips();
+      saveState();
+    });
+
+    s.appendChild(n); s.appendChild(v); s.appendChild(x);
+    return s;
+  }
+
+  function urlText() {
+    var out = '';
+    urlEl.childNodes.forEach(function (n) {
+      if (n.nodeType === 3) out += n.nodeValue;
+      else if (n.nodeType === 1) {
+        if (n.classList && n.classList.contains('vc')) out += '{{' + n.dataset.name + '}}';
+        else if (n.tagName !== 'BR') out += n.textContent;
+      }
+    });
+    return out.replace(/\u200b/g, '');
+  }
+
+  function updateUrlEmpty() {
+    urlEl.classList.toggle('is-empty', urlText() === '');
+  }
+
+  function placeCaret(node, offset) {
+    var r = document.createRange();
+    try { r.setStart(node, offset); } catch (e) { return; }
+    r.collapse(true);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+
+  function caretToEnd() {
+    var last = urlEl.lastChild;
+    if (last && last.nodeType === 3) placeCaret(last, last.nodeValue.length);
+    else placeCaret(urlEl, urlEl.childNodes.length);
+  }
+
+  // 只在「光标前刚好是一个完整的 {{var}}」时做局部替换，不整篇重排，光标不跳
+  function chipifyAroundCaret() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return false;
+    var r = sel.getRangeAt(0);
+    if (!r.collapsed) return false;
+    var node = r.startContainer;
+    if (node.nodeType !== 3 || !urlEl.contains(node)) return false;
+
+    var before = node.nodeValue.slice(0, r.startOffset);
+    var m = /\{\{\s*([\w.$-]+)\s*\}\}$/.exec(before);
+    if (!m) return false;
+
+    var head = before.slice(0, m.index);
+    var tail = node.nodeValue.slice(r.startOffset);
+    var chip = makeChip(m[1]);
+    var parent = node.parentNode;
+    if (head) parent.insertBefore(document.createTextNode(head), node);
+    parent.insertBefore(chip, node);
+    var tailNode = tail ? document.createTextNode(tail) : null;
+    if (tailNode) parent.insertBefore(tailNode, node);
+    parent.removeChild(node);
+    if (tailNode) placeCaret(tailNode, 0);
+    else placeCaret(parent, Array.prototype.indexOf.call(parent.childNodes, chip) + 1);
+    refreshUrlChips();
+    updateUrlEmpty();
+    return true;
+  }
+
+  function prevChip(node) {
+    var p = node.previousSibling;
+    while (p && p.nodeType === 3 && p.nodeValue === '') p = p.previousSibling;
+    return p;
+  }
+  function nextChip(node) {
+    var p = node.nextSibling;
+    while (p && p.nodeType === 3 && p.nodeValue === '') p = p.nextSibling;
+    return p;
+  }
+
+  function urlSet(v) {
+    urlEl.innerHTML = '';
+    v = v || '';
+    var re = /\{\{\s*([\w.$-]+)\s*\}\}/g;
+    var last = 0, m;
+    while ((m = re.exec(v)) !== null) {
+      if (m.index > last) urlEl.appendChild(document.createTextNode(v.slice(last, m.index)));
+      urlEl.appendChild(makeChip(m[1]));
+      last = m.index + m[0].length;
+    }
+    if (last < v.length) urlEl.appendChild(document.createTextNode(v.slice(last)));
+    refreshUrlChips();
+    updateUrlEmpty();
+  }
+
+  function refreshUrlChips(store) {
+    var vars = varsOf(store);
+    urlEl.querySelectorAll('.vc').forEach(function (chip) {
+      var name = chip.dataset.name;
+      var has = Object.prototype.hasOwnProperty.call(vars, name);
+      var val = has ? String(vars[name]) : '';
+      var live = previewOn && has;
+      chip.querySelector('.vc-n').textContent = name;
+      chip.querySelector('.vc-v').textContent = val;
+      chip.classList.toggle('vc-live', live);
+      chip.classList.toggle('vc-missing', previewOn && !has);
+      chip.title = has ? (name + ' = ' + val) : ('未定义：' + name);
+    });
+  }
+
+  urlEl.addEventListener('compositionstart', function () { urlComposing = true; });
+  urlEl.addEventListener('compositionend', function () {
+    urlComposing = false;
+    chipifyAroundCaret();
+    updateUrlEmpty();
+  });
+
+  urlEl.addEventListener('input', function () {
+    if (urlComposing) return;
+    chipifyAroundCaret();
+    updateUrlEmpty();
+  });
+
+  urlEl.addEventListener('paste', function (e) {
+    e.preventDefault();
+    var t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\r?\n/g, ' ');
+    if (!t) return;
+    var sel = window.getSelection();
+    var pasted = false;
+    if (sel && sel.rangeCount) {
+      var r = sel.getRangeAt(0);
+      if (urlEl.contains(r.startContainer)) {
+        r.deleteContents();
+        var tn = document.createTextNode(t);
+        r.insertNode(tn);
+        pasted = true;
+      }
+    }
+    urlSet(pasted ? urlText() : urlText() + t);
+    caretToEnd();
+    saveState();
+  });
+
+  // 拼音输入、拖拽、中键粘贴等可能留下没转成胶囊的 {{var}}，失焦时统一收口
+  function hasLooseToken() {
+    var w = document.createTreeWalker(urlEl, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (/\{\{\s*[\w.$-]+\s*\}\}/.test(n.nodeValue)) return true;
+    }
+    return false;
+  }
+
+  urlEl.addEventListener('blur', function () {
+    if (!hasLooseToken()) return;
+    urlSet(urlText());
+    saveState();
+  });
+
+  // 光标紧贴胶囊时，退格/删除整颗而不是删掉一个字符
+  urlEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    var r = sel.getRangeAt(0);
+    if (!r.collapsed) return;
+    var node = r.startContainer, off = r.startOffset, target = null;
+    if (node.nodeType === 3) {
+      if (e.key === 'Backspace' && off === 0) target = prevChip(node);
+      if (e.key === 'Delete' && off === node.nodeValue.length) target = nextChip(node);
+    } else {
+      target = e.key === 'Backspace' ? node.childNodes[off - 1] : node.childNodes[off];
+      if (target && target.nodeType === 3 && target.nodeValue === '') {
+        target = e.key === 'Backspace' ? prevChip(target) : nextChip(target);
+      }
+    }
+    if (target && target.classList && target.classList.contains('vc')) {
+      e.preventDefault();
+      target.remove();
+      updateUrlEmpty();
+      refreshUrlChips();
+      saveState();
+    }
+  });
+
+  // 点空白处把光标放到末尾，不然地址栏点了没反应；点胶囊则把光标放到胶囊后面
+  urlEl.addEventListener('click', function (e) {
+    if (e.target === urlEl) {
+      urlEl.focus();
+      caretToEnd();
+      return;
+    }
+    var chip = e.target.closest ? e.target.closest('.vc') : null;
+    if (chip && urlEl.contains(chip)) {
+      e.preventDefault();
+      urlEl.focus();
+      placeCaret(urlEl, Array.prototype.indexOf.call(urlEl.childNodes, chip) + 1);
+    }
   });
 
   /* ================= 请求历史 ================= */
@@ -1396,13 +1983,13 @@
       t: Date.now(),
       mode: mode,
       method: $('method').value,
-      url: $('url').value.trim(),
+      url: urlText().trim(),
       status: status || null,
       ok: !!ok,
-      headers: readRows($('headersList')),
-      body: $('body').value,
+      headers: readRows($('headersList'), true),
+      body: valOf($('body')),
       bodyType: bodyType,
-      wsProtocol: $('wsProtocol').value
+      wsProtocol: valOf($('wsProtocol'))
     };
     var first = history[0];
     if (first && first.url === item.url && first.method === item.method &&
@@ -1418,12 +2005,19 @@
   }
 
   function restoreHistory(h) {
+    // 载入时先退回模板状态，否则会把上一轮的实值当成模板写进去
+    withPreviewPaused(function () { applyHistory(h); });
+    $('drawer').classList.remove('open');
+    toast('已载入这条请求');
+  }
+
+  function applyHistory(h) {
     setMode(h.mode || 'http', true);
     if (h.method && h.mode !== 'sse') {
       $('method').value = h.method;
       $('method').dataset.m = h.method;
     }
-    $('url').value = h.url || '';
+    urlSet(h.url || '');
     if (h.headers && h.headers.length) {
       $('headersList').innerHTML = '';
       h.headers.forEach(function (x) { addRow($('headersList'), x[0], x[1]); });
@@ -1438,8 +2032,6 @@
     syncAuth();
     updateBadges();
     saveState();
-    $('drawer').classList.remove('open');
-    toast('已载入这条请求');
   }
 
   function renderHist() {
@@ -1519,6 +2111,27 @@
   /* ---------------- KV 行 ---------------- */
   var DEL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
 
+  // Header 名 / 值 的候选，直接输入就能补全
+  var HEADER_VALUES = {
+    'content-type': ['application/json', 'application/x-www-form-urlencoded', 'text/plain', 'multipart/form-data', 'application/xml'],
+    'accept': ['application/json', 'text/event-stream', '*/*', 'text/plain'],
+    'accept-language': ['zh-CN,zh;q=0.9', 'en-US,en;q=0.9'],
+    'cache-control': ['no-cache', 'no-store'],
+    'authorization': ['Bearer {{token}}', 'Basic {{basic}}'],
+    'x-request-id': ['{{requestId}}'],
+    'origin': ['http://localhost:3000'],
+    'referer': ['http://localhost:3000']
+  };
+
+  function fillHeaderValueList(key) {
+    var list = $('headerValues');
+    if (!list) return;
+    var vals = HEADER_VALUES[String(key || '').trim().toLowerCase()] || [];
+    list.innerHTML = vals.map(function (v) {
+      return '<option value="' + escapeHtml(v) + '"></option>';
+    }).join('');
+  }
+
   function addRow(container, key, value, enabled) {
     var row = document.createElement('div');
     row.className = 'kv-row';
@@ -1548,6 +2161,13 @@
     vInput.placeholder = 'value';
     vInput.value = value || '';
     vCell.appendChild(vInput);
+
+    if (container.id === 'headersList') {
+      kInput.setAttribute('list', 'headerNames');
+      vInput.setAttribute('list', 'headerValues');
+      kInput.addEventListener('input', function () { fillHeaderValueList(kInput.value); });
+      vInput.addEventListener('focus', function () { fillHeaderValueList(kInput.value); });
+    }
 
     var delCell = document.createElement('button');
     delCell.className = 'kv-del';
@@ -1587,13 +2207,13 @@
     return row;
   }
 
-  function readRows(container) {
+  function readRows(container, raw) {
     var out = [];
     container.querySelectorAll('.kv-row').forEach(function (row) {
       var chk = row.querySelector('input[type=checkbox]');
       var inputs = row.querySelectorAll('input[type=text]');
-      var k = inputs[0].value.trim();
-      var v = inputs[1].value;
+      var k = (raw ? valOf(inputs[0]) : inputs[0].value).trim();
+      var v = raw ? valOf(inputs[1]) : inputs[1].value;
       if (chk.checked && k) out.push([k, v]);
     });
     return out;
@@ -1619,7 +2239,11 @@
       document.querySelectorAll('.pane').forEach(function (p) { p.classList.remove('active'); });
       tab.classList.add('active');
       $('pane-' + tab.dataset.pane).classList.add('active');
-      if (tab.dataset.pane === 'body') setTimeout(function () { $('body').focus(); }, 40);
+      if (tab.dataset.pane === 'body') setTimeout(function () {
+        var b = $('body');
+        // 实值预览时不要抢焦点，否则会立刻退回模板文本
+        if (!b.readOnly && !b.disabled) b.focus();
+      }, 40);
     });
   });
 
@@ -1638,17 +2262,18 @@
     var state = {
       mode: mode,
       method: $('method').value,
-      url: $('url').value,
-      params: readRows($('paramsList')),
-      headers: readRows($('headersList')),
+      url: urlText(),
+      params: readRows($('paramsList'), true),
+      headers: readRows($('headersList'), true),
       authType: $('authType').value,
-      authToken: $('authToken').value,
-      authUser: $('authUser').value,
-      authPass: $('authPass').value,
-      authRaw: $('authRaw').value,
+      authToken: valOf($('authToken')),
+      authUser: valOf($('authUser')),
+      authPass: valOf($('authPass')),
+      authRaw: valOf($('authRaw')),
       bodyType: bodyType,
-      body: $('body').value,
-      wsProtocol: $('wsProtocol').value
+      body: valOf($('body')),
+      wsProtocol: valOf($('wsProtocol')),
+      preview: previewOn
     };
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
   }
@@ -1664,8 +2289,9 @@
   var saved = loadState();
   var bodyType = (saved && saved.bodyType) || 'json';
   var mode = (saved && saved.mode) || 'http';
+  previewOn = (saved && saved.preview !== undefined) ? !!saved.preview : true;
 
-  $('url').value = (saved && saved.url) || '';
+  urlSet((saved && saved.url) || '');
   $('method').value = (saved && saved.method) || 'POST';
   $('method').dataset.m = $('method').value;
 
@@ -1721,14 +2347,17 @@
     rows.forEach(function (row) {
       var inputs = row.querySelectorAll('input[type=text]');
       if (inputs[0].value.toLowerCase() === 'content-type') {
-        if (contentTypeMap[bodyType]) { inputs[1].value = contentTypeMap[bodyType]; found = true; }
+        if (contentTypeMap[bodyType]) { setVal(inputs[1], contentTypeMap[bodyType]); found = true; }
       }
     });
     if (!found && contentTypeMap[bodyType]) {
       var last = $('headersList').lastElementChild;
       if (last) {
         var ins = last.querySelectorAll('input[type=text]');
-        if (!ins[0].value) { ins[0].value = 'Content-Type'; ins[1].value = contentTypeMap[bodyType]; }
+        if (!ins[0].value) {
+          setVal(ins[0], 'Content-Type');
+          setVal(ins[1], contentTypeMap[bodyType]);
+        }
         else addRow($('headersList'), 'Content-Type', contentTypeMap[bodyType]);
       }
     }
@@ -1744,22 +2373,26 @@
   });
 
   $('formatBody').addEventListener('click', function () {
-    try {
-      $('body').value = JSON.stringify(JSON.parse($('body').value), null, 2);
-      toast('已格式化');
-    } catch (e) {
-      $('body').value = 'JSON 解析失败：' + e.message;
-      toast('JSON 格式有误');
-    }
+    withPreviewPaused(function () {
+      try {
+        $('body').value = JSON.stringify(JSON.parse($('body').value), null, 2);
+        toast('已格式化');
+      } catch (e) {
+        $('body').value = 'JSON 解析失败：' + e.message;
+        toast('JSON 格式有误');
+      }
+    });
     updateBadges();
     saveState();
   });
 
   $('minifyBody').addEventListener('click', function () {
-    try {
-      $('body').value = JSON.stringify(JSON.parse($('body').value));
-      toast('已压缩');
-    } catch (e) {}
+    withPreviewPaused(function () {
+      try {
+        $('body').value = JSON.stringify(JSON.parse($('body').value));
+        toast('已压缩');
+      } catch (e) {}
+    });
     updateBadges();
     saveState();
   });
@@ -1849,7 +2482,7 @@
 
   /* ---------------- 组装请求 ---------------- */
   function buildUrl() {
-    var raw = applyVars($('url').value.trim());
+    var raw = applyVars(urlText().trim());
     if (!raw) throw new Error('地址为空');
 
     var missing = raw.match(/\{\{[^}]+\}\}/g);
@@ -1875,6 +2508,8 @@
     readRows($('headersList')).forEach(function (h) { headers[applyVars(h[0])] = applyVars(h[1]); });
     var a = authHeader();
     if (a) {
+      var miss = a.match(/\{\{[^}]+\}\}/g);
+      if (miss) throw new Error('这些变量没有值：' + miss.join('、') + '，请到「环境变量」里补上');
       Object.keys(headers).forEach(function (k) {
         if (k.toLowerCase() === 'authorization') delete headers[k];
       });
@@ -1992,8 +2627,8 @@
     }
     $('respTabBody').textContent = m === 'ws' ? '消息' : (m === 'sse' ? '事件' : 'Body');
     $('respTitleTxt').textContent = m === 'ws' ? '消息流' : (m === 'sse' ? '事件流' : '响应');
-    $('url').placeholder = m === 'ws' ? 'ws://localhost:5000/ws'
-      : (m === 'sse' ? 'http://localhost:5000/api/events' : 'http://localhost:5000/api/your-endpoint');
+    $('url').setAttribute('data-ph', m === 'ws' ? 'ws://localhost:5000/ws'
+      : (m === 'sse' ? 'http://localhost:5000/api/events' : 'http://localhost:5000/api/your-endpoint'));
     $('clearStream').style.display = isStreamMode() ? '' : 'none';
     $('msgBar').classList.toggle('show', m === 'ws');
     $('wsProtoWrap').classList.toggle('show', m === 'ws');
@@ -2478,6 +3113,7 @@
     }
     if (e.key === 'Escape') {
       closeModal();
+      closeEnvMenu();
       $('drawer').classList.remove('open');
       if ($('envMask').classList.contains('open')) closeEnv();
     }
@@ -2559,34 +3195,36 @@
   $('clearAll').addEventListener('click', function () {
     askConfirm().then(function (ok) {
       if (!ok) return;
-      stopStream(true);
-      $('url').value = '';
-      $('paramsList').innerHTML = '';
-      $('headersList').innerHTML = '';
-      addRow($('paramsList'));
-      addRow($('headersList'), 'Content-Type', 'application/json');
-      addRow($('headersList'));
-      $('authType').value = 'none';
-      $('authToken').value = '';
-      $('authUser').value = '';
-      $('authPass').value = '';
-      $('authRaw').value = '';
-      bodyType = 'json';
-      $('body').value = '{}';
-      syncBodyType();
-      syncAuth();
-      setStatus(null);
-      $('meta').innerHTML = '';
-      $('respBody').style.display = 'none';
-      $('respHeaders').style.display = 'none';
-      $('respRaw').style.display = 'none';
-      $('emptyHint').style.display = 'flex';
-      $('respBody').innerHTML = '';
-      $('respHeaders').textContent = '';
-      $('respRaw').textContent = '';
-      respPanel.classList.remove('has-result', 'has-error');
-      resetStreamUI();
-      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      withPreviewPaused(function () {
+        stopStream(true);
+        urlSet('');
+        $('paramsList').innerHTML = '';
+        $('headersList').innerHTML = '';
+        addRow($('paramsList'));
+        addRow($('headersList'), 'Content-Type', 'application/json');
+        addRow($('headersList'));
+        $('authType').value = 'none';
+        $('authToken').value = '';
+        $('authUser').value = '';
+        $('authPass').value = '';
+        $('authRaw').value = '';
+        bodyType = 'json';
+        $('body').value = '{}';
+        syncBodyType();
+        syncAuth();
+        setStatus(null);
+        $('meta').innerHTML = '';
+        $('respBody').style.display = 'none';
+        $('respHeaders').style.display = 'none';
+        $('respRaw').style.display = 'none';
+        $('emptyHint').style.display = 'flex';
+        $('respBody').innerHTML = '';
+        $('respHeaders').textContent = '';
+        $('respRaw').textContent = '';
+        respPanel.classList.remove('has-result', 'has-error');
+        resetStreamUI();
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      });
       toast('已清空');
     });
   });
@@ -2602,6 +3240,13 @@
   });
 
   document.addEventListener('input', function () { updateBadges(); });
+
+  // Header / Params 改动也要落盘，加个防抖避免频繁写 localStorage
+  var saveTimer = null;
+  document.addEventListener('input', function () {
+    if (saveTimer) return;
+    saveTimer = setTimeout(function () { saveTimer = null; saveState(); }, 250);
+  });
 
   /* ---------------- 拖拽分栏 ---------------- */
   var splitter = $('splitter');
@@ -2640,6 +3285,10 @@
   syncEnvBtn();
   renderHistBadge();
   setMode(mode, true);
+  // 第一次打开（没有草稿）就按当前环境把地址/鉴权填好
+  if (!saved) autoFillFromEnv();
+  // 所有字段就位后再进预览，切换环境时才能正确替换
+  if (previewOn) enterPreview(); else syncPreviewBtn();
 })();
 </script>
 </body>
