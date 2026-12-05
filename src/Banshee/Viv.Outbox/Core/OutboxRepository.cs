@@ -43,7 +43,7 @@ namespace Viv.Outbox.Core
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        public Task<bool> InsertAsync(OutboxMessage message, CancellationToken cancellationToken = default)
+        public Task<bool> InsertAsync(VivOutboxMessage message, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return _db.ExecuteSqlAsync(OutboxSql.Insert, BuildInsertParameters(message));
@@ -53,7 +53,7 @@ namespace Viv.Outbox.Core
         /// 入队语句的参数对象。单独一个方法是为了让「SQL 里写了 <c>@Foo</c>、参数对象里没有 <c>Foo</c>」
         /// 这件事能被测试在字符串层面钉死 —— 那是入队必炸的静默失效（跑不到真库的测试基座上看不见）。
         /// </summary>
-        internal static object BuildInsertParameters(OutboxMessage message) => new
+        internal static object BuildInsertParameters(VivOutboxMessage message) => new
         {
             message.Id,
             message.MessageId,
@@ -73,7 +73,7 @@ namespace Viv.Outbox.Core
             await _db.ExecuteSqlAsync(OutboxSql.ReleaseExpiredLeases, new { Now = now }).ConfigureAwait(false);
         }
 
-        public async Task<List<OutboxMessage>> ClaimBatchAsync(
+        public async Task<List<VivOutboxMessage>> ClaimBatchAsync(
             int batchSize, DateTime now, DateTime leaseUntil, CancellationToken cancellationToken = default)
         {
             var sql = OutboxSql.ClaimBatch(_source);
@@ -83,7 +83,7 @@ namespace Viv.Outbox.Core
             {
                 // 主库连接。Dapper 会自己处理连接的开/关状态。
                 var connection = _db.GetDbConnection(DbReadWriteType.Write);
-                var rows = await connection.QueryAsync<OutboxMessage>(
+                var rows = await connection.QueryAsync<VivOutboxMessage>(
                     new CommandDefinition(
                         sql,
                         parameters,

@@ -122,7 +122,7 @@ public class OutboxDispatcherTests
         var repo = new StubOutboxRepository();
         var logger = new RecordingLogger();
 
-        var message = new OutboxMessage
+        var message = new VivOutboxMessage
         {
             Id = 1,
             MessageId = 10,
@@ -132,7 +132,7 @@ public class OutboxDispatcherTests
             OccurredAt = DateTime.UtcNow,
             NextRetryAt = DateTime.UtcNow,
         };
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { message });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { message });
 
         var (dispatcher, provider) = Build(repo, new RecordingEventPublisher(), logger);
 

@@ -24,10 +24,10 @@ public class OutboxWorkerTests
 
     private static FakeTimeProvider NewClock() => new(Start);
 
-    private static OutboxMessage Row(long id, string? eventType = null, int retryCount = 0)
+    private static VivOutboxMessage Row(long id, string? eventType = null, int retryCount = 0)
     {
         var messageId = id * 10;
-        return new OutboxMessage
+        return new VivOutboxMessage
         {
             Id = id,
             MessageId = messageId,
@@ -75,7 +75,7 @@ public class OutboxWorkerTests
         var repo = new StubOutboxRepository();
         var publisher = new RecordingEventPublisher();
         var logger = new RecordingLogger();
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1) });
 
         var delivered = await Build(repo, publisher, logger).RunOnceAsync();
 
@@ -94,7 +94,7 @@ public class OutboxWorkerTests
     public async Task 投递成功_SentAt取自注入时钟()
     {
         var repo = new StubOutboxRepository();
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1) });
 
         await Build(repo, new RecordingEventPublisher(), new RecordingLogger(), time: NewClock()).RunOnceAsync();
 
@@ -109,7 +109,7 @@ public class OutboxWorkerTests
         var publisher = new RecordingEventPublisher { PublishException = new Exception("MQ 挂了") };
         var logger = new RecordingLogger();
         var time = NewClock();
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1, retryCount: 0) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1, retryCount: 0) });
 
         await Build(repo, publisher, logger, time: time).RunOnceAsync();
 
@@ -134,7 +134,7 @@ public class OutboxWorkerTests
         var repo = new StubOutboxRepository();
         var publisher = new RecordingEventPublisher { PublishException = new Exception("boom") };
         // MaxRetryCount = 3：两条都还没到顶，本次各 +1
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1, retryCount: 1), Row(2, retryCount: 0) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1, retryCount: 1), Row(2, retryCount: 0) });
 
         await Build(repo, publisher, new RecordingLogger()).RunOnceAsync();
 
@@ -149,7 +149,7 @@ public class OutboxWorkerTests
         var publisher = new RecordingEventPublisher { PublishException = new Exception("一直失败") };
         var logger = new RecordingLogger();
         // MaxRetryCount = 3，这条已经失败过 2 次 → 本次是第 3 次，到顶
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1, retryCount: 2) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1, retryCount: 2) });
 
         await Build(repo, publisher, logger).RunOnceAsync();
 
@@ -168,7 +168,7 @@ public class OutboxWorkerTests
         var repo = new StubOutboxRepository();
         var publisher = new RecordingEventPublisher();
         var logger = new RecordingLogger();
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1, eventType: "Viv.Nowhere.NoSuchEvent") });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1, eventType: "Viv.Nowhere.NoSuchEvent") });
 
         await Build(repo, publisher, logger).RunOnceAsync();
 
@@ -188,7 +188,7 @@ public class OutboxWorkerTests
     public async Task 未知事件类型_不消耗重试次数()
     {
         var repo = new StubOutboxRepository();
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1, eventType: "Viv.Nowhere.NoSuchEvent", retryCount: 0) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1, eventType: "Viv.Nowhere.NoSuchEvent", retryCount: 0) });
 
         await Build(repo, new RecordingEventPublisher(), new RecordingLogger()).RunOnceAsync();
 
@@ -215,8 +215,8 @@ public class OutboxWorkerTests
         var options = DefaultOptions();
         options.BatchSize = 2;
         // 第一批认满 → 继续；第二批不足一批 → 收工
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1), Row(2) });
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(3) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1), Row(2) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(3) });
 
         var delivered = await Build(repo, new RecordingEventPublisher(), new RecordingLogger(), options).RunOnceAsync();
 
@@ -420,7 +420,7 @@ public class OutboxWorkerTests
             new OutboxTestEvent { Payload = "p-1" },
             row.MessageId,
             new Viv.Contracts.Models.VivContextContent { HolderId = "holder-at-publish" });
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { row });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { row });
 
         VivCallContext.SetHolderId("holder-now");
         try
@@ -447,7 +447,7 @@ public class OutboxWorkerTests
         var logger = new RecordingLogger();
         var row = Row(1);
         row.Payload = "{}";
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { row });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { row });
 
         await Build(repo, publisher, logger).RunOnceAsync();
 
@@ -464,7 +464,7 @@ public class OutboxWorkerTests
         var repo = new StubOutboxRepository { OwnsLease = false };
         var publisher = new RecordingEventPublisher();
         var logger = new RecordingLogger();
-        repo.ClaimScript.Enqueue(new List<OutboxMessage> { Row(1) });
+        repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { Row(1) });
 
         await Build(repo, publisher, logger).RunOnceAsync();
 

@@ -241,7 +241,7 @@ public class OutboxSqlTests
             .Select(m => m.Groups[1].Value)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var supplied = OutboxRepository.BuildInsertParameters(new OutboxMessage())
+        var supplied = OutboxRepository.BuildInsertParameters(new VivOutboxMessage())
             .GetType()
             .GetProperties()
             .Select(property => property.Name)

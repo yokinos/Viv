@@ -104,7 +104,7 @@ namespace Viv.Outbox.Core
             // 走注入的时钟是为了让「入队时刻」在测试里可断言，也为了将来换授时源只改一处。
             var now = _time.GetUtcNow().UtcDateTime;
 
-            var message = new OutboxMessage
+            var message = new VivOutboxMessage
             {
                 Id = IdMagic.NextId(),
                 MessageId = envelope.MessageId,

@@ -15,7 +15,7 @@ namespace Viv.Fakes;
 /// </summary>
 internal class StubOutboxRepository : IOutboxRepository
 {
-    public List<OutboxMessage> Inserted { get; } = [];
+    public List<VivOutboxMessage> Inserted { get; } = [];
 
     public List<(long Id, DateTime SentAt)> Sent { get; } = [];
 
@@ -38,7 +38,7 @@ internal class StubOutboxRepository : IOutboxRepository
     public int LastClaimBatchSize { get; private set; }
 
     /// <summary>逐次返回的认领批次；用完后返回空（测试显式写出「认空了」）。</summary>
-    public Queue<List<OutboxMessage>> ClaimScript { get; } = new();
+    public Queue<List<VivOutboxMessage>> ClaimScript { get; } = new();
 
     public Exception? ClaimException { get; set; }
 
@@ -72,7 +72,7 @@ internal class StubOutboxRepository : IOutboxRepository
         return Task.CompletedTask;
     }
 
-    public Task<bool> InsertAsync(OutboxMessage message, CancellationToken cancellationToken = default)
+    public Task<bool> InsertAsync(VivOutboxMessage message, CancellationToken cancellationToken = default)
     {
         Inserted.Add(message);
         return Task.FromResult(InsertResult);
@@ -84,7 +84,7 @@ internal class StubOutboxRepository : IOutboxRepository
         return Task.CompletedTask;
     }
 
-    public Task<List<OutboxMessage>> ClaimBatchAsync(
+    public Task<List<VivOutboxMessage>> ClaimBatchAsync(
         int batchSize, DateTime now, DateTime leaseUntil, CancellationToken cancellationToken = default)
     {
         ClaimCalls++;
@@ -94,7 +94,7 @@ internal class StubOutboxRepository : IOutboxRepository
 
         if (ClaimException is not null) throw ClaimException;
 
-        return Task.FromResult(ClaimScript.Count > 0 ? ClaimScript.Dequeue() : new List<OutboxMessage>());
+        return Task.FromResult(ClaimScript.Count > 0 ? ClaimScript.Dequeue() : new List<VivOutboxMessage>());
     }
 
     public Task<bool> MarkSentAsync(long id, DateTime now, DateTime leaseUntil, CancellationToken cancellationToken = default)

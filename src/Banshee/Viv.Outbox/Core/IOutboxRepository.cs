@@ -13,7 +13,7 @@ namespace Viv.Outbox.Core
         /// <summary>
         /// 入队。经 <c>ExecuteSqlAsync</c> 执行，因而自动并入调用方当前的业务事务。
         /// </summary>
-        Task<bool> InsertAsync(OutboxMessage message, CancellationToken cancellationToken = default);
+        Task<bool> InsertAsync(VivOutboxMessage message, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 把租约过期的 Processing 行退回 Pending（崩溃恢复）。
@@ -23,7 +23,7 @@ namespace Viv.Outbox.Core
         /// <summary>
         /// 原子认领一批待投递行并加租约。必须打主库。
         /// </summary>
-        Task<List<OutboxMessage>> ClaimBatchAsync(int batchSize, DateTime now, DateTime leaseUntil, CancellationToken cancellationToken = default);
+        Task<List<VivOutboxMessage>> ClaimBatchAsync(int batchSize, DateTime now, DateTime leaseUntil, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 投递成功。只改 <paramref name="leaseUntil"/> 仍是这次认领的那一行。

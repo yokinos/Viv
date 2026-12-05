@@ -142,7 +142,7 @@ namespace Viv.Outbox.Core
         internal async Task DeliverAsync(
             IOutboxRepository repository, 
             IVivEventPublisher publisher, 
-            OutboxMessage message,
+            VivOutboxMessage message,
             DateTime leaseUntil,
             CancellationToken cancellationToken = default)
         {
@@ -202,7 +202,7 @@ namespace Viv.Outbox.Core
         /// 投递失败一律先重试 —— 不区分「MQ 挂了」和「序列化/路由问题」，
         /// 两类在这里的处理本来就是同一个：记 LastError + 退避重投，到上限才置 Failed。
         /// </summary>
-        private async Task HandleFailureAsync(IOutboxRepository repository, OutboxMessage message, DateTime leaseUntil, Exception ex, CancellationToken cancellationToken)
+        private async Task HandleFailureAsync(IOutboxRepository repository, VivOutboxMessage message, DateTime leaseUntil, Exception ex, CancellationToken cancellationToken)
         {
             var maxRetryCount = Math.Max(1, _options.MaxRetryCount);
             var retryCount = message.RetryCount + 1;
@@ -233,7 +233,7 @@ namespace Viv.Outbox.Core
         /// <summary>永久失败。不增加调用方已经算好的次数；租约丢了就不改行，避免盖住后来的认领。</summary>
         private async Task MarkTerminalFailureAsync(
             IOutboxRepository repository,
-            OutboxMessage message,
+            VivOutboxMessage message,
             DateTime leaseUntil,
             int retryCount,
             string? lastError,
@@ -248,7 +248,7 @@ namespace Viv.Outbox.Core
             LogLeaseLost(message, "置为失败");
         }
 
-        private void LogLeaseLost(OutboxMessage message, string action)
+        private void LogLeaseLost(VivOutboxMessage message, string action)
         {
             _logger.Warning(
                 $"发件箱消息租约已不在本轮，跳过{action}：MessageId={message.MessageId}, Id={message.Id}, EventType={message.EventType}");

@@ -10,11 +10,11 @@ namespace Viv.Outbox.Tests;
 public class OutboxContractTests
 {
     [Fact]
-    public void OutboxMessage既不实现IEntity也不实现ITenant()
+    public void VivOutboxMessage既不实现IEntity也不实现ITenant()
     {
-        var interfaces = typeof(OutboxMessage).GetInterfaces().Select(x => x.Name).ToList();
+        var interfaces = typeof(VivOutboxMessage).GetInterfaces().Select(x => x.Name).ToList();
 
-        // ★ 为什么不碰 EF：EF 一接管，表名/列名就由命名约定生成（outbox_message vs OutboxMessage），
+        // ★ 为什么不碰 EF：EF 一接管，表名/列名就由命名约定生成（outbox_message vs VivOutboxMessage），
         //   而手写 SQL 用的是不带引号的 PascalCase —— 两套命名一对不上就是运行期才炸。
         //   另外 ITenant 会带来全局查询过滤器：投递器跑在后台作用域里，
         //   拿它去读「没有租户」的行会被静默过滤成一条都读不到。
@@ -23,17 +23,17 @@ public class OutboxContractTests
     }
 
     [Fact]
-    public void OutboxMessage不继承任何实体基类()
+    public void VivOutboxMessage不继承任何实体基类()
     {
         // 不继承 = 扫描 EF 实体时连候选都不是，从根上够不到它
-        Assert.Equal(typeof(object), typeof(OutboxMessage).BaseType);
+        Assert.Equal(typeof(object), typeof(VivOutboxMessage).BaseType);
     }
 
     [Fact]
-    public void OutboxMessage没标EF表名特性()
+    public void VivOutboxMessage没标EF表名特性()
     {
         // 标了 TableAttribute 说明有人想把它拉进 EF —— 那这条防线就破了
-        foreach (var attribute in typeof(OutboxMessage).GetCustomAttributes(false))
+        foreach (var attribute in typeof(VivOutboxMessage).GetCustomAttributes(false))
         {
             Assert.DoesNotContain("TableAttribute", attribute.GetType().Name);
             Assert.DoesNotContain("KeylessAttribute", attribute.GetType().Name);

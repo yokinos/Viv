@@ -8,7 +8,7 @@ namespace Viv.Outbox.Core
     /// <item><description>字段约定：属性名与数据库列名完全一致（PascalCase）。SQL 输入侧（INSERT 列名 / WHERE / SET）无需加标识符引号 —— SqlServer 不区分大小写、PG 折叠成小写；输出列别名则必须加引号（PG 的 <c>RETURNING Id AS "Id"</c>），否则折叠成小写后 Dapper 映射不回 PascalCase 属性。</description></item>
     /// </list>
     /// </summary>
-    public class OutboxMessage
+    public class VivOutboxMessage
     {
         /// <summary>主键，由 <c>IdMagic.NextId()</c> 生成</summary>
         public long Id { get; set; }
