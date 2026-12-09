@@ -20,9 +20,9 @@ namespace Viv.Ouroboros.Core.Service
     /// 兜底顺序：同档位多行时取 Priority 最小的一行。运行中调用失败再退到下一行属于调用方的
     /// 重试策略，这里不猜。
     ///
-    /// 实现 <see cref="IDependency"/> 走自动注册（类名不以 Service 结尾，DIOption 的后缀扫描扫不到它）。
+    /// 实现 <see cref="IVivDependency"/> 走自动注册（类名不以 Service 结尾，DIOption 的后缀扫描扫不到它）。
     /// </summary>
-    public class ModelProfileProvider : IModelProfileProvider, IDependency
+    public class ModelProfileProvider : IModelProfileProvider, IVivDependency
     {
         private static readonly TimeSpan CacheTime = TimeSpan.FromSeconds(60);
 

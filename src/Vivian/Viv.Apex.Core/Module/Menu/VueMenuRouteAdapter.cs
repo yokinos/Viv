@@ -13,7 +13,7 @@ namespace Viv.Apex.Core.Module.Menu
     /// JSON 里写了这两个字段也不生效。组树也在这里做 —— 别的技术栈的结构可能不是树。
     /// </summary>
     [VivDependency(EmClientStack.Vue)]
-    public class VueMenuRouteAdapter : IMenuRouteAdapter, IDependency
+    public class VueMenuRouteAdapter : IMenuRouteAdapter, IVivDependency
     {
         /// <summary>目录节点的组件标识，Vue 端约定用它渲染布局外壳</summary>
         public const string LayoutComponent = "LAYOUT";

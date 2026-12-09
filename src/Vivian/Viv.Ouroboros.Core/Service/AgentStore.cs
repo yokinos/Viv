@@ -18,7 +18,7 @@ namespace Viv.Ouroboros.Core.Service
     /// IAgentStore 实现。全部走 IMomoDbContext，不加缓存 ——
     /// 会话与消息是强一致诉求，缓存留给上层（档位、Agent 装配）。
     /// </summary>
-    public class AgentStore : IAgentStore, IDependency
+    public class AgentStore : IAgentStore, IVivDependency
     {
         private readonly IMomoDbContext _dbContext;
         private readonly ILoggerContract _logger;

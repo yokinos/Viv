@@ -19,7 +19,7 @@ using Viv.Redis;
 namespace Viv.Apex.Core.Module.Login
 {
     [VivDependency(EmUserType.Master)]
-    public class MasterUserLoginImpl : LoginImplBase, ILoginContract, IDependency
+    public class MasterUserLoginImpl : LoginImplBase, ILoginContract, IVivDependency
     {
         public MasterUserLoginImpl(ITokenService tokenService, IRedisService redisService, IVivContext context, IUserRepository userRepository, IClientAppRepository clientAppRepository)
             : base(tokenService, redisService, context, userRepository, clientAppRepository)

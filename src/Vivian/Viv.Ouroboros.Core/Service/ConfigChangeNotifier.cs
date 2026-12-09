@@ -13,9 +13,9 @@ namespace Viv.Ouroboros.Core.Service
     /// 会让所有绑它的父 Agent 一起过期，靠本方法回推整张依赖图不划算；把版本推高一格，
     /// 各缓存下一次取用时自己全清（本地如此，其它实例在节流窗口内跟上）。
     ///
-    /// 实现 <see cref="IDependency"/> 走自动注册（类名不以 Service 结尾，DIOption 的后缀扫描扫不到它）。
+    /// 实现 <see cref="IVivDependency"/> 走自动注册（类名不以 Service 结尾，DIOption 的后缀扫描扫不到它）。
     /// </summary>
-    public class ConfigChangeNotifier : IConfigChangeNotifier, IDependency
+    public class ConfigChangeNotifier : IConfigChangeNotifier, IVivDependency
     {
         private readonly IAgentFactory _agents;
         private readonly IToolRegistry _tools;

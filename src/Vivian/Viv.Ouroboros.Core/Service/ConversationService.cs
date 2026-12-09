@@ -16,7 +16,7 @@ namespace Viv.Ouroboros.Core.Service
     /// <summary>
     /// 会话管理实现：会话的增查、消息查询、结束
     /// </summary>
-    public class ConversationService : IConversationService, IDependency
+    public class ConversationService : IConversationService, IVivDependency
     {
         private readonly IAgentStore _store;
         private readonly IAgentFactory _agents;

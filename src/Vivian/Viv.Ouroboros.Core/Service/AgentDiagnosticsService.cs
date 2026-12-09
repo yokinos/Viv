@@ -18,7 +18,7 @@ namespace Viv.Ouroboros.Core.Service
     /// <summary>
     /// 自检实现：档位解析、Agent 装配、真实对话、清缓存、投递一轮到队列
     /// </summary>
-    public class AgentDiagnosticsService : IAgentDiagnosticsService, IDependency
+    public class AgentDiagnosticsService : IAgentDiagnosticsService, IVivDependency
     {
         private readonly IModelProfileProvider _profiles;
         private readonly IAgentFactory _agents;

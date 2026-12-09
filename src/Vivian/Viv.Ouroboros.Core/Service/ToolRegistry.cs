@@ -41,7 +41,7 @@ namespace Viv.Ouroboros.Core.Service
     /// （白名单不通过的不套审批壳，见 <see cref="BuildTool"/>），那种 Agent 改按"AgentKey + subjectId"分键，
     /// 并由 <see cref="IsSubjectScoped"/> 告知 AgentFactory 一起分键。
     /// </summary>
-    public class ToolRegistry : IToolRegistry, IDependency
+    public class ToolRegistry : IToolRegistry, IVivDependency
     {
 
         /// <summary>

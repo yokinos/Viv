@@ -29,7 +29,7 @@ namespace Viv.Ouroboros.Core.Service
     /// <c>IMomoDbContext</c> 是 Scoped，钉住注入就等于钉住一个早就释放的作用域。
     /// </summary>
     [VivDependency(Lifetime = DependencyLifetime.Singleton)]
-    public class TokenUsageRecorder : IDependency
+    public class TokenUsageRecorder : IVivDependency
     {
         /// <summary>
         /// 按五个维度累加。<c>HOLDLOCK</c> 不能去掉：没有它，MERGE 的"不存在则插入"在并发下

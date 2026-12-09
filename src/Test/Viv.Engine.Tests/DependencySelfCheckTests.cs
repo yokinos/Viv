@@ -5,7 +5,7 @@ namespace Viv.Engine.Tests
     /// <summary>启动自检：只认「名字像服务/仓储 + 两条注册路径都没走」的类，其余一律放过</summary>
     public class DependencySelfCheckTests
     {
-        private class MarkedService : IDependency { }
+        private class MarkedService : IVivDependency { }
 
         private class PlainService { }
 

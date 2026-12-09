@@ -8,7 +8,7 @@ namespace Viv.Herta.Link.Hubs
     /// 抽出来是为了能脱离 Hub.Context 单测。
     /// </summary>
     [Viv.Contracts.Attributes.VivDependency(AsSelf = true)]
-    public sealed class HertaLinkAdmission : Viv.Contracts.Interface.IDependency
+    public sealed class HertaLinkAdmission : Viv.Contracts.Interface.IVivDependency
     {
         private readonly IProxyApexAppService _apps;
 

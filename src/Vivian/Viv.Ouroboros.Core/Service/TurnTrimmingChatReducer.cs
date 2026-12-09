@@ -28,7 +28,7 @@ namespace Viv.Ouroboros.Core.Service
     ///    "没有调用的结果"或"没有结果的调用"。
     /// </summary>
     [VivDependency(Lifetime = DependencyLifetime.Singleton)]
-    public sealed class TurnTrimmingChatReducer : IChatReducer, IDependency
+    public sealed class TurnTrimmingChatReducer : IChatReducer, IVivDependency
     {
         private readonly IOuroborosConfig _config;
         private readonly ILoggerContract _logger;

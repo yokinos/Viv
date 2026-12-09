@@ -20,10 +20,10 @@ namespace Viv.Ouroboros.Core.Service
     /// 解密额外保留一条旧钥匙的路：专用钥匙刚配上时库里全是旧令牌加密的密文，有它就不必停机迁移，
     /// 代价是运维能看到 Warning（提示跑 api/ModelProfiles/reencrypt 把密文换过来）。
     ///
-    /// 实现 <see cref="IDependency"/> 走自动注册（类名不以 Service 结尾，DIOption 的后缀扫描扫不到它）。
+    /// 实现 <see cref="IVivDependency"/> 走自动注册（类名不以 Service 结尾，DIOption 的后缀扫描扫不到它）。
     /// 单参构造留给仓库外的种子工具（它只拿得到内部令牌），走的就是回退那条路。
     /// </summary>
-    public class ApiKeyProtector : IApiKeyProtector, IDependency
+    public class ApiKeyProtector : IApiKeyProtector, IVivDependency
     {
         /// <summary>专用主钥匙的配置位置（只写进日志，不含值）</summary>
         private const string SecretConfigPath = "VivOptions:EnvOption:AiKeySecret";

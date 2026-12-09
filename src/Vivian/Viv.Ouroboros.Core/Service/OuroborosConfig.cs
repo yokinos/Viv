@@ -24,7 +24,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 而调用方里有被缓存的聊天客户端，钉住注入就等于钉住一个早就释放的作用域。
     /// </summary>
     [VivDependency(Lifetime = DependencyLifetime.Singleton)]
-    public class OuroborosConfig : IOuroborosConfig, IDependency
+    public class OuroborosConfig : IOuroborosConfig, IVivDependency
     {
         /// <summary>OtConfig 键：每个会话最多保留多少轮上下文</summary>
         public const string MaxRetainedTurnsKey = "Conversation.MaxRetainedTurns";

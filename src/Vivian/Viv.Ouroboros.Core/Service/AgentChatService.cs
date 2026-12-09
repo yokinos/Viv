@@ -32,7 +32,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 锁是**可选依赖**：IDistributedLock 只在配了 Redis 时注册，没有就只记 Warning 继续跑
     /// （同一会话并发两轮会互相覆盖会话状态，生产必须配 Redis）。
     /// </summary>
-    public class AgentChatService : IAgentChatService, IDependency
+    public class AgentChatService : IAgentChatService, IVivDependency
     {
         private static readonly TimeSpan LockExpire = TimeSpan.FromMinutes(5);
 

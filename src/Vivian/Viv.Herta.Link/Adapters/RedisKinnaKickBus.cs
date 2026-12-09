@@ -22,7 +22,7 @@ namespace Viv.Herta.Link.Adapters
     /// 频道按 Hub 分开：一个进程装两个 Hub 时，各自的踢人指令不该互相唤醒。
     /// </summary>
     [VivDependency(Lifetime = DependencyLifetime.Singleton)]
-    public sealed class RedisKinnaKickBus : IKinnaKickBus<ChatHub>, IDependency
+    public sealed class RedisKinnaKickBus : IKinnaKickBus<ChatHub>, IVivDependency
     {
         private static readonly RedisChannel KickChannel = RedisChannel.Literal("kinna:kick:ChatHub");
 

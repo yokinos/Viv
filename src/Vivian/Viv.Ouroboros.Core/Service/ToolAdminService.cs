@@ -18,7 +18,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 工具管理实现。ParamsSchema 在写入口就要是合法 JSON 对象 —— 运行期那份实现只记一句 Warning
     /// 然后退回"按委托推断"，坏 schema 会表现成"模型看到的入参和库里写的不一样"，很难查。
     /// </summary>
-    public class ToolAdminService : IToolAdminService, IDependency
+    public class ToolAdminService : IToolAdminService, IVivDependency
     {
         private readonly IMomoDbContext _db;
         private readonly IConfigChangeNotifier _notifier;

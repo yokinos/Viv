@@ -15,7 +15,7 @@ using Viv.Redis;
 namespace Viv.Apex.Core.Module.Login
 {
     [VivDependency(EmUserType.TenantUser)]
-    public class TenantUserLoginImpl : LoginImplBase, ILoginContract, IDependency
+    public class TenantUserLoginImpl : LoginImplBase, ILoginContract, IVivDependency
     {
         private readonly ITenantRepository _tenantRepository;
 

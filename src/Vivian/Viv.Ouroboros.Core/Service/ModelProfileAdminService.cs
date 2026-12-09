@@ -18,7 +18,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 模型档位管理实现。密钥单向：入参收明文、加密后写 ApiKeyCipher，出参只有 HasKey ——
     /// 管理后台不需要、也不该拿到可用的密钥原文。
     /// </summary>
-    public class ModelProfileAdminService : IModelProfileAdminService, IDependency
+    public class ModelProfileAdminService : IModelProfileAdminService, IVivDependency
     {
         private readonly IMomoDbContext _db;
         private readonly IApiKeyProtector _protector;

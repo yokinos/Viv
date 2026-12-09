@@ -17,7 +17,7 @@ namespace Viv.Engine
     /// 被拦方法必须是 public virtual，且类型必须 public、非 sealed。</description></item>
     /// </list>
     ///
-    /// <para><b>为什么排除 <see cref="IDisposable"/> / <see cref="IAsyncDisposable"/> / <see cref="IDependency"/></b>：
+    /// <para><b>为什么排除 <see cref="IDisposable"/> / <see cref="IAsyncDisposable"/> / <see cref="IVivDependency"/></b>：
     /// 只实现这几个接口的类没有对外契约，按接口注册只会把它注册成 <c>IDisposable</c> / <c>IDependency</c>，
     /// 按具体类型反而解析不到。它们由 <c>AsSelf</c> 注册才是对的。</para>
     /// </summary>
@@ -27,7 +27,7 @@ namespace Viv.Engine
         [
             typeof(IDisposable),
             typeof(IAsyncDisposable),
-            typeof(IDependency)
+            typeof(IVivDependency)
         ];
 
         /// <summary>

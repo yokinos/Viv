@@ -29,7 +29,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 单例：节流窗口必须进程内唯一，否则每个 Scoped 实例各算各的，等于没节流。
     /// </summary>
     [VivDependency(Lifetime = DependencyLifetime.Singleton)]
-    public sealed class ConfigVersionGate : IConfigVersionGate, IDependency
+    public sealed class ConfigVersionGate : IConfigVersionGate, IVivDependency
     {
         /// <summary>共享版本戳的键</summary>
         private const string StampKey = "ouroboros:config:version";

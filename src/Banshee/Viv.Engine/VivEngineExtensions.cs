@@ -52,7 +52,7 @@ namespace Viv.Engine
 
             var serviceImplTypes = TypeScanMagic.Scan(diOptions.ServiceImplementation);
             var repoImplTypes = TypeScanMagic.Scan(diOptions.RepositoryImplementation);
-            var dependencyTypes = TypeScanMagic.ScanTypes<IDependency>();
+            var dependencyTypes = TypeScanMagic.ScanTypes<IVivDependency>();
 
             // 启动自检：名字像 Service/Repository 却两条注册路径都没走到的类，永远不会进容器。
             // 等它被解析时才炸的话，现场只剩「某个接口解析不到」，看不出是谁没注册。
@@ -215,7 +215,7 @@ namespace Viv.Engine
         /// <param name="builder"></param>
         private static void AutoDependencyRegister(ContainerBuilder builder)
         {
-            var typeList = TypeScanMagic.ScanTypes<IDependency>();
+            var typeList = TypeScanMagic.ScanTypes<IVivDependency>();
             if (typeList.IsNullOrEmpty()) return;
 
             foreach (var implementationType in typeList)
@@ -233,7 +233,7 @@ namespace Viv.Engine
                         registration = registration.AsSelf();
                     else
                     {
-                        var interfaces = implementationType.GetInterfaces().Where(i => i != typeof(IDependency)).ToArray();
+                        var interfaces = implementationType.GetInterfaces().Where(i => i != typeof(IVivDependency)).ToArray();
                         if (interfaces.Length == 0)
                             registration = registration.AsSelf();
                         else if (tag != null)
@@ -257,7 +257,7 @@ namespace Viv.Engine
                         registration = registration.AsSelf();
                     else
                     {
-                        var interfaces = implementationType.GetInterfaces().Where(i => i != typeof(IDependency)).ToArray();
+                        var interfaces = implementationType.GetInterfaces().Where(i => i != typeof(IVivDependency)).ToArray();
                         if (interfaces.Length == 0)
                             registration = registration.AsSelf();
                         else if (tag != null)

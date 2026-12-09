@@ -19,7 +19,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 能力键指向不存在的能力、暴露名撞车、子 Agent 成环，全都表现成"模型莫名其妙少一个能力"，
     /// 所以三类问题都在写入口挡住。
     /// </summary>
-    public class CapabilityBindingAdminService : ICapabilityBindingAdminService, IDependency
+    public class CapabilityBindingAdminService : ICapabilityBindingAdminService, IVivDependency
     {
         private readonly IMomoDbContext _db;
         private readonly IConfigChangeNotifier _notifier;

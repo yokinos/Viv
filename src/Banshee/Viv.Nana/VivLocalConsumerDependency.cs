@@ -15,7 +15,7 @@ namespace Viv.Nana
     /// 将来补 VivLocalConsumer.RedeliverAsync 时往这里加字段即可，子类 <c>: base(dependency)</c> 的签名不变。
     /// </summary>
     [VivDependency]
-    public class VivLocalConsumerDependency : IDependency
+    public class VivLocalConsumerDependency : IVivDependency
     {
         public readonly ILoggerContract _logger;
 

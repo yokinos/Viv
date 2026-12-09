@@ -34,7 +34,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 缓存键：默认与主体无关。但工具（或子 Agent 绑定）里只要有"需审批 + 配了主体白名单"的，
     /// 装配结果就随主体不同（见 <see cref="ToolRegistry"/>），那种 Agent 改按"AgentKey + subjectId"分键。
     /// </summary>
-    public class AgentFactory : IAgentFactory, IDependency
+    public class AgentFactory : IAgentFactory, IVivDependency
     {
 
         /// <summary>

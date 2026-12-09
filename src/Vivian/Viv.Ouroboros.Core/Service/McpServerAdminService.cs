@@ -23,7 +23,7 @@ namespace Viv.Ouroboros.Core.Service
     /// Headers 只进不出：那一列按注释就是放内部令牌的地方，读接口只回 hasHeaders，
     /// 与模型档位只回 hasKey 同一口径；要改就整体重传，null 表示不动。
     /// </summary>
-    public class McpServerAdminService : IMcpServerAdminService, IDependency
+    public class McpServerAdminService : IMcpServerAdminService, IVivDependency
     {
         private readonly IMomoDbContext _db;
         private readonly IConfigChangeNotifier _notifier;

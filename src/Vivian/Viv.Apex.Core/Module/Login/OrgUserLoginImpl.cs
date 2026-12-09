@@ -16,7 +16,7 @@ using Viv.Redis;
 namespace Viv.Apex.Core.Module.Login
 {
     [VivDependency(EmUserType.OrgUser)]
-    public class OrgUserLoginImpl : LoginImplBase, ILoginContract, IDependency
+    public class OrgUserLoginImpl : LoginImplBase, ILoginContract, IVivDependency
     {
         private readonly IOrgRepository _orgRepository;
 

@@ -4,7 +4,7 @@ using Viv.Contracts.Interface;
 namespace Viv.Engine
 {
     /// <summary>
-    /// 启动自检：名字像 Service / Repository 的类，如果既没实现 <see cref="IDependency"/>、
+    /// 启动自检：名字像 Service / Repository 的类，如果既没实现 <see cref="IVivDependency"/>、
     /// 也没被 DIOption 扫描注册，那它永远不会进容器。真正炸的地方是解析它依赖的接口时，
     /// 现场离原因很远，所以启动时就摆出来。
     /// </summary>
@@ -22,7 +22,7 @@ namespace Viv.Engine
             return candidates
                 .Where(t => t.IsClass && !t.IsAbstract)
                 .Where(t => !t.IsGenericTypeDefinition)
-                .Where(t => !typeof(IDependency).IsAssignableFrom(t))
+                .Where(t => !typeof(IVivDependency).IsAssignableFrom(t))
                 .Where(t => !registeredSet.Contains(t))
                 .Where(t => NameSuffixes.Any(s => t.Name.EndsWith(s, StringComparison.Ordinal)))
                 .OrderBy(t => t.FullName, StringComparer.Ordinal)

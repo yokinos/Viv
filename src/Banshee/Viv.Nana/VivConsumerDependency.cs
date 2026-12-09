@@ -10,7 +10,7 @@ namespace Viv.Nana
     /// VivConsumer 所依赖的注入
     /// </summary>
     [VivDependency]
-    public class VivConsumerDependency : IDependency
+    public class VivConsumerDependency : IVivDependency
     {
         public readonly ILoggerContract _logger;
 

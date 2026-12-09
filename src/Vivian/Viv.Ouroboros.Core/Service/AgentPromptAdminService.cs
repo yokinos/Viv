@@ -20,7 +20,7 @@ namespace Viv.Ouroboros.Core.Service
     /// 顺手切等于把每次存草稿都变成一次生产发布，也吃掉了出问题时"切回上一版"的对照点。
     /// 想让它生效，调 activate 显式切 —— 一次调用，仍然即时生效。
     /// </summary>
-    public class AgentPromptAdminService : IAgentPromptAdminService, IDependency
+    public class AgentPromptAdminService : IAgentPromptAdminService, IVivDependency
     {
         private readonly IMomoDbContext _db;
         private readonly IConfigChangeNotifier _notifier;

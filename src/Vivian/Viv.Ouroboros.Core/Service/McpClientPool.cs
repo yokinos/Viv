@@ -48,7 +48,7 @@ namespace Viv.Ouroboros.Core.Service
     /// "IDisposable/IAsyncDisposable"，按具体类型就解析不到了。AsSelf 不影响容器对单例的释放跟踪。
     /// </summary>
     [VivDependency(Lifetime = DependencyLifetime.Singleton, AsSelf = true)]
-    public sealed class McpClientPool : IDependency, IAsyncDisposable, IDisposable
+    public sealed class McpClientPool : IVivDependency, IAsyncDisposable, IDisposable
     {
         /// <summary>建连（含握手与列工具）的上限：命令行敲错、地址不通时不要挂死调用方</summary>
         private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(20);

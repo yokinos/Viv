@@ -18,7 +18,7 @@ namespace Viv.Ouroboros.Core.Service
     /// Agent 管理实现。写入口刻意收紧三处：AgentKey 不可改（绑定/提示词/会话都按它引用）、
     /// 档位与提示词版本必须真实存在（否则写完就装不出来）、停用与删除先算清被谁依赖。
     /// </summary>
-    public class AgentAdminService : IAgentAdminService, IDependency
+    public class AgentAdminService : IAgentAdminService, IVivDependency
     {
         private readonly IMomoDbContext _db;
         private readonly IConfigChangeNotifier _notifier;
