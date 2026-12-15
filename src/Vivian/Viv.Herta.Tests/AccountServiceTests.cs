@@ -203,29 +203,28 @@ namespace Viv.Herta.Tests
         [Fact]
         public void 注册请求_缺必填项由基类校验拦截()
         {
-            // Version 是基类的必填项（Range 1000-9999），先填上免得它先报错
             var missingSubject = new HertaRegisterRequest
             {
-                Version = 1000, AppId = AppId, LoginCode = "bob", Password = "secret123"
+                AppId = AppId, LoginCode = "bob", Password = "secret123"
             };
             Assert.Contains("租户", missingSubject.Validate());
 
             var missingApp = new HertaRegisterRequest
             {
-                Version = 1000, SubjectId = SubjectId, LoginCode = "bob", Password = "secret123"
+                SubjectId = SubjectId, LoginCode = "bob", Password = "secret123"
             };
             Assert.Contains("AppId", missingApp.Validate());
 
             // 传 0 与没传是两回事：[Required] 放行、[Range] 拦住
             var zeroApp = new HertaRegisterRequest
             {
-                Version = 1000, SubjectId = SubjectId, AppId = 0, LoginCode = "bob", Password = "secret123"
+                SubjectId = SubjectId, AppId = 0, LoginCode = "bob", Password = "secret123"
             };
             Assert.Contains("AppId", zeroApp.Validate());
 
             var valid = new HertaRegisterRequest
             {
-                Version = 1000, SubjectId = SubjectId, AppId = AppId, LoginCode = "bob", Password = "secret123"
+                SubjectId = SubjectId, AppId = AppId, LoginCode = "bob", Password = "secret123"
             };
             Assert.Equal(string.Empty, valid.Validate());
         }
@@ -235,19 +234,19 @@ namespace Viv.Herta.Tests
         {
             var missingSubject = new HertaLoginRequest
             {
-                Version = 1000, AppId = AppId, LoginCode = "alice", Password = "secret123"
+                AppId = AppId, LoginCode = "alice", Password = "secret123"
             };
             Assert.Contains("租户", missingSubject.Validate());
 
             var missingApp = new HertaLoginRequest
             {
-                Version = 1000, SubjectId = SubjectId, LoginCode = "alice", Password = "secret123"
+                SubjectId = SubjectId, LoginCode = "alice", Password = "secret123"
             };
             Assert.Contains("AppId", missingApp.Validate());
 
             var valid = new HertaLoginRequest
             {
-                Version = 1000, SubjectId = SubjectId, AppId = AppId, LoginCode = "alice", Password = "secret123"
+                SubjectId = SubjectId, AppId = AppId, LoginCode = "alice", Password = "secret123"
             };
             Assert.Equal(string.Empty, valid.Validate());
         }

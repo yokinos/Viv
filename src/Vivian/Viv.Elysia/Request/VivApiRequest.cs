@@ -15,11 +15,6 @@ namespace Viv.Elysia.Request
     [Serializable]
     public class VivApiRequest : IApiRequest
     {
-        [Required]
-        [DisplayName("服务器内部版本号")]
-        [Range(1000, 9999)]
-        public int Version { get; set; }
-
         /// <summary>
         /// 自动校验
         /// </summary>
