@@ -127,6 +127,48 @@ namespace Viv.Skirk
             return affected;
         }
 
+        /// <inheritdoc />
+        public Task<bool> ReportProgressAsync(
+            long taskId,
+            int percent,
+            string? message = null,
+            int? attempt = null,
+            CancellationToken cancellationToken = default)
+            => _store.ReportProgressAsync(
+                taskId,
+                Math.Clamp(percent, 0, 100),
+                null,
+                null,
+                TrimMessage(message),
+                attempt,
+                cancellationToken);
+
+        /// <inheritdoc />
+        public Task<bool> ReportProgressAsync(
+            long taskId,
+            int doneCount,
+            int totalCount,
+            string? message = null,
+            int? attempt = null,
+            CancellationToken cancellationToken = default)
+        {
+            var total = Math.Max(0, totalCount);
+            var done = Math.Clamp(doneCount, 0, total);
+            var percent = total <= 0 ? 0 : (int)Math.Round(done * 100d / total, MidpointRounding.AwayFromZero);
+
+            return _store.ReportProgressAsync(
+                taskId,
+                Math.Clamp(percent, 0, 100),
+                total,
+                done,
+                TrimMessage(message),
+                attempt,
+                cancellationToken);
+        }
+
+        private static string? TrimMessage(string? message)
+            => message is null ? null : (message.Length <= 200 ? message : message[..200]);
+
         /// <summary>首次使用前确保表存在。建表失败直接抛 —— 后续入队本来也一定失败。</summary>
         private async Task EnsureTableAsync(CancellationToken cancellationToken)
         {

@@ -43,7 +43,7 @@ public class SkirkTimeProviderTests
         var store = new RecordingStore();
         var time = new FakeTimeProvider(Start);
         var context = new VivAsyncTaskContext(
-            1, store, new SkirkOption { ProgressMinIntervalMs = 1000 }, new RecordingLogger(), time);
+            1, 2, store, new SkirkOption { ProgressMinIntervalMs = 1000 }, new RecordingLogger(), time);
 
         await context.ReportAsync(10);
         await context.ReportAsync(20);
@@ -56,6 +56,8 @@ public class SkirkTimeProviderTests
 
         Assert.Equal(2, store.ProgressCalls);
         Assert.Equal(30, store.LastProgress);
+        // 上下文自带本次执行的尝试次数，一并带给存储做旧执行守卫
+        Assert.Equal(2, store.LastProgressAttempt);
     }
 
     [Fact]
@@ -274,6 +276,8 @@ public class SkirkTimeProviderTests
 
         public int LastProgress { get; private set; }
 
+        public int? LastProgressAttempt { get; private set; }
+
         public Task<bool> InsertAsync(VivAsyncTask task, CancellationToken cancellationToken = default)
         {
             LastInserted = task;
@@ -299,10 +303,11 @@ public class SkirkTimeProviderTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, CancellationToken cancellationToken = default)
+        public Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, int? attempt = null, CancellationToken cancellationToken = default)
         {
             ProgressCalls++;
             LastProgress = progress;
+            LastProgressAttempt = attempt;
             return Task.FromResult(true);
         }
 

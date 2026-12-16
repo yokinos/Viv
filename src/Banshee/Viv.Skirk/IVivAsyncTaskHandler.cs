@@ -8,6 +8,14 @@
         long TaskId { get; }
 
         /// <summary>
+        /// 本次执行对应的尝试次数（认领时递增，首次为 1）。业务把工作投到 MQ 时，
+        /// 把它与 <see cref="TaskId"/> 一起放进消息，消费端回报进度时原样传回
+        /// <see cref="IVivAsyncTask.ReportProgressAsync(long, int, string?, int?, CancellationToken)"/>，
+        /// 可挡住重试后迟到的旧执行进度。
+        /// </summary>
+        int Attempt { get; }
+
+        /// <summary>
         /// 上报进度（0~100）。内部按 <c>ProgressMinIntervalMs</c> 节流，写库失败只记日志、不影响任务。
         /// </summary>
         Task ReportAsync(int percent, string? message = null, CancellationToken cancellationToken = default);

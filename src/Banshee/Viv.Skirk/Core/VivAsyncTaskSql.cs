@@ -310,11 +310,19 @@ namespace Viv.Skirk.Core
                 WHERE {C(d, "Id")} = @Id AND {C(d, "LeaseOwner")} = @LeaseOwner AND {C(d, "Status")} = @Running
                 """;
 
-        public static string ReportProgress(ISqlDialect d)
-            => $"""
+        /// <summary>
+        /// 进度上报。按 <c>Status = Running</c> 限定：终态行不应再被迟到消息改回旧进度。
+        /// <paramref name="checkAttempt"/> 为 true 时再加 <c>Attempt</c> 条件，挡住重试前的旧执行。
+        /// </summary>
+        public static string ReportProgress(ISqlDialect d, bool checkAttempt = false)
+        {
+            var attemptGuard = checkAttempt ? $" AND {C(d, "Attempt")} = @Attempt" : string.Empty;
+
+            return $"""
                 UPDATE {T(d)} SET {C(d, "Progress")} = @Progress, {C(d, "TotalCount")} = @TotalCount, {C(d, "DoneCount")} = @DoneCount, {C(d, "ProgressMessage")} = @ProgressMessage
-                WHERE {C(d, "Id")} = @Id
+                WHERE {C(d, "Id")} = @Id AND {C(d, "Status")} = @Running{attemptGuard}
                 """;
+        }
 
         /// <summary>取消标记（执行方每 500ms 查一次）</summary>
         public static string IsCancelRequested(ISqlDialect d)

@@ -34,6 +34,48 @@ namespace Viv.Skirk
         /// 请求取消。只置标记，执行方协作式退出；返回 false 表示任务已到终态、无需取消。
         /// </summary>
         Task<bool> CancelAsync(long id, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 按百分比上报进度（0~100）。供执行上下文之外的调用方使用（例如把实际工作投到 MQ、
+        /// 由 MQ 消费端回报进度的场景）：只更新 <c>Progress / ProgressMessage</c>，
+        /// 不碰状态、租约与尝试次数，也不要求调用方是当前执行方。
+        ///
+        /// 只对 <see cref="VivAsyncTaskStatus.Running"/> 的行生效；返回 false 表示未命中
+        /// （任务不存在、已终态、<paramref name="attempt"/> 不匹配），调用方应静默忽略。
+        /// 写库出错抛连接异常。
+        /// </summary>
+        /// <param name="taskId">任务 Id</param>
+        /// <param name="percent">0~100，越界会被夹紧</param>
+        /// <param name="message">进度文案，超过 200 字截断</param>
+        /// <param name="attempt">
+        /// 调用方看到的执行次数（<see cref="IVivAsyncTaskContext.Attempt"/>）。给定后只更新
+        /// <c>Attempt</c> 相同的行，挡住重试后迟到的旧消息把新一次执行的进度改乱；不传则只判 Running。
+        /// </param>
+        /// <param name="cancellationToken"></param>
+        Task<bool> ReportProgressAsync(
+            long taskId,
+            int percent,
+            string? message = null,
+            int? attempt = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 按"已完成/总数"上报进度。百分比与夹紧规则与 <see cref="IVivAsyncTaskContext.ReportAsync(int, int, string?, CancellationToken)"/> 一致；
+        /// 其余语义同 <see cref="ReportProgressAsync(long, int, string?, int?, CancellationToken)"/>。
+        /// </summary>
+        /// <param name="taskId">任务 Id</param>
+        /// <param name="doneCount">已完成数（超过总数会被夹到总数）</param>
+        /// <param name="totalCount">总数（负数按 0 处理；为 0 时百分比为 0）</param>
+        /// <param name="message">进度文案，超过 200 字截断</param>
+        /// <param name="attempt">执行次数；给定后仅 Attempt 相同的行生效</param>
+        /// <param name="cancellationToken"></param>
+        Task<bool> ReportProgressAsync(
+            long taskId,
+            int doneCount,
+            int totalCount,
+            string? message = null,
+            int? attempt = null,
+            CancellationToken cancellationToken = default);
     }
 
     /// <summary>列表查询条件，字段为空表示不限制。</summary>

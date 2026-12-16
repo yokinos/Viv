@@ -368,7 +368,7 @@ public class VivAsyncTaskBehaviorTests
         public Task<bool> MarkCanceledAsync(long id, string leaseOwner, DateTime now, DateTime expireAt, CancellationToken cancellationToken = default)
             => Task.FromResult(true);
 
-        public Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, CancellationToken cancellationToken = default)
+        public Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, int? attempt = null, CancellationToken cancellationToken = default)
             => Task.FromResult(true);
 
         public Task<bool> CleanupAsync(int batchSize, DateTime now, CancellationToken cancellationToken = default)

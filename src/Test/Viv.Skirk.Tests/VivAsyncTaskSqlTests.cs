@@ -208,6 +208,26 @@ public class VivAsyncTaskSqlTests
     }
 
     [Fact]
+    public void 进度上报_仅改运行中行且可选按Attempt过滤()
+    {
+        var sql = VivAsyncTaskSql.ReportProgress(Sql);
+        Assert.Contains("WHERE [Id] = @Id AND [Status] = @Running", sql);
+        Assert.DoesNotContain("[Attempt]", sql);
+
+        var withAttempt = VivAsyncTaskSql.ReportProgress(Sql, checkAttempt: true);
+        Assert.Contains("WHERE [Id] = @Id AND [Status] = @Running AND [Attempt] = @Attempt", withAttempt);
+
+        var pg = VivAsyncTaskSql.ReportProgress(Pg, checkAttempt: true);
+        Assert.Contains("WHERE id = @Id AND status = @Running AND attempt = @Attempt", pg);
+
+        // 进度只碰进度字段，不碰状态/租约/尝试次数
+        var setClause = sql[..sql.IndexOf("WHERE", StringComparison.Ordinal)];
+        Assert.DoesNotContain("[Status]", setClause);
+        Assert.DoesNotContain("[LeaseOwner]", setClause);
+        Assert.DoesNotContain("[Attempt]", setClause);
+    }
+
+    [Fact]
     public void 回收过期租约_超过重试上限标失败()
     {
         foreach (var dialect in new[] { Sql, Pg })

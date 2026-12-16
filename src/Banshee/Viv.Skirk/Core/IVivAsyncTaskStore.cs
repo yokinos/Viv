@@ -70,7 +70,12 @@ namespace Viv.Skirk.Core
         /// </summary>
         Task<bool> MarkCanceledAsync(long id, string leaseOwner, DateTime now, DateTime expireAt, CancellationToken cancellationToken = default);
 
-        Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, CancellationToken cancellationToken = default);
+        /// <summary>
+        /// 改进度字段。只对 <c>Status = Running</c> 的行生效；<paramref name="attempt"/> 给定时
+        /// 还要求 <c>Attempt</c> 相同，挡住终态后被迟到消息覆盖、重试后旧执行进度写乱。
+        /// 未命中返回 false。
+        /// </summary>
+        Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, int? attempt = null, CancellationToken cancellationToken = default);
 
         Task<bool?> IsCancelRequestedAsync(long id, CancellationToken cancellationToken = default);
 

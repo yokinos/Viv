@@ -20,9 +20,10 @@ namespace Viv.Skirk.Core
 
         private volatile bool _canceledByUser;
 
-        public VivAsyncTaskContext(long taskId, IVivAsyncTaskStore store, SkirkOption option, ILoggerContract logger, TimeProvider? timeProvider = null)
+        public VivAsyncTaskContext(long taskId, int attempt, IVivAsyncTaskStore store, SkirkOption option, ILoggerContract logger, TimeProvider? timeProvider = null)
         {
             TaskId = taskId;
+            Attempt = attempt;
             _store = store;
             _option = option;
             _logger = logger;
@@ -30,6 +31,8 @@ namespace Viv.Skirk.Core
         }
 
         public long TaskId { get; }
+
+        public int Attempt { get; }
 
         /// <summary>用户点了取消（由心跳循环更新）</summary>
         public bool CanceledByUser => _canceledByUser;
@@ -69,7 +72,7 @@ namespace Viv.Skirk.Core
 
             try
             {
-                await _store.ReportProgressAsync(TaskId, percent, totalCount, doneCount, Trim(message), cancellationToken)
+                await _store.ReportProgressAsync(TaskId, percent, totalCount, doneCount, Trim(message), Attempt, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception ex)

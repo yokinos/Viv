@@ -251,10 +251,19 @@ namespace Viv.Skirk.Core
                 new { Id = id, LeaseOwner = leaseOwner, Now = now, ExpireAt = expireAt, Canceled = (int)VivAsyncTaskStatus.Canceled },
                 cancellationToken);
 
-        public Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, CancellationToken cancellationToken = default)
+        public Task<bool> ReportProgressAsync(long id, int progress, int? totalCount, int? doneCount, string? message, int? attempt = null, CancellationToken cancellationToken = default)
             => _db.ExecuteSqlAsync(
-                VivAsyncTaskSql.ReportProgress(Dialect),
-                new { Id = id, Progress = progress, TotalCount = totalCount, DoneCount = doneCount, ProgressMessage = message },
+                VivAsyncTaskSql.ReportProgress(Dialect, attempt.HasValue),
+                new
+                {
+                    Id = id,
+                    Progress = progress,
+                    TotalCount = totalCount,
+                    DoneCount = doneCount,
+                    ProgressMessage = message,
+                    Running = (int)VivAsyncTaskStatus.Running,
+                    Attempt = attempt ?? 0,
+                },
                 cancellationToken);
 
         public Task<bool?> IsCancelRequestedAsync(long id, CancellationToken cancellationToken = default)

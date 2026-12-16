@@ -161,7 +161,7 @@ namespace Viv.Skirk.Core
                 TraceId = task.TraceId,
             };
 
-            var context = new VivAsyncTaskContext(task.Id, store, _option, _logger, _timeProvider);
+            var context = new VivAsyncTaskContext(task.Id, task.Attempt, store, _option, _logger, _timeProvider);
 
             // 超时也要走注入时钟，否则「执行超时」这条分支在测试里只能真等一分钟。
             // CancellationTokenSource 只有构造重载认 TimeProvider，CancelAfter 没有，所以自己起一个源再联动。
