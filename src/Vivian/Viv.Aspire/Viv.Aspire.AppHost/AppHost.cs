@@ -1,13 +1,19 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
+// 登录中心：唯一签发 token / 管理会话；Apex / Herta 的登录经内部签发接口换取令牌
+var signGateApi = builder.AddProject<Projects.Viv_SignGate_Api>("viv-signgate-api")
+    .WithDeveloperCertificateTrust(true);
+
 var apexApi = builder.AddProject<Projects.Viv_Apex_Api>("viv-apex-api")
     .WithVivGrpcEndpoint(7001)
+    .WithReference(signGateApi)
     .WithDeveloperCertificateTrust(true);
 
 var hertaApi = builder.AddProject<Projects.Viv_Herta_Api>("viv-herta-api")
     // 登录要问 Apex 这个 AppId 是不是有效客户端（gRPC）
     .WithVivGrpcEndpoint(7002)
     .WithReference(apexApi)
+    .WithReference(signGateApi)
     .WithDeveloperCertificateTrust(true);
 
 var hertaLink = builder.AddProject<Projects.Viv_Herta_Link>("viv-herta-link")

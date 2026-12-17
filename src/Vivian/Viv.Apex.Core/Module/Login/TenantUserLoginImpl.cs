@@ -10,7 +10,7 @@ using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Entity.Any;
 using Viv.Entity.Enums;
-using Viv.Redis;
+using Viv.SignGate.Proxy.Clients;
 
 namespace Viv.Apex.Core.Module.Login
 {
@@ -19,9 +19,9 @@ namespace Viv.Apex.Core.Module.Login
     {
         private readonly ITenantRepository _tenantRepository;
 
-        public TenantUserLoginImpl(ITokenService tokenService, IRedisService redisService, IVivContext context, IUserRepository userRepository,
+        public TenantUserLoginImpl(ISignGateClient signGate, IUserRepository userRepository,
             IClientAppRepository clientAppRepository, ITenantRepository tenantRepository)
-            : base(tokenService, redisService, context, userRepository, clientAppRepository)
+            : base(signGate, userRepository, clientAppRepository)
         {
             _tenantRepository = tenantRepository;
         }
@@ -72,9 +72,7 @@ namespace Viv.Apex.Core.Module.Login
                 return FuncResult<LoginOutput>.Failed(validateUser.Message);
             }
 
-            var output = await BuildLoginOutputAsync(clientAppId, validateUser.Data);
-
-            return FuncResult<LoginOutput>.Success("login success", output);
+            return await BuildLoginOutputAsync(clientAppId, validateUser.Data);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -64,7 +64,7 @@ namespace Viv.Engine.Power
         }
 
         /// <summary>
-        /// 内部请求共享密钥，只取 EnvOption.InternalToken。不回落 JWT SecretKey。
+        /// 内部请求共享密钥，只取 EnvOption.InternalToken。不复用 JWT 签名密钥。
         /// </summary>
         private static string? GetInternalSecret()
             => string.IsNullOrWhiteSpace(VivEngine.VivOptions?.EnvOption?.InternalToken)

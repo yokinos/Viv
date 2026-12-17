@@ -106,7 +106,7 @@ namespace Viv.Engine
         }
 
         /// <summary>
-        /// 摘要里的模块名。Token 额外标出实际装的是 Jwt 还是 None —— 配了节点但 SecretKey 为空
+        /// 摘要里的模块名。Token 额外标出实际装的是 Jwt 还是 None —— 配了节点但未配密钥
         /// 时 CanRegister 返回 false，实际回落 NoneTokenService，只看「已启用」看不出这层。
         /// </summary>
         private static string Describe(VivModule module, VivOptions options)

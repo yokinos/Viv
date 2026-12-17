@@ -35,6 +35,16 @@ namespace Viv.Contracts.Models
         public List<string> Roles { get; set; } = [];
 
         /// <summary>
+        /// 身份提供方标识（如 <c>apex</c> / <c>herta</c>），标明 <see cref="UserId"/> 所属账号体系。
+        /// </summary>
+        public string? Provider { get; set; }
+
+        /// <summary>
+        /// 登录中心会话 Id（<c>sid</c>），刷新/注销定位会话用。
+        /// </summary>
+        public string? SessionId { get; set; }
+
+        /// <summary>
         /// 自定义扩展字段
         /// </summary>
         public Dictionary<string, string> Extensions { get; set; } = [];

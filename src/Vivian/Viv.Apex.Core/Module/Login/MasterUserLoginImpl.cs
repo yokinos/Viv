@@ -14,15 +14,15 @@ using Viv.Elysia;
 using Viv.Entity.Any;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
-using Viv.Redis;
+using Viv.SignGate.Proxy.Clients;
 
 namespace Viv.Apex.Core.Module.Login
 {
     [VivDependency(EmUserType.Master)]
     public class MasterUserLoginImpl : LoginImplBase, ILoginContract, IVivDependency
     {
-        public MasterUserLoginImpl(ITokenService tokenService, IRedisService redisService, IVivContext context, IUserRepository userRepository, IClientAppRepository clientAppRepository)
-            : base(tokenService, redisService, context, userRepository, clientAppRepository)
+        public MasterUserLoginImpl(ISignGateClient signGate, IUserRepository userRepository, IClientAppRepository clientAppRepository)
+            : base(signGate, userRepository, clientAppRepository)
         {
 
         }
@@ -47,8 +47,7 @@ namespace Viv.Apex.Core.Module.Login
                 return FuncResult<LoginOutput>.Failed(validateUser.Message);
             }
 
-            var output = await BuildLoginOutputAsync(clientAppId, validateUser.Data);
-            return FuncResult<LoginOutput>.Success("login success", output);
+            return await BuildLoginOutputAsync(clientAppId, validateUser.Data);
         }
     }
 }

@@ -1,6 +1,6 @@
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
-using System.Text;
+using System.Security.Cryptography;
 using Viv.Contracts;
 using Viv.Contracts.Models;
 using Viv.Contracts.Options;
@@ -11,32 +11,51 @@ using Viv.Sandrone.Impl;
 namespace Viv.Sandrone.Tests;
 
 /// <summary>
-/// JwtTokenService —— 对称密钥 JWT 签发/验证/解析（安全相关核心路径）。
-/// 密钥经 XUnitTestMagic.CreateOptions 直接构造注入，
-/// 全部测试收在一个类里避免跨类并行污染。TokenOptions 校验：签发/验证参数在构造时
-/// 快照，ClockSkew=0 严格校验过期。
+/// JwtTokenService —— 非对称密钥（RS256）JWT 签发/验证/解析（安全相关核心路径）。
+/// 密钥经 XUnitTestMagic.CreateOptions 直接构造注入，全部测试收在一个类里避免跨类并行污染。
+/// TokenOptions 校验：签发/验证参数在构造时快照，ClockSkew=0 严格校验过期。
 /// </summary>
 public class JwtTokenServiceTests
 {
-    private const string Secret = "test-secret-0123456789abcdef0123456789abcdef"; // ≥32 字节，HS256 强制
     private const string Issuer = "viv-test-issuer";
     private const string Audience = "viv-test-audience";
+    private const string KeyId = "k-rsa-1";
+
+    private static readonly Lazy<(string PrivatePem, string PublicPem)> Keys = new(() =>
+    {
+        using var rsa = RSA.Create(2048);
+        return (rsa.ExportPkcs8PrivateKeyPem(), rsa.ExportSubjectPublicKeyInfoPem());
+    });
+
+    private static TokenOptions SignerOptions() => new()
+    {
+        PrivateKey = Keys.Value.PrivatePem,
+        PublicKey = Keys.Value.PublicPem,
+        KeyId = KeyId,
+        Issuer = Issuer,
+        Audience = Audience,
+        ExpireMinutes = 60,
+    };
+
+    private static TokenOptions VerifierOptions() => new()
+    {
+        PublicKey = Keys.Value.PublicPem,
+        KeyId = KeyId,
+        Issuer = Issuer,
+        Audience = Audience,
+        ExpireMinutes = 60,
+    };
 
     private static JwtTokenService CreateService()
-    {
-        return new JwtTokenService(XUnitTestMagic.CreateOptions(new TokenOptions()
-        {
-            SecretKey = Secret,
-            Issuer = Issuer,
-            Audience = Audience,
-            ExpireMinutes = 60,
-        }));
-    }
+        => new(XUnitTestMagic.CreateOptions(SignerOptions()));
 
-    private static string SignToken(string secret, string issuer, string audience, DateTime? expires = null)
+    private static JwtTokenService CreateVerifier()
+        => new(XUnitTestMagic.CreateOptions(VerifierOptions()));
+
+    private static string SignToken(string privatePem, string issuer, string audience, DateTime? expires = null)
     {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var key = new RsaSecurityKey(VivJwtKeys.GetRsa(privatePem)) { KeyId = KeyId };
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
         var token = new JwtSecurityToken(issuer, audience, expires: expires ?? DateTime.UtcNow.AddMinutes(60), signingCredentials: credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
@@ -55,6 +74,21 @@ public class JwtTokenServiceTests
 
         Assert.False(string.IsNullOrEmpty(token));
         Assert.True(service.ValidateToken(token));
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        Assert.Equal(SecurityAlgorithms.RsaSha256, jwt.Header.Alg);
+        Assert.Equal(KeyId, jwt.Header.Kid);
+    }
+
+    [Fact]
+    public void 只配公钥的验签端可验签解析但不能签发()
+    {
+        var token = CreateService().GenerateToken(new TokenPayload { UserId = 7, UserName = "x" });
+        var verifier = CreateVerifier();
+
+        Assert.True(verifier.ValidateToken(token));
+        Assert.Equal(7, verifier.ParseToken(token)!.UserId);
+        Assert.Throws<InvalidOperationException>(() => verifier.GenerateToken(new TokenPayload { UserId = 1, UserName = "x" }));
     }
 
     [Fact]
@@ -68,6 +102,8 @@ public class JwtTokenServiceTests
             AppId = 1,
             SubjectId = 3,
             Roles = { "admin", "user" },
+            Provider = "apex",
+            SessionId = "sid-1",
             Extensions = { ["dept"] = "rnd" },
         };
 
@@ -77,8 +113,13 @@ public class JwtTokenServiceTests
         Assert.Equal("viv", parsed.UserName);
         Assert.Equal(1, parsed.AppId);
         Assert.Equal(3, parsed.SubjectId);
+        Assert.Equal("apex", parsed.Provider);
+        Assert.Equal("sid-1", parsed.SessionId);
         Assert.Equal(new[] { "admin", "user" }, parsed.Roles);
         Assert.Equal("rnd", parsed.Extensions["dept"]);
+        // Provider/SessionId 是内置声明，不应重复落进扩展字典
+        Assert.False(parsed.Extensions.ContainsKey(VivClaimTypes.Provider));
+        Assert.False(parsed.Extensions.ContainsKey(VivClaimTypes.SessionId));
     }
 
     [Fact]
@@ -101,7 +142,8 @@ public class JwtTokenServiceTests
             ValidateAudience = true,
             ValidAudience = Audience,
             ValidateLifetime = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)),
+            IssuerSigningKey = new RsaSecurityKey(VivJwtKeys.GetRsa(Keys.Value.PublicPem)) { KeyId = KeyId },
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
             ClockSkew = TimeSpan.Zero,
         }, out _);
 
@@ -111,20 +153,23 @@ public class JwtTokenServiceTests
     }
 
     [Fact]
-    public void 缺省AppIdTenantId解析为0()
+    public void 缺省AppId解析为0()
     {
         var service = CreateService();
         var parsed = service.ParseToken(service.GenerateToken(new TokenPayload { UserId = 7, UserName = "x" }));
 
         Assert.Equal(0, parsed!.AppId);
         Assert.Equal(0, parsed.SubjectId);
+        Assert.Null(parsed.Provider);
+        Assert.Null(parsed.SessionId);
     }
 
     [Fact]
     public void 错误密钥验证失败()
     {
         var service = CreateService();
-        var token = SignToken("another-secret-0123456789abcdef0123456789abcdef", Issuer, Audience);
+        var (otherPrivate, _) = NewRsaPem();
+        var token = SignToken(otherPrivate, Issuer, Audience);
 
         Assert.False(service.ValidateToken(token));
     }
@@ -133,7 +178,7 @@ public class JwtTokenServiceTests
     public void 过期Token验证失败()
     {
         var service = CreateService();
-        var token = SignToken(Secret, Issuer, Audience, DateTime.UtcNow.AddMinutes(-5));
+        var token = SignToken(Keys.Value.PrivatePem, Issuer, Audience, DateTime.UtcNow.AddMinutes(-5));
 
         Assert.False(service.ValidateToken(token));
     }
@@ -142,7 +187,7 @@ public class JwtTokenServiceTests
     public void 错误受众验证失败()
     {
         var service = CreateService();
-        var token = SignToken(Secret, Issuer, "other-audience");
+        var token = SignToken(Keys.Value.PrivatePem, Issuer, "other-audience");
 
         Assert.False(service.ValidateToken(token));
     }
@@ -151,7 +196,7 @@ public class JwtTokenServiceTests
     public void 错误签发方验证失败()
     {
         var service = CreateService();
-        var token = SignToken(Secret, "other-issuer", Audience);
+        var token = SignToken(Keys.Value.PrivatePem, "other-issuer", Audience);
 
         Assert.False(service.ValidateToken(token));
     }
@@ -186,7 +231,14 @@ public class JwtTokenServiceTests
     public void GetOptions返回构造快照()
     {
         var service = CreateService();
-        Assert.Equal(Secret, service.GetOptions().SecretKey);
+        Assert.Equal(KeyId, service.GetOptions().KeyId);
         Assert.Equal(60, service.GetOptions().ExpireMinutes);
+        Assert.Equal(Keys.Value.PublicPem, service.GetOptions().PublicKey);
+    }
+
+    private static (string PrivatePem, string PublicPem) NewRsaPem()
+    {
+        using var rsa = RSA.Create(2048);
+        return (rsa.ExportPkcs8PrivateKeyPem(), rsa.ExportSubjectPublicKeyInfoPem());
     }
 }

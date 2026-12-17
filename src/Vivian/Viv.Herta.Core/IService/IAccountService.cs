@@ -10,5 +10,9 @@ namespace Viv.Herta.Core.IService
         Task<VivApiResult> RegisterAsync(HertaRegisterRequest request);
 
         Task<VivApiResult<HertaLoginOutput>> HertaLoginAsync(HertaLoginRequest request);
+
+        Task<VivApiResult<HertaLoginOutput>> RefreshAsync(HertaRefreshRequest request);
+
+        Task<VivApiResult> LogoutAsync(HertaLogoutRequest request);
     }
 }

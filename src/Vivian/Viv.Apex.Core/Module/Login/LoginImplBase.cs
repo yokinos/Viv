@@ -1,8 +1,3 @@
-using Azure.Core;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
 using Viv.Apex.Core.Entity.Dto.Account;
 using Viv.Apex.Core.Entity.Vo.Account;
 using Viv.Apex.Core.IRepository;
@@ -10,58 +5,39 @@ using Viv.Contracts.Interface;
 using Viv.Contracts.Models;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
-using Viv.Delusion.Magic;
 using Viv.Delusion.Security;
-using Viv.Elysia;
-using Viv.Entity.Any;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
-using Viv.Redis;
+using Viv.SignGate.Proxy.Clients;
+using Viv.SignGate.Proxy.Contracts;
 
 namespace Viv.Apex.Core.Module.Login
 {
     public class LoginImplBase
     {
-        protected readonly ITokenService _tokenService;
+        /// <summary>写入 token <c>Provider</c> claim 的提供方标识，需与 SignGate 配置白名单一致。</summary>
+        private const string Provider = "apex";
 
-        protected readonly IRedisService _redisService;
-
-        protected readonly IVivContext _context;
+        protected readonly ISignGateClient _signGate;
 
         protected readonly IUserRepository _userRepository;
 
         protected readonly IClientAppRepository _clientAppRepository;
 
-        public LoginImplBase(ITokenService tokenService, IRedisService redisService, IVivContext context,
-            IUserRepository userRepository, IClientAppRepository clientAppRepository)
+        public LoginImplBase(ISignGateClient signGate, IUserRepository userRepository, IClientAppRepository clientAppRepository)
         {
-            _tokenService = tokenService;
-            _redisService = redisService;
-            _context = context;
+            _signGate = signGate;
             _userRepository = userRepository;
             _clientAppRepository = clientAppRepository;
         }
 
         /// <summary>
-        /// 生成 缓存Key（clientAppId 是主键，不是对外的 AppKey）
-        /// </summary>
-        /// <param name="clientAppId"></param>
-        /// <param name="userType"></param>
-        /// <param name="userId"></param>
-        /// <returns></returns>
-        public virtual string GetSessionKey(long clientAppId, EmUserType userType, long userId)
-        {
-            return $"LoginRefreshKey:{clientAppId}:{userType}:{userId}";
-        }
-
-        /// <summary>
-        /// 生成Token、更新Redis、组装输出对象
+        /// 凭据校验通过后向登录中心换取统一令牌，并组装登录输出。
         /// </summary>
         /// <param name="clientAppId">客户端应用主键（<c>AtClientApp.Id</c>），token claim 里放的就是它</param>
         /// <param name="user">登录用户</param>
-        public virtual async Task<LoginOutput> BuildLoginOutputAsync(long clientAppId, AtUser user)
+        public virtual async Task<FuncResult<LoginOutput>> BuildLoginOutputAsync(long clientAppId, AtUser user)
         {
-            var tokenOptions = _tokenService.GetOptions();
             var roles = await _userRepository.GetUserRolesAsync(user.Id);
             var roleCodes = roles
                 .Where(static role => role.Status == EmStatus.Enabled && !string.IsNullOrWhiteSpace(role.RoleCode))
@@ -69,44 +45,22 @@ namespace Viv.Apex.Core.Module.Login
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
 
-            var newAccessToken = _tokenService.GenerateToken(new Contracts.Models.TokenPayload
+            var minted = await _signGate.MintAsync(new MintTokenRequest
             {
+                Provider = Provider,
+                UserType = (int)user.UserType,
+                UserId = user.Id,
                 AppId = clientAppId,
                 SubjectId = ResolveSubjectId(user),
-                UserId = user.Id,
-                UserName = user.Name,
+                UserName = user.Name ?? string.Empty,
                 Roles = roleCodes,
-                Extensions = new Dictionary<string, string>
-                {
-                    [VivUserClaimTypes.UserType] = ((int)user.UserType).ToString(CultureInfo.InvariantCulture)
-                }
             });
-
-            var newRefreshToken = StringMagic.GenerateSecureString(64);
-            var redisSessionKey = GetSessionKey(clientAppId, user.UserType, user.Id);
-
-            var newExpire = CacheTimeProvider.GetRandomDays(30, 45);
-            var tokenValue = new RefreshTokenValue
+            if (!minted.IsSuccess || minted.Data is null)
             {
-                AppId = clientAppId,
-                UserId = user.Id,
-                RefreshToken = newRefreshToken
-            };
+                return FuncResult<LoginOutput>.Failed(minted.Error ?? "登录中心暂时不可用");
+            }
 
-            await _redisService.AddAsync(redisSessionKey, tokenValue, newExpire);
-
-            return new LoginOutput
-            {
-                AccessToken = newAccessToken,
-                AccessTokenExpires = DateTime.UtcNow.AddMinutes(tokenOptions.ExpireMinutes),
-                RefreshToken = newRefreshToken,
-                RefreshTokenExpires = DateTime.UtcNow.AddDays(newExpire.TotalDays),
-                AvatarUrl = user.AvatarUrl,
-                Name = user.Name,
-                NickName = user.NickName,
-                Phone = user.Phone,
-                UserId = user.Id,
-            };
+            return FuncResult<LoginOutput>.Success("login success", BuildOutput(minted.Data, user));
         }
 
         /// <summary>
@@ -130,7 +84,7 @@ namespace Viv.Apex.Core.Module.Login
 
         /// <summary>
         /// 校验客户端应用。入参是对外的 AppKey，返回的实体里带主键 ——
-        /// 从这里往下（session key、token claim、外键）一律用 <c>clientApp.Id</c>，不要再传字符串。
+        /// 从这里往下（token claim、外键）一律用 <c>clientApp.Id</c>，不要再传字符串。
         /// </summary>
         public virtual async Task<FuncResult<AtClientApp>> ValidateAppAsync(string? appKey)
         {
@@ -235,6 +189,9 @@ namespace Viv.Apex.Core.Module.Login
             return FuncResult<AtUser>.Success(user);
         }
 
+        /// <summary>
+        /// 刷新令牌：向登录中心轮换刷新令牌，再按中心返回的身份复核账号状态。
+        /// </summary>
         public virtual async Task<FuncResult<LoginOutput>> RefreshTokenAsync(RefreshRequest request)
         {
             var validateApp = await ValidateAppAsync(request.AppKey);
@@ -243,47 +200,57 @@ namespace Viv.Apex.Core.Module.Login
                 return FuncResult<LoginOutput>.Failed(validateApp.Message);
             }
 
-            var clientAppId = validateApp.Data.Id;
-            var redisSessionKey = GetSessionKey(clientAppId, request.UserType, request.UserId);
-            var session = await _redisService.GetAsync<RefreshTokenValue>(redisSessionKey);
+            var refreshed = await _signGate.RefreshAsync(request.RefreshToken);
+            if (!refreshed.IsSuccess || refreshed.Data is null)
+            {
+                return FuncResult<LoginOutput>.Failed(refreshed.Error ?? "登录凭证已失效，请重新登录");
+            }
 
-            if (session == null || session.RefreshToken != request.RefreshToken)
+            var tokens = refreshed.Data;
+            if (tokens.AppId != validateApp.Data.Id
+                || tokens.UserType != (int)request.UserType
+                || (request.UserId > 0 && tokens.UserId != request.UserId))
             {
                 return FuncResult<LoginOutput>.Failed("登录凭证已失效，请重新登录");
             }
 
-            var validateUser = await ValidateUserAsync(session.UserId);
+            var user = await _userRepository.GetUserAsync(tokens.UserId);
+            if (user is null || (int)user.UserType != tokens.UserType)
+            {
+                return FuncResult<LoginOutput>.Failed("登录凭证已失效，请重新登录");
+            }
+
+            var validateUser = await ValidateUserAsync(user);
             if (!validateUser.IsSuccess)
             {
                 return FuncResult<LoginOutput>.Failed(validateUser.Message);
             }
 
-            var output = await BuildLoginOutputAsync(clientAppId, validateUser.Data);
-            return FuncResult<LoginOutput>.Success("success", output);
+            return FuncResult<LoginOutput>.Success("success", BuildOutput(tokens, validateUser.Data));
         }
 
+        /// <summary>注销：吊销登录中心会话（按刷新令牌定位）。</summary>
         public virtual async Task<bool> LogoutAsync(LoginoutRequest request)
         {
-            var userId = _context.UserId;
-            if (userId <= 0)
+            if (string.IsNullOrWhiteSpace(request?.RefreshToken))
             {
                 return false;
             }
 
-            var userType = request.UserType;
-            var user = await _userRepository.GetUserAsync(userId);
-            if (user != null)
-            {
-                userType = user.UserType;
-            }
-
-            var redisSessionKey = GetSessionKey(_context.AppId, userType, userId);
-            if (await _redisService.RemoveAsync(redisSessionKey))
-            {
-                return true;
-            }
-
-            return !await _redisService.ExistAsync(redisSessionKey);
+            return await _signGate.LogoutAsync(request.RefreshToken);
         }
+
+        private static LoginOutput BuildOutput(SignGateTokenOutput tokens, AtUser user) => new()
+        {
+            AccessToken = tokens.AccessToken,
+            AccessTokenExpires = tokens.AccessTokenExpiresAt.UtcDateTime,
+            RefreshToken = tokens.RefreshToken,
+            RefreshTokenExpires = tokens.RefreshTokenExpiresAt.UtcDateTime,
+            AvatarUrl = user.AvatarUrl,
+            Name = user.Name,
+            NickName = user.NickName,
+            Phone = user.Phone,
+            UserId = user.Id,
+        };
     }
 }

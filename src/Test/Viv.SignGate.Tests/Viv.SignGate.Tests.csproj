@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Banshee\Viv.Sandrone\Viv.Sandrone.csproj" />
+    <ProjectReference Include="..\..\Vivian\Viv.SignGate.Core\Viv.SignGate.Core.csproj" />
+    <ProjectReference Include="..\..\Vivian\Viv.SignGate.Proxy\Viv.SignGate.Proxy.csproj" />
+    <ProjectReference Include="..\Viv.Fakes\Viv.Fakes.csproj" />
+  </ItemGroup>
+
+</Project>

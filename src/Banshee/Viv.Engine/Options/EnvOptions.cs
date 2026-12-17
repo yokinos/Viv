@@ -28,7 +28,7 @@ namespace Viv.Engine.Options
 
         /// <summary>
         /// 内部请求共享签名密钥（x-request-token HMAC-SHA256）。
-        /// 网关与所有服务必须配置同一个值；不再回落到 TokenOptions.SecretKey。
+        /// 网关与所有服务必须配置同一个值；不复用 TokenOptions 的签名密钥。
         /// 生产 / 预发 / 测试 / 带库宿主缺它会启动失败，见 <c>InternalTrustGuard</c>。
         /// </summary>
         public string? InternalToken { get; set; }

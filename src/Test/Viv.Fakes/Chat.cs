@@ -1,11 +1,11 @@
 using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
-using Viv.Contracts.Options;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.Herta.Core.Entity.Model.Chat;
 using Viv.Herta.Core.IRepository;
 using Viv.Herta.Core.IService;
+using Viv.SignGate.Proxy.Clients;
+using Viv.SignGate.Proxy.Contracts;
 
 namespace Viv.Fakes;
 
@@ -52,24 +52,55 @@ public sealed class StubChatUserRepository : IChatUserRepository
     }
 }
 
-/// <summary>令牌服务替身：记录最后一份载荷，token 用 userId 拼接便于断言。</summary>
-public sealed class StubTokenService : ITokenService
+/// <summary>登录中心客户端替身：记录最后一次签发请求，返回可断言的假令牌。</summary>
+public sealed class StubSignGateClient : ISignGateClient
 {
-    public TokenOptions Options { get; set; } = new() { ExpireMinutes = 60 };
+    public MintTokenRequest? LastMintRequest { get; private set; }
 
-    public TokenPayload? LastPayload { get; private set; }
+    /// <summary>签发结果；为 null 时按请求回一个成功结果。</summary>
+    public SignGateResult<SignGateTokenOutput>? MintResult { get; set; }
 
-    public TokenOptions GetOptions() => Options;
+    public string? LastRefreshToken { get; private set; }
 
-    public string GenerateToken(TokenPayload payload)
+    public string? LastLogoutToken { get; private set; }
+
+    /// <summary>刷新结果；为 null 时返回失败。</summary>
+    public SignGateResult<SignGateTokenOutput>? RefreshResult { get; set; }
+
+    public bool LogoutResult { get; set; } = true;
+
+    public Task<SignGateResult<SignGateTokenOutput>> MintAsync(MintTokenRequest request, CancellationToken cancellationToken = default)
     {
-        LastPayload = payload;
-        return $"token-{payload.UserId}";
+        LastMintRequest = request;
+        if (MintResult is not null) return Task.FromResult(MintResult);
+
+        return Task.FromResult(SignGateResult<SignGateTokenOutput>.Success(new SignGateTokenOutput
+        {
+            AccessToken = $"token-{request.UserId}",
+            AccessTokenExpiresAt = DateTimeOffset.UtcNow.AddMinutes(30),
+            RefreshToken = "sid-1.refresh",
+            RefreshTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(30),
+            SessionId = "sid-1",
+            Provider = request.Provider,
+            UserType = request.UserType,
+            UserId = request.UserId,
+            AppId = request.AppId,
+            SubjectId = request.SubjectId,
+            UserName = request.UserName,
+        }));
     }
 
-    public bool ValidateToken(string token) => true;
+    public Task<SignGateResult<SignGateTokenOutput>> RefreshAsync(string? refreshToken, CancellationToken cancellationToken = default)
+    {
+        LastRefreshToken = refreshToken;
+        return Task.FromResult(RefreshResult ?? SignGateResult<SignGateTokenOutput>.Failed("登录凭证已失效，请重新登录"));
+    }
 
-    public TokenPayload? ParseToken(string token) => null;
+    public Task<bool> LogoutAsync(string? refreshToken, CancellationToken cancellationToken = default)
+    {
+        LastLogoutToken = refreshToken;
+        return Task.FromResult(LogoutResult);
+    }
 }
 
 /// <summary>会话仓储替身：默认返回一行会话，可关掉模拟「还没有会话」。</summary>

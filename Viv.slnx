@@ -30,6 +30,7 @@
     <Project Path="src/Test/Viv.Outbox.Tests/Viv.Outbox.Tests.csproj" />
     <Project Path="src/Test/Viv.Redis.Tests/Viv.Redis.Tests.csproj" Id="79277204-bbec-42bd-b773-8397dbd425e2" />
     <Project Path="src/Test/Viv.Sandrone.Tests/Viv.Sandrone.Tests.csproj" Id="2e5b8d7c-1a3f-4f6a-9c4b-8d2e1f0a5b6c" />
+    <Project Path="src/Test/Viv.SignGate.Tests/Viv.SignGate.Tests.csproj" />
     <Project Path="src/Test/Viv.Skirk.Tests/Viv.Skirk.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Vivian/">
@@ -67,6 +68,11 @@
   </Folder>
   <Folder Name="/src/Vivian/Coser/">
     <Project Path="src/Vivian/Viv.Coser.Api/Viv.Coser.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Vivian/SignGate/">
+    <Project Path="src/Vivian/Viv.SignGate.Api/Viv.SignGate.Api.csproj" />
+    <Project Path="src/Vivian/Viv.SignGate.Core/Viv.SignGate.Core.csproj" />
+    <Project Path="src/Vivian/Viv.SignGate.Proxy/Viv.SignGate.Proxy.csproj" />
   </Folder>
   <Folder Name="/src/Vivian/Tests/">
     <Project Path="src/Vivian/Viv.Apex.Tests/Viv.Apex.Tests.csproj" />

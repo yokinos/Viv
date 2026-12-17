@@ -9,7 +9,7 @@ using Viv.Contracts.Attributes;
 using Viv.Contracts.Interface;
 using Viv.Delusion;
 using Viv.Entity.Enums;
-using Viv.Redis;
+using Viv.SignGate.Proxy.Clients;
 
 namespace Viv.Apex.Core.Module.Login
 {
@@ -18,9 +18,9 @@ namespace Viv.Apex.Core.Module.Login
     {
         private readonly ICompanyRepository _companyRepository;
 
-        public CompanyUserLoginImpl(ITokenService tokenService, IRedisService redisService, IVivContext context, IUserRepository userRepository,
+        public CompanyUserLoginImpl(ISignGateClient signGate, IUserRepository userRepository,
             IClientAppRepository clientAppRepository, ICompanyRepository companyRepository)
-            : base(tokenService, redisService, context, userRepository, clientAppRepository)
+            : base(signGate, userRepository, clientAppRepository)
         {
             _companyRepository = companyRepository;
         }
@@ -70,9 +70,7 @@ namespace Viv.Apex.Core.Module.Login
                 return FuncResult<LoginOutput>.Failed(validateUser.Message);
             }
 
-            var output = await BuildLoginOutputAsync(clientAppId, validateUser.Data);
-
-            return FuncResult<LoginOutput>.Success("login success", output);
+            return await BuildLoginOutputAsync(clientAppId, validateUser.Data);
         }
     }
 }

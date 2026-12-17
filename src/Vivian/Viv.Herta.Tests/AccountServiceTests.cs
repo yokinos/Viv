@@ -1,10 +1,11 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Viv.Delusion.Security;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.Fakes;
 using Viv.Herta.Core.Entity.Dto.Account;
 using Viv.Herta.Core.Service;
+using Viv.SignGate.Proxy.Contracts;
 
 namespace Viv.Herta.Tests
 {
@@ -17,7 +18,7 @@ namespace Viv.Herta.Tests
         /// <summary>刻意与 SubjectId 不同：「签名用的是主体还是域」必须能被断言看出来。</summary>
         private const long RealmId = 500;
 
-        private static (AccountService Service, StubApexAppService ClientApps, StubChatUserRepository Users, StubTokenService Tokens) Create()
+        private static (AccountService Service, StubApexAppService ClientApps, StubChatUserRepository Users, StubSignGateClient Tokens) Create()
         {
             var users = new StubChatUserRepository();
 
@@ -38,9 +39,9 @@ namespace Viv.Herta.Tests
             });
 
             var clientApps = new StubApexAppService();
-            var tokens = new StubTokenService();
-            var service = new AccountService(users, tokens, clientApps);
-            return (service, clientApps, users, tokens);
+            var signGate = new StubSignGateClient();
+            var service = new AccountService(users, signGate, clientApps);
+            return (service, clientApps, users, signGate);
         }
 
         private static HertaLoginRequest LoginRequest() => new()
@@ -113,15 +114,17 @@ namespace Viv.Herta.Tests
         [Fact]
         public async Task HertaLogin_token里的SubjectId装的是域不是主体()
         {
-            var (service, clientApps, _, tokens) = Create();
+            var (service, clientApps, _, signGate) = Create();
             clientApps.AllowAll = true;
 
             await service.HertaLoginAsync(LoginRequest());
 
             // 下游（ChatService / Kinna 准入）把 token 的 SubjectId 当隔离键用。
             // 这里装了主体 Id 的话，聊天就退回「按主体隔离」，跨主体对话无从谈起。
-            Assert.Equal(RealmId, tokens.LastPayload!.SubjectId);
-            Assert.NotEqual(SubjectId, tokens.LastPayload.SubjectId);
+            Assert.Equal(RealmId, signGate.LastMintRequest!.SubjectId);
+            Assert.NotEqual(SubjectId, signGate.LastMintRequest.SubjectId);
+            Assert.Equal("herta", signGate.LastMintRequest.Provider);
+            Assert.Equal((int)EmUserType.EndUser, signGate.LastMintRequest.UserType);
 
             // 授权校验必须反过来用主体 Id —— 它问的是「这个主体买了这个 App 没」
             Assert.Equal(SubjectId, clientApps.LastSubjectId);
@@ -249,6 +252,95 @@ namespace Viv.Herta.Tests
                 SubjectId = SubjectId, AppId = AppId, LoginCode = "alice", Password = "secret123"
             };
             Assert.Equal(string.Empty, valid.Validate());
+        }
+
+        [Fact]
+        public async Task HertaLogin_登录中心拒绝时不签发token()
+        {
+            var (service, clientApps, _, signGate) = Create();
+            clientApps.AllowAll = true;
+            signGate.MintResult = SignGateResult<SignGateTokenOutput>.Failed("登录中心暂时不可用");
+
+            var result = await service.HertaLoginAsync(LoginRequest());
+
+            Assert.False(result.Code >= 200);
+            Assert.Contains("登录中心", result.Message);
+            Assert.Null(result.Data);
+        }
+
+        [Fact]
+        public async Task HertaLogin_返回中心签发的刷新令牌与会话()
+        {
+            var (service, clientApps, _, _) = Create();
+            clientApps.AllowAll = true;
+
+            var result = await service.HertaLoginAsync(LoginRequest());
+
+            Assert.True(result.Code >= 200);
+            Assert.Equal("sid-1.refresh", result.Data!.RefreshToken);
+            Assert.Equal("sid-1", result.Data.SessionId);
+            Assert.True(result.Data.RefreshTokenExpiresAt > DateTimeOffset.UtcNow);
+        }
+
+        [Fact]
+        public async Task 刷新_转发刷新令牌并按域与用户组装输出()
+        {
+            var (service, _, _, signGate) = Create();
+            signGate.RefreshResult = SignGateResult<SignGateTokenOutput>.Success(new SignGateTokenOutput
+            {
+                AccessToken = "new-token",
+                AccessTokenExpiresAt = DateTimeOffset.UtcNow.AddMinutes(30),
+                RefreshToken = "sid-2.refresh",
+                RefreshTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(30),
+                SessionId = "sid-2",
+                Provider = "herta",
+                UserType = (int)EmUserType.EndUser,
+                UserId = 100,
+                AppId = AppId,
+                SubjectId = RealmId,
+                UserName = "Alice",
+            });
+
+            var result = await service.RefreshAsync(new HertaRefreshRequest { RefreshToken = "sid-1.refresh" });
+
+            Assert.True(result.Code >= 200);
+            Assert.Equal("sid-1.refresh", signGate.LastRefreshToken);
+            Assert.Equal("new-token", result.Data!.Token);
+            Assert.Equal("sid-2.refresh", result.Data.RefreshToken);
+            Assert.Equal("sid-2", result.Data.SessionId);
+            Assert.Equal(100, result.Data.ChatUserId);
+            Assert.Equal("Alice", result.Data.NickName);
+        }
+
+        [Fact]
+        public async Task 刷新_非herta会话被拒绝()
+        {
+            var (service, _, _, signGate) = Create();
+            signGate.RefreshResult = SignGateResult<SignGateTokenOutput>.Success(new SignGateTokenOutput
+            {
+                Provider = "apex",
+                UserId = 100,
+                SubjectId = RealmId,
+            });
+
+            var result = await service.RefreshAsync(new HertaRefreshRequest { RefreshToken = "sid-1.refresh" });
+
+            Assert.False(result.Code >= 200);
+        }
+
+        [Fact]
+        public async Task 注销_透传刷新令牌并返回吊销结果()
+        {
+            var (service, _, _, signGate) = Create();
+            signGate.LogoutResult = true;
+
+            var ok = await service.LogoutAsync(new HertaLogoutRequest { RefreshToken = "sid-1.refresh" });
+            Assert.True(ok.Code >= 200);
+            Assert.Equal("sid-1.refresh", signGate.LastLogoutToken);
+
+            signGate.LogoutResult = false;
+            var failed = await service.LogoutAsync(new HertaLogoutRequest { RefreshToken = "sid-1.refresh" });
+            Assert.False(failed.Code >= 200);
         }
     }
 }

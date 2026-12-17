@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Viv.SignGate.Proxy\Viv.SignGate.Proxy.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Contracts\Viv.Contracts.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Delusion\Viv.Delusion.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Log\Viv.Log.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Redis\Viv.Redis.csproj" />
+  </ItemGroup>
+
+</Project>

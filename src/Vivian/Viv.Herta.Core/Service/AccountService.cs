@@ -1,8 +1,6 @@
-﻿using Viv.Apex.Proxy.Ports;
+using Viv.Apex.Proxy.Ports;
 using System.Collections.Generic;
-using System.Globalization;
 using Viv.Contracts.Interface;
-using Viv.Elysia;
 using Viv.Contracts.Models;
 using Viv.Delusion.Magic;
 using Viv.Delusion.Security;
@@ -13,22 +11,26 @@ using Viv.Herta.Core.Entity.Dto.Account;
 using Viv.Herta.Core.Entity.Vo.Account;
 using Viv.Herta.Core.IRepository;
 using Viv.Herta.Core.IService;
+using Viv.SignGate.Proxy.Clients;
+using Viv.SignGate.Proxy.Contracts;
 
 namespace Viv.Herta.Core.Service
 {
     /// <summary>
-    /// IM 账号注册与登录。
+    /// IM 账号注册与登录。凭据校验留在本模块，token 统一由登录中心（SignGate）签发与刷新。
     /// </summary>
     public class AccountService : IAccountService
     {
+        private const string Provider = "herta";
+
         private readonly IChatUserRepository _users;
-        private readonly ITokenService _tokens;
+        private readonly ISignGateClient _signGate;
         private readonly IProxyApexAppService _clientApps;
 
-        public AccountService(IChatUserRepository users, ITokenService tokens, IProxyApexAppService clientApps)
+        public AccountService(IChatUserRepository users, ISignGateClient signGate, IProxyApexAppService clientApps)
         {
             _users = users;
-            _tokens = tokens;
+            _signGate = signGate;
             _clientApps = clientApps;
         }
 
@@ -111,32 +113,58 @@ namespace Viv.Herta.Core.Service
             if (!clientCheck.Allowed)
                 return VivApiResult<HertaLoginOutput>.Failed(clientCheck.Reason);
 
-            var options = _tokens.GetOptions();
-
-            var token = _tokens.GenerateToken(new TokenPayload
+            // 聊天链路的 SubjectId 承载 RealmId：下游 ChatService / Kinna 准入把它当域用。
+            // 主体 Id 只留在库里，不进 token —— 一旦进了，下游就会拿它当隔离键。
+            var minted = await _signGate.MintAsync(new MintTokenRequest
             {
-                AppId = appId,
-                // 聊天链路的 SubjectId 承载 RealmId：下游 ChatService / Kinna 准入把它当域用。
-                // 主体 Id 只留在库里，不进 token —— 一旦进了，下游就会拿它当隔离键。
-                SubjectId = user.RealmId,
+                Provider = Provider,
+                UserType = (int)user.UserType,
                 UserId = user.Id,
+                AppId = appId,
+                SubjectId = user.RealmId,
                 UserName = user.NickName ?? loginCode,
-                // 用户类型进 token 的 claim（只走 JWT，框架层不携带业务分类）
-                Extensions = new Dictionary<string, string>
-                {
-                    [VivUserClaimTypes.UserType] = ((int)user.UserType).ToString(CultureInfo.InvariantCulture)
-                }
+                Roles = [],
             });
+            if (!minted.IsSuccess || minted.Data is null)
+                return VivApiResult<HertaLoginOutput>.Failed(minted.Error ?? "登录中心暂时不可用");
 
-            return VivApiResult<HertaLoginOutput>.Success(new HertaLoginOutput
-            {
-                Token = token,
-                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(options.ExpireMinutes),
-                ChatUserId = user.Id,
-                NickName = user.NickName,
-                Avatar = user.Avatar
-            });
+            return VivApiResult<HertaLoginOutput>.Success(BuildOutput(minted.Data, user));
         }
+
+        public async Task<VivApiResult<HertaLoginOutput>> RefreshAsync(HertaRefreshRequest request)
+        {
+            var refreshed = await _signGate.RefreshAsync(request.RefreshToken);
+            if (!refreshed.IsSuccess || refreshed.Data is null)
+                return VivApiResult<HertaLoginOutput>.Failed(refreshed.Error ?? "登录凭证已失效，请重新登录");
+
+            var tokens = refreshed.Data;
+            if (!string.Equals(tokens.Provider, Provider, StringComparison.OrdinalIgnoreCase))
+                return VivApiResult<HertaLoginOutput>.Failed("登录凭证已失效，请重新登录");
+
+            var user = await _users.GetAsync(tokens.SubjectId, tokens.UserId).ConfigureAwait(false);
+            if (user is null || user.IsDeleted)
+                return VivApiResult<HertaLoginOutput>.Failed("账号不存在");
+
+            return VivApiResult<HertaLoginOutput>.Success(BuildOutput(tokens, user));
+        }
+
+        public async Task<VivApiResult> LogoutAsync(HertaLogoutRequest request)
+        {
+            var revoked = await _signGate.LogoutAsync(request.RefreshToken).ConfigureAwait(false);
+            return revoked ? VivApiResult.Success() : VivApiResult.Failed("登录凭证已失效");
+        }
+
+        private static HertaLoginOutput BuildOutput(SignGateTokenOutput tokens, EtChatUser user) => new()
+        {
+            Token = tokens.AccessToken,
+            ExpiresAt = tokens.AccessTokenExpiresAt,
+            RefreshToken = tokens.RefreshToken,
+            RefreshTokenExpiresAt = tokens.RefreshTokenExpiresAt,
+            SessionId = tokens.SessionId,
+            ChatUserId = user.Id,
+            NickName = user.NickName,
+            Avatar = user.Avatar,
+        };
 
         /// <summary>
         /// 旧格式（或迭代次数偏低）口令登录成功后升级为当前强度，与 Apex 的 LoginImplBase 同口径。

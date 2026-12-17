@@ -32,5 +32,21 @@ namespace Viv.Herta.Api.Controllers
         {
             return await _accountService.HertaLoginAsync(request);
         }
+
+        /// <summary>刷新令牌（经登录中心轮换）。</summary>
+        [AllowAnonymous]
+        [HttpPost("refresh")]
+        public async Task<VivApiResult<HertaLoginOutput>> RefreshAsync(HertaRefreshRequest request)
+        {
+            return await _accountService.RefreshAsync(request);
+        }
+
+        /// <summary>注销（吊销登录中心会话）。</summary>
+        [AllowAnonymous]
+        [HttpPost("logout")]
+        public async Task<VivApiResult> LogoutAsync(HertaLogoutRequest request)
+        {
+            return await _accountService.LogoutAsync(request);
+        }
     }
 }

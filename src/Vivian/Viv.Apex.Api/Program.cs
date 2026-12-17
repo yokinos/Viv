@@ -2,6 +2,8 @@ using Viv.Aspire.ServiceDefaults;
 using Viv.Elysia.Extension;
 using Viv.Elysia.Filter;
 using Viv.Engine;
+using Viv.SignGate.Proxy;
+using Viv.SignGate.Proxy.Options;
 
 namespace Viv.Apex.Api;
 
@@ -15,6 +17,10 @@ public class Program
         // 拦截本身由特性自己完成，这里只买「配置写错就起不来」。
         builder.Services.AddVivApiGates();
         builder.AddVivApi(mvc => mvc.Filters.AddElysiaFilter());
+
+        // 登录/刷新/注销的 token 由登录中心签发
+        builder.Services.Configure<SignGateClientOptions>(builder.Configuration.GetSection(SignGateClientOptions.SectionName));
+        builder.Services.AddVivSignGateClient();
 
         // 操作日志：默认走消息队列（UserOperationLogEvent → Worker 消费落库）。
         // 接入自有的 IOperationLogWriter 后可把 UseEventPublisher 关掉，避免两边各写一份。
