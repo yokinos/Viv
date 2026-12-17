@@ -10,6 +10,9 @@ namespace Viv.Contracts.Enums
     public enum DistributedCacheType
     {
         None = 0,
+        
         Redis = 1,
+
+        Garnet = 2
     }
 }
