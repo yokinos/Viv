@@ -3,6 +3,8 @@ using Microsoft.Extensions.Options;
 using Viv.Engine.HealthChecks;
 using Viv.Momo.Enums;
 using Viv.Momo.Options;
+using Viv.Nana.Transport.Pulsar;
+using Viv.Nana.Transport.RabbitMq;
 using Viv.Nana.Options;
 
 namespace Viv.Engine.Tests;
@@ -58,11 +60,14 @@ public class HealthCheckTests
         // 127.0.0.1:1 上没有 broker，连接会被立刻拒绝 —— 不依赖网络，也不等 3 秒超时
         var options = new NanaOptions
         {
-            Host = "127.0.0.1",
-            Port = 1,
-            UserName = "guest",
-            Password = "guest",
-            VirtualHost = "/"
+            RabbitMq = new RabbitMqOptions
+            {
+                Host = "127.0.0.1",
+                Port = 1,
+                UserName = "guest",
+                Password = "guest",
+                VirtualHost = "/"
+            }
         };
         var check = new RabbitMqHealthCheck(options);
 
@@ -70,6 +75,29 @@ public class HealthCheckTests
 
         Assert.Equal(HealthStatus.Unhealthy, result.Status);
         Assert.Equal("RabbitMQ 不可达", result.Description);
+        Assert.NotNull(result.Exception);
+    }
+
+    [Fact]
+    public async Task Pulsar探不动时返回Unhealthy而不是抛异常()
+    {
+        var options = new NanaOptions
+        {
+            Provider = MqProvider.Pulsar,
+            Pulsar = new PulsarOptions
+            {
+                ServiceUrl = "pulsar://127.0.0.1:1",
+                Tenant = "public",
+                Namespace = "default"
+            }
+        };
+        var check = new PulsarHealthCheck(options);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var result = await check.CheckHealthAsync(new HealthCheckContext(), cts.Token);
+
+        Assert.Equal(HealthStatus.Unhealthy, result.Status);
+        Assert.Equal("Pulsar 不可达", result.Description);
         Assert.NotNull(result.Exception);
     }
 }

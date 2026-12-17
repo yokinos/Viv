@@ -2,6 +2,7 @@ using System.Reflection;
 using Viv.Delusion;
 using Viv.Delusion.Magic;
 using Viv.Nana.Options;
+using Viv.Nana.Transport.Pulsar;
 
 namespace Viv.Nana.Tests
 {
@@ -39,6 +40,52 @@ namespace Viv.Nana.Tests
         public void GetLocalQueueName_去Event后缀()
         {
             Assert.Equal("TestApexLocalQueue", NanaRegister.GetLocalQueueName(typeof(TestApexEvent)));
+        }
+
+        [Fact]
+        public void GetPulsarTopicName_去Event后缀()
+        {
+            Assert.Equal("TestApexTopic", NanaRegister.GetPulsarTopicName(typeof(TestApexEvent)));
+        }
+
+        [Fact]
+        public void GetPulsarTopicName_无Event后缀原样拼接()
+        {
+            Assert.Equal("PlainMessageTopic", NanaRegister.GetPulsarTopicName(typeof(PlainMessage)));
+        }
+
+        [Fact]
+        public void GetPulsarSubscriptionName_拼接服务名()
+        {
+            Assert.Equal(
+                "TestApexSubscription.viv.apex.worker",
+                NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), "viv.apex.worker"));
+        }
+
+        [Fact]
+        public void GetPulsarSubscriptionName_PerInstance追加实例段()
+        {
+            Assert.Equal(
+                "TestApexSubscription.viv.apex.worker.link-01",
+                NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), "viv.apex.worker", perInstance: true, instanceId: "link-01"));
+        }
+
+        [Fact]
+        public void GetPulsarSubscriptionName_PerInstance与默认只差最后一段()
+        {
+            const string service = "viv.herta.link";
+            var normal = NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), service);
+            var perInstance = NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), service, perInstance: true, instanceId: "pod-a");
+
+            Assert.Equal(normal + ".pod-a", perInstance);
+        }
+
+        [Fact]
+        public void PulsarNamespaceRef_拼持久化topic全路径()
+        {
+            Assert.Equal(
+                "persistent://public/default/TestApexTopic",
+                new PulsarNamespaceRef("public", "default").TopicPath("TestApexTopic"));
         }
 
         [Fact]

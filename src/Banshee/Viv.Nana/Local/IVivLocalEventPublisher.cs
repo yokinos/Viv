@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Viv.Nana
+namespace Viv.Nana.Local
 {
     /// <summary>
     /// 本地事件发布器 —— 进程内异步队列，走 Wolverine 本地队列，不出网。

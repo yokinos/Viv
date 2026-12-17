@@ -77,7 +77,7 @@ Database — `IMomoDbContext` backed by **EF Core + Dapper** hybrid; read/write 
 
 #### `Viv.Nana` — 消息
 
-Messaging — **两条平行的线**：① 跨进程 `NanaEvent` + `IVivEventPublisher` / `NanaEventPublisher` / `VivConsumer<T>`（Wolverine + RabbitMQ，fanout）② 进程内本地队列 `NanaLocalEvent` + `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer<T>`（Wolverine local queue，点对点，两族互不引用）；**Saga** 见下；**链路追踪** 发布侧 span 走 `VivTracing`（`NanaEventPublisher` 四个方法发 `mq.publish`，消费侧由 Wolverine 自带源），见 `### 链路追踪（自建 span）`
+Messaging — **两条平行的线**：① 跨进程 `NanaEvent` + `IVivEventPublisher` / `NanaEventPublisher` / `VivConsumer<T>`（Wolverine + 可切换 MQ 传输：RabbitMQ / Pulsar，由传输适配器落地 fanout 语义）② 进程内本地队列 `NanaLocalEvent` + `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer<T>`（Wolverine local queue，点对点，两族互不引用）；**Saga** 见下；**链路追踪** 发布侧 span 走 `VivTracing`（`NanaEventPublisher` 四个方法发 `mq.publish`，消费侧由 Wolverine 自带源），见 `### 链路追踪（自建 span）`
 
 **Saga**：`VivSagaState`（基类，`AppId` / `SubjectId`）+ `VivSagaDbContext`（**一个子类一张表**，表名取 `dialect.ToPhysical("Saga_{类名}")` —— SqlServer 是 `Saga_OrderSaga`、PostgreSQL 是 `saga_order_saga`；PG 的 `Quote` 不加引号，留驼峰会被折叠成小写、EF 按原名就找不到）+ `VivSagaTableCreator`（复用 `SchemaSynchronizer` 只补缺失的表，由 `VivSagaTableInitializer` 在启动时调用；EF 的 `ToTable` 只是映射，**不建表**）。`Saga.Version` 在 `OnModelCreating` 里标成并发令牌（普通 `int`，**不是 RowVersion**，递增由 Wolverine 负责）。
 
@@ -336,7 +336,7 @@ finally { await app.StopAsync(); }
 
 ### Configuration: `VivOptions` node in `appsettings.json`
 
-> **凭据不入库**：入库的 `appsettings.json` 里所有凭据类值都是空串 —— `EnvOption.InternalToken`、`TokenOption.SecretKey`、`S3Option.AccessKey/SecretKey`、`LogOption.SeqApiKey`、`CacheOption.RedisOptions.ConnectionString/Password`、`DatabaseOption.MasterConnectionString`、`NanaOption.Password/SagaConnectionString`、Coser 的 TickerQ 连接串。三处来源按环境补上：
+> **凭据不入库**：入库的 `appsettings.json` 里所有凭据类值都是空串 —— `EnvOption.InternalToken`、`TokenOption.SecretKey`、`S3Option.AccessKey/SecretKey`、`LogOption.SeqApiKey`、`CacheOption.RedisOptions.ConnectionString/Password`、`DatabaseOption.MasterConnectionString`、`NanaOption.RabbitMq.Password/SagaConnectionString`、Coser 的 TickerQ 连接串。三处来源按环境补上：
 > 1. **本地开发**：`appsettings.Development.json`（`.gitignore` 已排除，且是**整份覆盖**，所以每个 host 都有一份带真实值的副本）—— 新机器 clone 后没有这个文件，要自己建或向团队要；
 > 2. **生产**：环境变量 `VivOptions__TokenOption__SecretKey` / `VivOptions__EnvOption__InternalToken` / `VivOptions__DatabaseOption__MasterConnectionString` 等（层级用双下划线连接，标准配置链已生效）；
 > 3. **不要再往 `appsettings.json` 里填**：那份是共享的、会被提交的。
@@ -358,7 +358,7 @@ Every API / Worker / 工具箱 project carries a `VivOptions` node in its `appse
 | `LogOption` | Logging backend（Serilog）：`LogType` / `MinimumLevel`（默认 Information）/ `IsUseConsole`·`IsUseFile`·`IsUseSeq` / `LogFilePath` / `SeqUrl`·`SeqApiKey` |
 | `CacheOption` | Redis connection + memory cache toggle |
 | `DatabaseOption` | Database type, read-write split, entity scan targets, `SlowQueryThresholdMs`（慢查询阈值，默认 1000，0 = 关，见 `### 慢查询与指标`） |
-| `NanaOption` | RabbitMQ host/port/credentials, consumer type list, retry count, Saga DB |
+| `NanaOption` | MQ provider（`Provider`: RabbitMq / Pulsar）+ `RabbitMq`/`Pulsar` 子配置、consumer type list、retry count、Saga DB |
 | `OutboxOption` | 发件箱：投递器开关、轮询间隔、批大小、重试上限、租约、建表、保留期。**为 null = 不启用**（见下） |
 | `InboxOption` | Inbox 清理：保留期（默认 7 天）、批大小（默认 1000）、清理间隔。**与别的子配置不同 —— 为 null 不是「不启用」**：Inbox 只看 `DatabaseOption`，节点缺席就用默认值照常清理，要关掉把保留期配成 0（见下） |
 | `TokenOption` | JWT secret/expiry/issuer |
@@ -411,7 +411,15 @@ Business-layer services and repositories are registered via **type scanning** dr
 
 ### Messaging (Nana)
 
-基于 **WolverineFx 6.42.0（MIT）**（版本单一来源：根目录 `Directory.Packages.props`）+ RabbitMQ（`WolverineFx` / `WolverineFx.RabbitMQ` / `WolverineFx.EntityFrameworkCore` / `WolverineFx.RuntimeCompilation`）。对外抽象不变（`IVivEventPublisher` / `VivConsumer<T>` / `NanaEvent` / `SubscribeResult` / `NanaEnvelope<T>`），应用层无需感知传输实现。
+基于 **WolverineFx 6.42.0（MIT）**（版本单一来源：根目录 `Directory.Packages.props`）+ 可切换 MQ 传输（`WolverineFx.RabbitMQ` / `WolverineFx.Pulsar`，外加 `WolverineFx.EntityFrameworkCore` / `WolverineFx.RuntimeCompilation`）。对外抽象不变（`IVivEventPublisher` / `VivConsumer<T>` / `NanaEvent` / `SubscribeResult` / `NanaEnvelope<T>`），应用层无需感知传输实现。
+
+> **多传输适配（2026-12-17）**：`NanaOptions.Provider`（`MqProvider.RabbitMq | Pulsar`，默认 RabbitMq）选传输；`VivWolverineConfigurationExtensions` 只剩编排（扫描 / 本地队列 / 失败策略 / Saga），具体 MQ 的接线下沉到 `Viv.Nana/Transport/` 的 `INanaTransport`（共享件：接口/工厂/`NanaHealthChecks`），两份实现分目录放在 `Transport/RabbitMq/`（`RabbitMqTransportAdapter`，原逻辑原样搬入）与 `Transport/Pulsar/`（`PulsarTransportAdapter` + 租户路由/拓扑校验），命名空间分别 `Viv.Nana.Transport.RabbitMq` / `Viv.Nana.Transport.Pulsar`，`NanaTransportFactory` 按 Provider 选。本地事件一族（`NanaLocalEvent` / `NanaLocalEnvelope` / `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer` / `VivLocalConsumerDependency`）集中在 `Viv.Nana/Local/`（命名空间 `Viv.Nana.Local`）；配置类统一在 `Options/`（命名空间不变）。
+> - **Pulsar 拓扑映射**：事件目的地 `persistent://{tenant}/{namespace}/{EventName}Topic`；每服务订阅（Shared）`{EventName}Subscription.{ServiceName}`，`SubscriptionType(Shared)` + `UnsubscribeOnClose(false)`（保留持久订阅与游标）；PerInstance 每实例独立订阅 `…{InstanceId}`（Shared、从 Latest 起收、关闭即退订，等价 auto-delete 队列）；`PrefetchCount` → `ReceiverQueueSize`，`MaximumParallelMessages` → 端点并行度；`ConsumerCount` 在 Pulsar 无对应概念，配了启动期直接抛。
+> - **多租户映射抽象**：`IPulsarTenantRouter`（`Resolve(PulsarRouteContext)` → `PulsarNamespaceRef(tenant, namespace)` + `AllTargets` 启动期可枚举）。输入是业务上下文（`AppId`/`SubjectId`/事件类型），输出是 tenant+namespace 二元组，不预设业务 TenantId ↔ Pulsar Tenant 1:1。默认实现 `DefaultPulsarTenantRouter` 读 `Pulsar.Tenant/Namespace` 兜底 + `Pulsar.Routes` 静态规则（按 `AppId`/`SubjectId`，先匹配先赢，目标去重进 `AllTargets`）；复杂策略配 `Pulsar.TenantRouter` 指向自定义 `IPulsarTenantRouter` 实现（`(NanaOptions)` 或无参构造）。
+> - **命名空间启动期校验**：`Pulsar.AdminUrl`（如 `http://localhost:8080`，认证复用 `AuthToken` 的 Bearer 头）配了才启用；`AddVivWolverine` 为 Pulsar 注册 `PulsarNamespaceStartupValidator`（`IHostedService`，注册顺序排在 Wolverine 之前、早于监听器启动），启动时 GET `/admin/v2/namespaces/{tenant}/{namespace}` 逐个检查 `IPulsarTenantRouter.AllTargets`：404 汇总抛 `InvalidOperationException`（列出每个缺失目标及 `pulsar-admin namespaces create ...` 命令）；401/403、非 2xx、管理端不可达分别给出可定位报错；`AdminUrl` 为空则跳过并记一条 Warning（不阻塞）。appsettings 的 Pulsar 块已带 `AdminUrl: http://localhost:8080` 占位。
+> - **Pulsar 发布路径**：启动期为每个 `AllTargets × 事件类型` 注册 `ToPulsarTopic(...)` 发送端点（端点默认名 = topic 全路径）；`NanaEventPublisher` 按信封上下文（不是当前上下文，保证发件箱重试路由一致）调路由器解析目标，用 `IMessageBus.EndpointFor(topicPath).SendAsync(envelope, ...)` 指定端点，延迟重投用 `DeliveryOptions.ScheduleDelay`（DeliverAfter）。**不能走无目标的 `PublishAsync`**（会把同一条事件扇出到所有已注册目标）。失败包 `VivConnectionException(VivConnType.Pulsar)`（API 过滤器同映射 `MqError`）。
+> - **健康检查**：`RabbitMqHealthCheck` 从 `Viv.Engine` 迁入 `Viv.Nana/Transport/RabbitMq/`，新增 `PulsarHealthCheck`（`Viv.Nana/Transport/Pulsar/`）（DotPulsar 建 producer 探针）与 `NanaHealthChecks.Create` 分派；Engine 不再直接引 RabbitMQ.Client/DotPulsar。检查名 RabbitMQ 保持 `rabbitmq`，Pulsar 为 `pulsar`。
+> - ⚠️ **待真机验证**：Pulsar 原生 RetryLetter/DLQ 组合下全局失败策略是否仍生效（当前未配原生 DLQ，`MoveToErrorQueue` 在无原生 DLQ/消息存储时只记日志后丢消息）。
 
 > ✅ **2026-09-30 在 WolverineFx 6.42.0（官方包）上复核过本节三条结论**：① `ServiceLocationPolicy` 默认**仍是** `NotAllowed`（`new WolverineOptions()` 实测值，与包内 XML 注释同口径）→ 「必配」成立；② 队列那组 fluent **确认是空壳** —— `PreFetchCount` / `QueueType` / `ListenerCount` / `MaximumParallelMessages` 四个调用都不抛异常、属性却纹丝不动（实测默认 `PreFetchCount=100` / `QueueType=classic` / `ListenerCount=1` / `MaxDegreeOfParallelism=12`），而直写 `RabbitMqQueue` 属性四项全部落盘 → 「必须直写」成立；③ 失败形状**只对上一半**，见下。
 >
@@ -421,7 +429,7 @@ Business-layer services and repositories are registered via **type scanning** dr
 >
 > ⚠️ 另：**该 enum 一直是三档**（`AllowedButWarn` / `AlwaysAllowed` / `NotAllowed`）—— **`AlwaysAllowed` 不是升级带来的**：升级前的 WolverineFx 6.25.3 依赖的是 JasperFx **2.39.5**（6.41.0 → 2.74.0、6.42.0 → 2.76.1），而 2.39.5 里就有这个成员；本机缓存的 JasperFx 2.0.0 / 2.37.0 / 2.39.5 / 2.74.0 / 2.76.1 逐个反射，枚举值列表完全一致。所以本节原文「只有 `AllowedButWarn` / `NotAllowed` 两档、没有『让且闭嘴』」**在当时就是错的**，属文档错误而非版本漂移。本仓 2026-09-30 起不用全局开关了，改成 `NotAllowed` + 逐类型白名单（见下条）。仓里**没有** `NuGet.config` / `Directory.Build.props`（无自定义源），下文「该 fork」可按**官方包**读 —— 空壳行为本身就是官方的，不是打了补丁的产物。
 
-- **Producer:** `IVivEventPublisher.PublishAsync<T>()` / `PublishDelayAsync<T>(TimeSpan, T)` — messages must extend `NanaEvent`。`NanaEventPublisher` 内部包成 `NanaEnvelope<T>`（含 `IVivContext` 快照 `Context`，并从 `LockHolderContext` 盖章 `HolderId`），调 `IMessageBus.PublishAsync` / `ScheduleAsync`。传输失败抛 `VivConnectionException(RabbitMQ)`（API 过滤器 `-503`，客户端只回固定文案「消息队列服务异常」），`false` 只表示入参无效。
+- **Producer:** `IVivEventPublisher.PublishAsync<T>()` / `PublishDelayAsync<T>(TimeSpan, T)` — messages must extend `NanaEvent`。`NanaEventPublisher` 内部包成 `NanaEnvelope<T>`（含 `IVivContext` 快照 `Context`，并从 `LockHolderContext` 盖章 `HolderId`）；RabbitMQ 下调 `IMessageBus.PublishAsync` / `ScheduleAsync`，Pulsar 下按 `IPulsarTenantRouter` 解析目标 topic 后调 `IMessageBus.EndpointFor(topicPath).SendAsync(...)`（延迟用 `DeliveryOptions.ScheduleDelay`）。传输失败抛 `VivConnectionException(当前传输连接类型)`（API 过滤器 `-503`，客户端只回固定文案「消息队列服务异常」），`false` 只表示入参无效。
 - **Consumer:** Extend `VivConsumer<T>`, override `ReceiveMessageAsync()` — return `SubscribeResult` 指示成功或重投。
   基类 `HandleAsync(NanaEnvelope<T>, CancellationToken)`（Wolverine handler 约定，`Discovery.IncludeType` 显式注册）先按 `nana:{ServiceName}:{EventType}:{MessageId}` 取 Redis 锁（`IDistributedLock`，未注册则跳过）：**谁取到锁谁进业务**，fanout 下各服务 Key 不同所以各处理一份。
   锁 holder 优先 `envelope.Context.HolderId`，没有才回落 `MessageId`（**不用 TraceId**，避免客户端 `X-Trace-Id` 污染锁身份）。
@@ -431,7 +439,7 @@ Business-layer services and repositories are registered via **type scanning** dr
   它管的是**崩溃兜底**不是业务耗时上限：锁取到就自动续期（`LockAutoRenewal` 在过期时间的一半续一次），业务跑多久锁都不会掉，进程被 kill 才是真场景。
   `DistributedLockAccessor` 把 Redis 连接失败包成 `DistributedLockException`（Inner 为 `VivConnectionException`），基类 catch 记 Warning 后抛给 Wolverine。
   然后将结果映射：`Success` → 确认；`Requeue` → 抛 `VivRequeueException`（走全局重试策略）；失败 → 记日志丢弃。
-- **延迟重投（`VivConsumer.RedeliverAsync`）**：业务失败想延迟再试时调用 `RedeliverAsync(envelope, delay)`，把**原信封**经 RabbitMQ 延迟交换机在 delay 后重投 fanout（各订阅服务各收一份，谁爱消费谁消费，同服务消费锁保证只进一次业务）。
+- **延迟重投（`VivConsumer.RedeliverAsync`）**：业务失败想延迟再试时调用 `RedeliverAsync(envelope, delay)`，把**原信封**经 MQ 延迟投递在 delay 后重投（RabbitMQ 延迟交换机 fanout / Pulsar DeliverAfter，各订阅服务各收一份，同服务消费锁保证只进一次业务）。
   `NanaEnvelope` 加 `ReDeliverCount`/`DelaySecond` 字段随信封透传；`IVivEventPublisher` 新增**信封版** `PublishDelayAsync(TimeSpan, NanaEnvelope<T>, ...)` 直接 `ScheduleAsync` 原信封——内容版重载会新建信封，丢 MessageId/ReDeliverCount/DelaySecond/Context（锁 Key 与计数无法存活）。
   重投前 `ReDeliverCount+1`，超过 `NanaOptions.RetryCount` 上限返回 Failed(IsRequeue:false) 丢弃不回队。
   传输失败抛 `VivConnectionException`，原消息未 ack，由 Wolverine 重试；`false` 只表示入参无效。
@@ -439,9 +447,9 @@ Business-layer services and repositories are registered via **type scanning** dr
   `: IDependency` 经 `AutoDependencyRegister` 自动注册 **AsSelf + Scoped**，子类构造 `: base(dependency)` 透传即可）。
   锁服务异常（`DistributedLockException`，Redis 故障时 Inner 为 `VivConnectionException`）记 Warning 后抛给 Wolverine 重试/死信。
 - **配置（`AddVivWolverine`，`AddViv()` 内调用）：**
-  - `UseRabbitMq(amqp://user:pass@host:port/vhost).AutoProvision()` — 队列/交换机自动声明（**先清理旧 MassTransit 拓扑遗留的队列**，否则 `406 PRECONDITION_FAILED`）。
-  - **发布订阅拓扑**：发布侧 `PublishMessage<NanaEnvelope<T>>().ToRabbitExchange({EventName}Exchange)`（fanout 交换机）；消费侧 `ListenToRabbitQueue({EventName}Queue.{ServiceName})` + `transport.BindExchange({EventName}Exchange, ExchangeType.Fanout).ToQueue(queue)`——每个订阅服务建一条**独立队列**绑到交换机，**各收一份**（`NanaRegister.GetExchangeName`/`GetConsumerQueueName` 约定；`ServiceName` = 入口程序集名，同服务多实例共享队列轮询）。**同服务只执行一次由 `VivConsumer.HandleAsync` 取 Redis 锁保证**（Key = `nana:{ServiceName}:{EventType}:{MessageId}`，拿到进业务、拿不到丢弃）；框架仍只负责广播，锁按服务隔离所以 Apex 与 DeepRed 会各处理一份。
-  - **消费并发/预取调优**：`VivConsumer<T>` 子类可标 `[NanaConsumer(ConsumerCount, PrefetchCount, MaximumParallelMessages)]` 控制该队列的消费通道数（>1 丢失同队列严格顺序）、每通道预取（basic.qos）、端点最大并行；特性缺席回落框架默认 **prefetch=20**（收敛 Wolverine 原生 100，降低崩溃重投放大）、队列 **Quorum**（多副本防丢消息）。`AddVivWolverine` 内**直接写 `RabbitMqQueue` 属性**（`VivWolverineConfigurationExtensions`）——该 fork 的 fluent `PreFetchCount/ListenerCount/QueueType` 是空壳（编译通过但不落盘），必须直写。⚠️ 已存在的 classic 队列不会自动变 quorum，重声明类型不一致会 `406 PRECONDITION_FAILED`，切换前需清掉旧队列。
+  - 传输选择与接线都在 `Viv.Nana/Transport/` 的适配器内（RabbitMQ / Pulsar 见本节顶部「多传输适配」）。RabbitMQ 侧仍是 `UseRabbitMq(amqp://user:pass@host:port/vhost).AutoProvision()` — 队列/交换机自动声明（**先清理旧 MassTransit 拓扑遗留的队列**，否则 `406 PRECONDITION_FAILED`）。
+  - **RabbitMQ 发布订阅拓扑**：发布侧 `PublishMessage<NanaEnvelope<T>>().ToRabbitExchange({EventName}Exchange)`（fanout 交换机）；消费侧 `ListenToRabbitQueue({EventName}Queue.{ServiceName})` + `transport.BindExchange({EventName}Exchange, ExchangeType.Fanout).ToQueue(queue)`——每个订阅服务建一条**独立队列**绑到交换机，**各收一份**（`NanaRegister.GetExchangeName`/`GetConsumerQueueName` 约定；`ServiceName` = 入口程序集名，同服务多实例共享队列轮询）。**同服务只执行一次由 `VivConsumer.HandleAsync` 取 Redis 锁保证**（Key = `nana:{ServiceName}:{EventType}:{MessageId}`，拿到进业务、拿不到丢弃）；框架仍只负责广播，锁按服务隔离所以 Apex 与 DeepRed 会各处理一份。
+  - **消费并发/预取调优**：`VivConsumer<T>` 子类可标 `[NanaConsumer(ConsumerCount, PrefetchCount, MaximumParallelMessages)]` 控制该队列的消费通道数（>1 丢失同队列严格顺序）、每通道预取（basic.qos）、端点最大并行；特性缺席回落框架默认 **prefetch=20**（收敛 Wolverine 原生 100，降低崩溃重投放大）、队列 **Quorum**（多副本防丢消息）。RabbitMQ 适配器内**直接写 `RabbitMqQueue` 属性**（`RabbitMqTransportAdapter`）——该 fork 的 fluent `PreFetchCount/ListenerCount/QueueType` 是空壳（编译通过但不落盘），必须直写。⚠️ 已存在的 classic 队列不会自动变 quorum，重声明类型不一致会 `406 PRECONDITION_FAILED`，切换前需清掉旧队列。
   - **服务定位白名单（2026-09-30 从全局 `AllowedButWarn` 改过来）**：现在是 `opts.ServiceLocationPolicy = ServiceLocationPolicy.NotAllowed`（显式写出，值等于默认）+ 逐类型 `opts.CodeGeneration.AlwaysUseServiceLocationFor(...)`，即官方推荐的收紧写法。
     为什么仍要开洞：`VivConsumerDependency` / `VivLocalConsumerDependency` 注入的 `IVivLocalEventBus` / `IVivUnitOfWork` / `IVivInbox`，实现是 `internal sealed`（`LocalEventBus` / `UnitOfWorkManager` / `InboxStore`），生成的 handler 代码编译在另一个程序集里、`new` 不出来，只能从作用域容器取。
     名单分两处给：默认三条在 `DefaultServiceLocationTypes`；`IVivOutbox`（实现 `OutboxStore` 同样 internal）由 `VivRegister` 经 `extraServiceLocationTypes` 传入 —— **`Viv.Outbox → Viv.Nana` 是单向引用，那一行 `Viv.Nana` 永远写不出来**，所以这个入参必须留着（业务层将来若有同类实现，也从宿主/所在层传进来）。
@@ -459,8 +467,8 @@ Business-layer services and repositories are registered via **type scanning** dr
 
 | 基类 | 投递 | 发布接口 | 消费端写法 | 语义 |
 |---|---|---|---|---|
-| `NanaEvent` | RabbitMQ | `IVivEventPublisher` | `VivConsumer<T>` | 跨进程、fanout、每服务各收一份、**当场发** |
-| `NanaEvent` | RabbitMQ | **`IVivOutbox`** | `VivConsumer<T>` | 跨进程、fanout、**与业务写同事务**（可靠版，见 `### Outbox（发件箱）`） |
+| `NanaEvent` | 跨进程 MQ（RabbitMQ / Pulsar） | `IVivEventPublisher` | `VivConsumer<T>` | 跨进程、fanout、每服务各收一份、**当场发** |
+| `NanaEvent` | 跨进程 MQ（RabbitMQ / Pulsar） | **`IVivOutbox`** | `VivConsumer<T>` | 跨进程、fanout、**与业务写同事务**（可靠版，见 `### Outbox（发件箱）`） |
 | `NanaLocalEvent` | Wolverine 本地队列 | `IVivLocalEventPublisher` | `VivLocalConsumer<T>` | 进程内、**点对点**、异步、**独立 DI 作用域** |
 | `LocalEvent` | 本地总线 | `IVivLocalEventBus` | `LocalEventHandler<T>` | 进程内、fanout、同步、**同 DI 作用域** |
 
@@ -468,7 +476,7 @@ Business-layer services and repositories are registered via **type scanning** dr
 
 **与跨进程那条线完全解耦（自带一整套类型，一个现有文件都不碰）**：`IVivLocalEventPublisher` 是独立接口（不是往 `IVivEventPublisher` 加方法 —— 那会破坏它的全部实现者）；`NanaLocalEventPublisher` / `VivLocalConsumer<T>` / `VivLocalConsumerDependency` 同理。本地这条线不引用 `IVivEventPublisher` / `VivConsumer` / `IDistributedLock`。要「一个事件触发多个反应」用 `LocalEvent` + 本地总线（fanout），本地队列是**一事件一消费者**。
 
-- **⚠️ `NanaLocalEvent` 是 `NanaEvent` 的平行根，绝不是子类**：`VivWolverineConfigurationExtensions` 对**每个 `NanaEvent` 子类**都注册 `PublishMessage(env).ToRabbitExchange(...)`，一旦继承，所有本地事件被绑死成跨进程语义、`PublishAsync` **双发**（MQ + 本地队列），编译期毫无提示。名字带 Nana 极易顺手写 `: NanaEvent`，故有防回归测试钉死（`NanaLocalEventTests.NanaLocalEvent是空标记基类_且与NanaEvent互不继承`）。同理 `NanaEnvelope<T>` 约束写死 `where T : NanaEvent`，改不得，本地队列用自己的 `NanaLocalEnvelope<T>`。
+- **⚠️ `NanaLocalEvent` 是 `NanaEvent` 的平行根，绝不是子类**：`VivWolverineConfigurationExtensions` 对**每个 `NanaEvent` 子类**都注册跨进程 MQ 发布路由，一旦继承，所有本地事件被绑死成跨进程语义、`PublishAsync` **双发**（MQ + 本地队列），编译期毫无提示。名字带 Nana 极易顺手写 `: NanaEvent`，故有防回归测试钉死（`NanaLocalEventTests.NanaLocalEvent是空标记基类_且与NanaEvent互不继承`）。同理 `NanaEnvelope<T>` 约束写死 `where T : NanaEvent`，改不得，本地队列用自己的 `NanaLocalEnvelope<T>`。
 - **拓扑与注册**：`AddVivWolverine` 内扫 `ScanTypes<NanaLocalEvent>()` 逐条 `opts.LocalQueue({EventName}LocalQueue)` + `PublishMessage(NanaLocalEnvelope<T>).ToLocalQueue(queue)`（`NanaRegister.GetLocalQueueName`，与 `GetQueueName`/`GetExchangeName` 共用 `StripEventSuffix`）。**按全部子类扫描而非按消费者反推** —— 与跨进程那段对称，保证「发布必有路由」，否则无消费者的本地事件会落进 Wolverine 约定路由。**消费端循环零改动**：`Discovery.IncludeType` 在 `ExtractMessageType` 之前调用，`VivLocalConsumer<T>` 子类返回 `null` 走 `continue`，Wolverine 已能发现其 `HandleAsync`（与现有消费者同一目录即可）。`AddViv()` 里 `AddScoped<IVivLocalEventPublisher, NanaLocalEventPublisher>()`。**`NanaOptions` 不加任何新配置项** —— 没有本地事件时循环空转，零成本。
 - **孤儿告警**：无消费者的本地事件没有 RabbitMQ「无绑定队列即丢弃」那种兜底，就是真堆内存。注册期拿不到 logger（`VivLocator` 未初始化），故扫描结论存 `NanaRegister` 静态（`LocalEventTypeCount` / `OrphanLocalEvents` / `RecordLocalQueueScan`），由 `NanaLocalEventPublisher` 首次构造时打一次启动日志 + 逐个 Warning（照 `LocalEventBus`「未分发」Warning 的先例）。
 - **`HandleAsync` 与 `VivConsumer` 的差异只有两处**：**无 Redis 消费锁段**（进程内点对点、无 fanout，不存在多实例抢锁），故也**无 `catch (DistributedLockException)`**。其余一致：从信封水合 `IVivContext`、盖 `LockHolderContext`（信封 `HolderId` 优先，无则回落 `MessageId`，**不用 TraceId**）、`Success` 确认 / `Requeue` 抛 `VivRequeueException` / 失败记日志丢弃、`finally` 清理上下文。

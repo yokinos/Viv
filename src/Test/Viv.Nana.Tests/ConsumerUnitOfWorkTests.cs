@@ -5,6 +5,7 @@ using Viv.Fakes;
 using Viv.Nana;
 using Viv.Nana.Core;
 using Viv.Nana.Options;
+using Viv.Nana.Local;
 
 namespace Viv.Nana.Tests;
 

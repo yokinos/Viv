@@ -5,7 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RabbitMQ.Client;
 using Viv.Nana.Options;
 
-namespace Viv.Engine.HealthChecks
+namespace Viv.Nana.Transport.RabbitMq
 {
     /// <summary>
     /// RabbitMQ 连通性检查：建一条真连接、握手成功才判健康，用完立刻关。
@@ -28,7 +28,8 @@ namespace Viv.Engine.HealthChecks
 
         public RabbitMqHealthCheck(NanaOptions options)
         {
-            _uri = BuildUri(options);
+            // 拼 URI 的规则收在 RabbitMqOptions.BuildUri，与 Wolverine 那边共用同一处（避免一边连得上一边连不上）
+            _uri = (options.RabbitMq ?? new RabbitMqOptions()).BuildUri();
         }
 
         public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
@@ -86,19 +87,6 @@ namespace Viv.Engine.HealthChecks
             {
                 // 见方法注释：here be no dragons worth reporting
             }
-        }
-
-        /// <summary>
-        /// 与 <c>VivWolverineConfigurationExtensions</c> 拼 URI 的规则保持一致：用户名/密码要转义
-        /// （密码里带 @ 或 : 是常见配置），vhost 去掉前导斜杠。两边规则一旦不一致，
-        /// 会出现「Wolverine 连得上、健康检查连不上」的假红。
-        /// </summary>
-        private static Uri BuildUri(NanaOptions options)
-        {
-            var vhost = options.VirtualHost.TrimStart('/');
-            return new Uri(
-                $"amqp://{Uri.EscapeDataString(options.UserName)}:{Uri.EscapeDataString(options.Password)}" +
-                $"@{options.Host}:{options.Port}/{vhost}");
         }
     }
 }

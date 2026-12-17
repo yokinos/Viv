@@ -100,6 +100,7 @@ namespace Viv.Engine.Filter
                 {
                     VivConnType.Redis => ApiResultCode.CacheError,
                     VivConnType.RabbitMQ => ApiResultCode.MqError,
+                    VivConnType.Pulsar => ApiResultCode.MqError,
                     VivConnType.Mqtt => ApiResultCode.MqError,
                     _ => ApiResultCode.DatabaseError
                 };

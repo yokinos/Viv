@@ -2,6 +2,7 @@ using Viv.Contracts.Events;
 using Viv.Contracts.Exceptions;
 using Viv.Contracts.Interface;
 using Viv.Nana;
+using Viv.Nana.Local;
 
 namespace Viv.Fakes;
 

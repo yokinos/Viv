@@ -33,10 +33,11 @@ namespace Viv.Nana
     ///    Fail(IsRequeue:true) 抛 <see cref="VivRequeueException"/>，由 AddVivWolverine 配的 RetryWithCooldown 控制，
     ///    默认 NanaOptions.RetryCount 次，5s 起指数退避、上限 60s，耗尽转死信。
     ///    返回 Fail(IsRequeue:false) 只记错误日志，ACK 直接丢弃，不重试。
-    /// ② RabbitMQ 延迟重投（业务主动延迟）—— 调 <see cref="RedeliverAsync"/>，投的是原信封本身，
-    ///    经延迟交换机在 delay 后送回 fanout 交换机；不新建信封 —— 新建会丢 MessageId / ReDeliverCount / Context，
-    ///    消费端那把去重锁的 Key 就没了。ReDeliverCount 自增、携带 DelaySecond，原消息直接 ACK，
-    ///    重投出去的那份才是重试；超过 NanaOptions.RetryCount 上限则丢弃。
+    /// ② MQ 延迟重投（业务主动延迟）—— 调 <see cref="RedeliverAsync"/>，投的是原信封本身，
+    ///    经 broker 延迟后按原路由重新投递（RabbitMQ 延迟交换机 / Pulsar DeliverAfter）；不新建信封 ——
+    ///    新建会丢 MessageId / ReDeliverCount / Context，消费端那把去重锁的 Key 就没了。
+    ///    ReDeliverCount 自增、携带 DelaySecond，原消息直接 ACK，重投出去的那份才是重试；
+    ///    超过 NanaOptions.RetryCount 上限则丢弃。
     ///    fanout 下所有订阅服务各收一份，靠消费锁保证同服务只处理一次。
     ///
     /// 锁服务异常（DistributedLockException）重新抛给 Wolverine，由全局重试 + 死信兜底；
@@ -235,8 +236,8 @@ namespace Viv.Nana
         }
 
         /// <summary>
-        /// 延迟重投当前消息：ReDeliverCount+1 并携带 DelaySecond，经 RabbitMQ 延迟交换机在 delay 后
-        /// 重新投递到 fanout 交换机（各订阅服务各收一份，谁爱消费谁消费；同服务只执行一次由消费锁保证）。
+        /// 延迟重投当前消息：ReDeliverCount+1 并携带 DelaySecond，经 MQ 延迟投递在 delay 后
+        /// 重新投递给各订阅服务（RabbitMQ：延迟交换机 → fanout；Pulsar：DeliverAfter → 各服务订阅；
         /// 返回 Success 时原消息正常确认（ack），重投的新副本才是重试——业务直接返回本方法结果即可。
         /// 超过重投上限（NanaOptions.RetryCount）
         /// 返回 Failed(IsRequeue:false)，消息丢弃不回队。

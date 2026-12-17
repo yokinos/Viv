@@ -2,7 +2,7 @@ using Viv.Contracts.Attributes;
 using Viv.Contracts.Interface;
 using Viv.Log;
 
-namespace Viv.Nana
+namespace Viv.Nana.Local
 {
     /// <summary>
     /// VivLocalConsumer 所依赖的注入。

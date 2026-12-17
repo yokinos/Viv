@@ -23,6 +23,8 @@ using Viv.Momo.Enums;
 using Viv.Momo.Interface;
 using Viv.Nana;
 using Viv.Nana.Core;
+using Viv.Nana.Local;
+using Viv.Nana.Transport;
 using Viv.Nana.Mqtt;
 using Viv.Nana.Saga;
 using Viv.Outbox;
@@ -143,7 +145,8 @@ namespace Viv.Engine
                 RegisterSagaDbContext(services, options);
             }
 
-            // 注册 Wolverine + RabbitMQ（Saga 类型传进去；VivWolverineConfigurationExtensions 内部含队列路由/失败策略）
+            // 注册 Wolverine + MQ 传输（RabbitMQ / Pulsar 由 NanaOption.Provider 选；
+            // Saga 类型传进去；VivWolverineConfigurationExtensions 内部含队列路由/失败策略）
             services.AddVivWolverine(options.NanaOption, enableSaga ? sagaTypes : null, [typeof(IVivOutbox)]);
             services.AddScoped<IVivEventPublisher, NanaEventPublisher>();
             // 本地事件发布器（进程内本地队列），与上面跨进程那条是平行的两条线，互不引用
@@ -243,7 +246,9 @@ namespace Viv.Engine
 
             if (options.NanaOption is { IsEnabled: true })
             {
-                builder.AddCheck("rabbitmq", new RabbitMqHealthCheck(options.NanaOption), tags: ["ready"]);
+                // 按 Provider 选 RabbitMQ / Pulsar 探活（检查名：rabbitmq / pulsar）
+                var (name, check) = NanaHealthChecks.Create(options.NanaOption);
+                builder.AddCheck(name, check, tags: ["ready"]);
             }
         }
 

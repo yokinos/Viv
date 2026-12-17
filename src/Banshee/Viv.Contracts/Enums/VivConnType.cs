@@ -14,5 +14,7 @@ namespace Viv.Contracts.Enums
         Oracle,
         MongoDB,
         Mqtt,
+        /// <summary>Pulsar（MQ 传输，Provider = Pulsar 时发布失败包这个类型）</summary>
+        Pulsar,
     }
 }

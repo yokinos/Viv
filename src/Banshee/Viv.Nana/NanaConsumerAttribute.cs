@@ -3,11 +3,17 @@ using System;
 namespace Viv.Nana
 {
     /// <summary>
-    /// 消费者队列接线特性，标在 <see cref="VivConsumer{T}"/> 子类上，框架扫描时应用到该消费者对应的队列监听。
+    /// 消费者接线特性，标在 <see cref="VivConsumer{T}"/> 子类上，框架扫描时应用到该消费者对应的监听端点。
     /// 特性缺席时用框架默认值。
     ///
-    /// 三个数值属性与 <see cref="Topology"/> 都落到 <c>RabbitMqQueue</c> 上，是这个消费者接线方式的唯一声明点。
-    /// <see cref="ConsumerCount"/> &gt; 1 会失去同一队列内的严格顺序（RabbitMQ 多通道轮询分发）；
+    /// 三个数值属性与 <see cref="Topology"/> 都落到具体传输的端点配置上
+    /// （RabbitMQ：<c>RabbitMqQueue</c>；Pulsar：<c>PulsarListenerConfiguration</c>），
+    /// 是这个消费者接线方式的唯一声明点。各传输的映射：
+    /// RabbitMQ — <see cref="ConsumerCount"/> = ListenerCount，<see cref="PrefetchCount"/> = PreFetchCount
+    /// （basic.qos），<see cref="MaximumParallelMessages"/> = MaxDegreeOfParallelism；
+    /// Pulsar — <see cref="PrefetchCount"/> = ReceiverQueueSize，<see cref="MaximumParallelMessages"/> = 端点并行度，
+    /// <see cref="ConsumerCount"/> 无对应概念（Shared 订阅靠多实例分摊），配了启动期直接抛。
+    /// <see cref="ConsumerCount"/> &gt; 1 会失去同一队列/订阅内的严格顺序（多监听器/多消费者轮询分发）；
     /// 同服务只执行一次由 <see cref="VivConsumer{T}"/> 基类取 Redis 锁保证。
     /// </summary>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]

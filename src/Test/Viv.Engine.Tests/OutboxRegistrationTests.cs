@@ -36,9 +36,7 @@ public class OutboxRegistrationTests
                 MasterConnectionString = "server=localhost;database=viv_test;user id=sa;password=x",
             },
             OutboxOption = new OutboxOptions { EnableDispatcher = enableDispatcher },
-            NanaOption = withNana
-                ? new NanaOptions { Host = "localhost", Port = 5672, UserName = "guest", Password = "guest" }
-                : null,
+            NanaOption = withNana ? new NanaOptions() : null,
         };
     }
 

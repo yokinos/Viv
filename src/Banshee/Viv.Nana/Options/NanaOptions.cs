@@ -11,29 +11,20 @@ namespace Viv.Nana.Options
         public bool IsEnabled { get; set; } = true;
 
         /// <summary>
-        /// RabbitMQ 主机地址
+        /// MQ 传输选择。默认 <see cref="MqProvider.RabbitMq"/>；
+        /// 选 Pulsar 时读 <see cref="Pulsar"/> 子节，选 RabbitMq 时读 <see cref="RabbitMq"/>。
         /// </summary>
-        public string Host { get; set; } = "localhost";
+        public MqProvider Provider { get; set; } = MqProvider.RabbitMq;
 
         /// <summary>
-        /// RabbitMQ 端口
+        /// RabbitMQ 连接配置（<see cref="Provider"/> = RabbitMq 时生效）
         /// </summary>
-        public int Port { get; set; } = 5672;
+        public RabbitMqOptions RabbitMq { get; set; } = new();
 
         /// <summary>
-        /// RabbitMQ 用户名
+        /// Pulsar 连接与多租户路由配置（<see cref="Provider"/> = Pulsar 时生效）
         /// </summary>
-        public string UserName { get; set; } = "guest";
-
-        /// <summary>
-        /// RabbitMQ 密码
-        /// </summary>
-        public string Password { get; set; } = "guest";
-
-        /// <summary>
-        /// RabbitMQ 虚拟主机
-        /// </summary>
-        public string VirtualHost { get; set; } = "/";
+        public PulsarOptions Pulsar { get; set; } = new();
 
         /// <summary>
         /// 消费失败后的重试次数
@@ -41,7 +32,7 @@ namespace Viv.Nana.Options
         public int RetryCount { get; set; } = 3;
 
         /// <summary>
-        /// 实例标识，<see cref="ConsumerTopology.PerInstance"/> 队列名的最后一段。
+        /// 实例标识，<see cref="ConsumerTopology.PerInstance"/> 队列/订阅名的最后一段。
         /// </summary>
         public string? InstanceId { get; set; }
 
@@ -59,5 +50,11 @@ namespace Viv.Nana.Options
         /// Saga 持久化数据库连接字符串（不配则不启用 Saga）
         /// </summary>
         public string? SagaConnectionString { get; set; }
+    }
+
+    public enum MqProvider
+    {
+        RabbitMq = 0,
+        Pulsar = 1
     }
 }

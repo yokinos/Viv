@@ -1,6 +1,7 @@
 using System.Reflection;
 using Viv.Contracts.Interface;
 using Viv.Contracts.Models;
+using Viv.Nana.Local;
 
 namespace Viv.Nana.Tests
 {

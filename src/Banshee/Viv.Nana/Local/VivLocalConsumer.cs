@@ -7,7 +7,7 @@ using Viv.Delusion;
 using Viv.Log;
 using Viv.Nana.Core;
 
-namespace Viv.Nana
+namespace Viv.Nana.Local
 {
     /// <summary>
     /// Viv 本地队列消费者基类 — 封装消息上下文、异常与重试编排。

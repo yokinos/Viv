@@ -1,16 +1,18 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Viv.Contracts;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
+using Viv.Nana.Local;
 using Viv.Nana.Options;
+using Viv.Nana.Transport.Pulsar;
 
 namespace Viv.Nana
 {
     public static class NanaRegister
     {
         /// <summary>
-        /// 扫描并返回消费者类型清单（供 Wolverine 显式 IncludeType + ListenToRabbitQueue 注册）
+        /// 扫描并返回消费者类型清单（供 Wolverine 显式 IncludeType + 传输适配器注册监听端点）
         /// </summary>
         public static List<Type> ScanConsumerTypes(List<FilterTypeOptions> consumerTypes)
         {
@@ -58,6 +60,26 @@ namespace Viv.Nana
         {
             var baseName = $"{GetQueueName(messageType)}.{serviceName}";
             if (!broadcast) return baseName;
+
+            var id = string.IsNullOrWhiteSpace(instanceId) ? InstanceId : NormalizeInstanceId(instanceId);
+            return $"{baseName}.{id}";
+        }
+
+        /// <summary>
+        /// Pulsar topic 名：<c>{EventName}Topic</c>（去 Event 后缀）。完整路径由
+        /// <see cref="PulsarNamespaceRef.TopicPath(string)"/> 拼成 <c>persistent://{tenant}/{namespace}/{topic}</c>。
+        /// </summary>
+        public static string GetPulsarTopicName(Type messageType) => $"{StripEventSuffix(messageType)}Topic";
+
+        /// <summary>
+        /// Pulsar 订阅名。默认 <c>{EventName}Subscription.{ServiceName}</c>（Shared 订阅，同服务多副本竞争消费）；
+        /// perInstance 时追加 <c>.{InstanceId}</c>，每实例一条独立订阅，fanout 复制 N 份。
+        /// </summary>
+        /// <param name="instanceId">null = 用 <see cref="InstanceId"/>；显式传入是为了让名字生成可单测</param>
+        public static string GetPulsarSubscriptionName(Type messageType, string serviceName, bool perInstance = false, string? instanceId = null)
+        {
+            var baseName = $"{StripEventSuffix(messageType)}Subscription.{serviceName}";
+            if (!perInstance) return baseName;
 
             var id = string.IsNullOrWhiteSpace(instanceId) ? InstanceId : NormalizeInstanceId(instanceId);
             return $"{baseName}.{id}";
@@ -118,12 +140,12 @@ namespace Viv.Nana
         }
 
         /// <summary>
-        /// 注册期扫到的广播队列名。注册期 <c>VivLocator</c> 未初始化、拿不到 logger，先存下来由宿主启动后输出；
-        /// 两个副本的队列名相同就说明实例标识撞了。
+        /// 注册期扫到的广播地址名（RabbitMQ：队列名；Pulsar：订阅名）。注册期 <c>VivLocator</c> 未初始化、拿不到 logger，先存下来由宿主启动后输出；
+        /// 两个副本的地址相同就说明实例标识撞了。
         /// </summary>
         public static IReadOnlyList<string> BroadcastQueues { get; private set; } = [];
 
-        /// <summary>记录广播队列名（只由 <c>AddVivWolverine</c> 的消费方注册段调用）</summary>
+        /// <summary>记录广播地址名（只由 <c>AddVivWolverine</c> 的消费方注册段调用）</summary>
         public static void RecordBroadcastQueues(IReadOnlyList<string> broadcastQueues)
         {
             BroadcastQueues = broadcastQueues;
@@ -144,7 +166,7 @@ namespace Viv.Nana
 
         /// <summary>
         /// 有事件类型、却扫不到消费者的本地事件（元素形如 "XxxEvent → XxxLocalQueue"）。
-        /// 本地队列没有 RabbitMQ 那种「fanout 无绑定队列即丢弃」的兜底，无消费者就是消息进队列后无人处理，
+        /// 本地队列没有跨进程 MQ 那种「fanout 无绑定队列即丢弃」的兜底，无消费者就是消息进队列后无人处理，
         /// 启动时必须留痕，绝不静默吞。
         /// </summary>
         public static IReadOnlyList<string> OrphanLocalEvents { get; private set; } = [];

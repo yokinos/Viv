@@ -2,7 +2,7 @@ using System;
 using Viv.Contracts.Models;
 using Viv.Delusion.Magic;
 
-namespace Viv.Nana
+namespace Viv.Nana.Local
 {
     /// <summary>
     /// 本地队列信封 —— 与 <see cref="NanaEnvelope{T}"/> 同形，但约束指向 <see cref="NanaLocalEvent"/>。

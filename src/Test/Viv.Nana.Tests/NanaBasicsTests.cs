@@ -112,11 +112,19 @@ namespace Viv.Nana.Tests
         public void 默认连接配置()
         {
             var o = new NanaOptions();
-            Assert.Equal("localhost", o.Host);
-            Assert.Equal(5672, o.Port);
-            Assert.Equal("guest", o.UserName);
-            Assert.Equal("guest", o.Password);
-            Assert.Equal("/", o.VirtualHost);
+            Assert.Equal(MqProvider.RabbitMq, o.Provider);
+            Assert.Equal("localhost", o.RabbitMq.Host);
+            Assert.Equal(5672, o.RabbitMq.Port);
+            Assert.Equal("guest", o.RabbitMq.UserName);
+            Assert.Equal("guest", o.RabbitMq.Password);
+            Assert.Equal("/", o.RabbitMq.VirtualHost);
+            Assert.Equal("pulsar://localhost:6650", o.Pulsar.ServiceUrl);
+            Assert.Null(o.Pulsar.AdminUrl);
+            Assert.Equal("public", o.Pulsar.Tenant);
+            Assert.Equal("default", o.Pulsar.Namespace);
+            Assert.Null(o.Pulsar.AuthToken);
+            Assert.Null(o.Pulsar.TenantRouter);
+            Assert.Empty(o.Pulsar.Routes);
             Assert.Equal(3, o.RetryCount);
             Assert.Empty(o.ConsumerTypes);
             Assert.Equal(DatabaseSourceType.PostgreSQL, o.SagaDatabaseSource);

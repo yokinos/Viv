@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Viv.Contracts.Attributes;
 using Viv.Nana;
+using Viv.Nana.Local;
 
 namespace Viv.Engine.UnitOfWork
 {

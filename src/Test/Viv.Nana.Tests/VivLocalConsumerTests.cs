@@ -4,6 +4,7 @@ using Viv.Contracts.Exceptions;
 using Viv.Contracts.Models;
 using Viv.Fakes;
 using Viv.Nana.Core;
+using Viv.Nana.Local;
 
 namespace Viv.Nana.Tests
 {

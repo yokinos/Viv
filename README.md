@@ -37,7 +37,7 @@
 - **多租户隔离** — `Org > Company > Tenant` 分层；`IVivContext`（AsyncLocal）承载身份，EF 全局过滤、Dapper 自动追加租户条件
 - **统一认证（SignGate）** — 所有 token 由登录中心统一签发；RS256 非对称密钥，中心持私钥、网关与下游只配公钥验签；会话与刷新令牌轮换存 Redis，支持注销吊销与 JWKS
 - **数据访问** — EF Core + Dapper 混合；读写分离、软删除、事务、按实体同步表结构
-- **消息** — Wolverine + RabbitMQ 发布订阅（fanout，每个服务一条独立队列）、消费锁、延迟重投、死信
+- **消息** — Wolverine + 可切换 MQ（RabbitMQ / Pulsar）发布订阅（fanout，每个服务一条独立队列/订阅）、消费锁、延迟重投、死信
 - **可靠投递** — Outbox 与业务写入同事务；Inbox 按消息级/业务级两族键去重
 - **异步任务** — Skirk：长任务持久化、认领执行、进度上报、协作式取消、幂等入队
 - **缓存与锁** — Redis 多库路由、Cache-Aside、分布式锁（可重入 + 自动续期）
@@ -67,7 +67,7 @@
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - PostgreSQL 16+ 或 SQL Server 2022+
-- Redis 7.x、RabbitMQ 4.x（不用的子系统可以不配，对应节点写 null）
+- Redis 7.x、RabbitMQ 4.x 或 Pulsar（按 `NanaOption.Provider` 选；不用的子系统可以不配，对应节点写 null）
 
 依赖中间件可以用 [docker/docker-compose.yml](docker/docker-compose.yml) 一键拉起（Seq / Redis / SQL Server / RabbitMQ / EMQX / Caddy）。
 **它只管中间件，不含业务服务** —— API / Worker / Gateway 一律由 Aspire 编排启动，职责见 [docker/README.md](docker/README.md)。
@@ -123,7 +123,7 @@ JSON 配置中 PEM 的换行需要写成 `\n`。SignGate 自身也要配置 `Pub
 ```
 TokenOption.PrivateKey、EnvOption.InternalToken、S3Option.AccessKey/SecretKey、
 LogOption.SeqApiKey、CacheOption.RedisOptions.ConnectionString/Password、
-DatabaseOption.MasterConnectionString、NanaOption.Password/SagaConnectionString
+DatabaseOption.MasterConnectionString、NanaOption.RabbitMq.Password/SagaConnectionString
 ```
 
 三处来源按环境补：
@@ -391,7 +391,7 @@ builder.RunVivGateway(app => app.MapDefaultEndpoints());
 | `CacheOption` | Redis 连接、模式、多库分配 | 支持 Standalone / Cluster / Sentinel |
 | `LogOption` | Serilog、Seq | `LogType` 非 Serilog = 静默实现（仍注册 `ILoggerContract`） |
 | `DatabaseOption` | 方言、读写分离、实体扫描、慢查询阈值 | Outbox / Skirk / Inbox 的前置 |
-| `NanaOption` | RabbitMQ、消费类型、重试、Saga | |
+| `NanaOption` | MQ 传输（`Provider`: RabbitMq/Pulsar）+ `RabbitMq`/`Pulsar` 子配置、消费类型、重试、Saga | |
 | `OutboxOption` | 发件箱投递器、保留期 | `EnableDispatcher = false` = 只写不投 |
 | `InboxOption` | Inbox 清理保留期 | 真门是 `DatabaseOption`，见下方例外 |
 | `MqttOption` | MQTT 连接 | 与 `NanaOption` 独立，互不影响 |

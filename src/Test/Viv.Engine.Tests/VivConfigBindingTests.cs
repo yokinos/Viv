@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Viv.Engine;
 using Viv.Keke;
 using Viv.Momo.Options;
+using Viv.Nana.Options;
 
 namespace Viv.Engine.Tests;
 
@@ -42,7 +43,19 @@ public class VivConfigBindingTests
                 }
               ]
             },
-            "NanaOption": { "Host": "h", "Port": 5672, "UserName": "u", "Password": "p", "VirtualHost": "v", "RetryCount": 3, "ConsumerTypes": [], "SagaDatabaseSource": 0, "SagaConnectionString": "s" },
+            "NanaOption": {
+              "Provider": "Pulsar",
+              "RabbitMq": { "Host": "h", "Port": 5672, "UserName": "u", "Password": "p", "VirtualHost": "v" },
+              "Pulsar": {
+                "ServiceUrl": "pulsar://p:6650",
+                "AdminUrl": "http://p:8080",
+                "Tenant": "t1",
+                "Namespace": "ns1",
+                "AuthToken": "tok",
+                "Routes": [ { "AppId": 7, "Tenant": "t2", "Namespace": "ns2" } ]
+              },
+              "RetryCount": 3, "ConsumerTypes": [], "SagaDatabaseSource": 0, "SagaConnectionString": "s"
+            },
             "OutboxOption": { "EnableDispatcher": true, "PollIntervalSeconds": 7, "BatchSize": 50, "MaxRetryCount": 4, "LeaseSeconds": 30, "AutoCreateTable": false, "RetentionDays": 3 },
             "TokenOption": null,
             "TickOption": null,
@@ -96,9 +109,21 @@ public class VivConfigBindingTests
         Assert.Equal("Viv.Momo.Interface.IEntity, Viv.Momo, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null", entity.BaseType);
         Assert.Equal(typeof(Viv.Momo.Interface.IEntity), Type.GetType(entity.BaseType!));
 
-        // NanaOption（数值/数组）
-        Assert.Equal(5672, options.NanaOption!.Port);
-        Assert.Equal("u", options.NanaOption.UserName);
+        // NanaOption（Provider 枚举按名字绑定 + RabbitMq/Pulsar 子节 + 数组）
+        Assert.Equal(MqProvider.Pulsar, options.NanaOption!.Provider);
+        Assert.Equal(5672, options.NanaOption.RabbitMq.Port);
+        Assert.Equal("u", options.NanaOption.RabbitMq.UserName);
+        Assert.Equal("pulsar://p:6650", options.NanaOption.Pulsar.ServiceUrl);
+        Assert.Equal("http://p:8080", options.NanaOption.Pulsar.AdminUrl);
+        Assert.Equal("t1", options.NanaOption.Pulsar.Tenant);
+        Assert.Equal("ns1", options.NanaOption.Pulsar.Namespace);
+        Assert.Equal("tok", options.NanaOption.Pulsar.AuthToken);
+        Assert.Null(options.NanaOption.Pulsar.TenantRouter);
+        var route = Assert.Single(options.NanaOption.Pulsar.Routes);
+        Assert.Equal(7, route.AppId);
+        Assert.Null(route.SubjectId);
+        Assert.Equal("t2", route.Tenant);
+        Assert.Equal("ns2", route.Namespace);
         Assert.Empty(options.NanaOption.ConsumerTypes);
 
         // OutboxOption（发件箱：数值 / bool）
@@ -113,6 +138,25 @@ public class VivConfigBindingTests
         // KekeOption（null 子节点）
         Assert.True(options.KekeOption!.EnableHttp);
         Assert.Null(options.KekeOption.GrpcOption);
+    }
+
+    /// <summary>
+    /// appsettings 里 Provider 写的是品牌大小写 "RabbitMQ"，枚举成员是 RabbitMq —— 配置绑定按名字不区分大小写。
+    /// </summary>
+    [Fact]
+    public void NanaOption_Provider按名字绑定不区分大小写()
+    {
+        const string json = """
+        { "VivOptions": { "NanaOption": { "Provider": "RabbitMQ", "RabbitMq": { "Host": "h" } } } }
+        """;
+        var config = new ConfigurationBuilder()
+            .AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(json)))
+            .Build();
+
+        var options = VivConfigLoader.Load(config);
+
+        Assert.Equal(MqProvider.RabbitMq, options.NanaOption!.Provider);
+        Assert.Equal("h", options.NanaOption.RabbitMq.Host);
     }
 
     /// <summary>
