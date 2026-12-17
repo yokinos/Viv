@@ -13,7 +13,6 @@ namespace Viv.Nana.Local
     /// 本类是 <see cref="NanaEvent"/> 的平行根，不是子类，绝不可继承它 ——
     /// Wolverine 给每个 NanaEvent 子类都注册了跨进程 MQ 发布路由，继承会让每次发布双发（MQ + 本地队列），且编译期毫无提示。
     /// </summary>
-    [System.Serializable]
     public abstract class NanaLocalEvent
     {
     }
