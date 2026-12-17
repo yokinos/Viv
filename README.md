@@ -6,7 +6,7 @@
 
 # Viv
 
-**基于 .NET 10 的微服务基础设施框架** — 数据访问、消息、缓存、长连接、网关、可观测性一次装配。
+**基于 .NET 10 的微服务基础设施框架** — 数据访问、消息、认证、缓存、长连接、网关、可观测性一次装配。
 
 业务侧只写 **实体 + Service + Repository + Handler**，框架负责扫描注册、租户隔离、统一响应、事务与投递语义。
 
@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql" />
   <img src="https://img.shields.io/badge/SQL_Server-2022-CC2927?style=flat&logo=microsoftsqlserver" />
   <img src="https://img.shields.io/badge/Redis-7.x-DC382D?style=flat&logo=redis" />
-  <img src="https://img.shields.io/badge/RabbitMQ-3.x-FF6600?style=flat&logo=rabbitmq" />
+  <img src="https://img.shields.io/badge/RabbitMQ-4.x-FF6600?style=flat&logo=rabbitmq" />
   <img src="https://img.shields.io/badge/Aspire-13.x-8250DF?style=flat&logo=dotnet" />
 </p>
 
@@ -35,13 +35,14 @@
 ## 核心能力
 
 - **多租户隔离** — `Org > Company > Tenant` 分层；`IVivContext`（AsyncLocal）承载身份，EF 全局过滤、Dapper 自动追加租户条件
+- **统一认证（SignGate）** — 所有 token 由登录中心统一签发；RS256 非对称密钥，中心持私钥、网关与下游只配公钥验签；会话与刷新令牌轮换存 Redis，支持注销吊销与 JWKS
 - **数据访问** — EF Core + Dapper 混合；读写分离、软删除、事务、按实体同步表结构
 - **消息** — Wolverine + RabbitMQ 发布订阅（fanout，每个服务一条独立队列）、消费锁、延迟重投、死信
 - **可靠投递** — Outbox 与业务写入同事务；Inbox 按消息级/业务级两族键去重
 - **异步任务** — Skirk：长任务持久化、认领执行、进度上报、协作式取消、幂等入队
 - **缓存与锁** — Redis 多库路由、Cache-Aside、分布式锁（可重入 + 自动续期）
 - **长连接** — Kinna：连接表、租约、Ack/Resync 投递水位、单客户端单连接、上行限流、健康检查
-- **网关** — YARP 反向代理；路由自动生成、短名可配置；JWT 解析 + `x-request-token` HMAC 验签
+- **网关** — YARP 反向代理；路由自动生成、短名可配置；RS256 公钥验签 + `x-request-token` HMAC 签名
 - **跨服务通信** — HTTP + gRPC，服务发现，`x-viv-*` 上下文透传
 - **可观测性** — `/health` + `/alive`、`Viv.*` Meter、`IVivMeter` 进程内读数、db/redis/mq 链路 span、慢查询日志
 - **工程化** — 中央包管理、Aspire 编排、OpenTelemetry + Seq、TickerQ 调度、源生成器、CLI
@@ -52,6 +53,7 @@
 
 - [快速开始](#快速开始)
 - [配置与凭据](#配置与凭据)
+- [认证与登录中心：SignGate](#认证与登录中心signgate)
 - [架构](#架构)
 - [框架用法](#框架用法)
 - [测试与 CI](#测试与-ci)
@@ -65,7 +67,7 @@
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - PostgreSQL 16+ 或 SQL Server 2022+
-- Redis 7.x、RabbitMQ 3.x（不用的子系统可以不配，对应节点写 null）
+- Redis 7.x、RabbitMQ 4.x（不用的子系统可以不配，对应节点写 null）
 
 依赖中间件可以用 [docker/docker-compose.yml](docker/docker-compose.yml) 一键拉起（Seq / Redis / SQL Server / RabbitMQ / EMQX / Caddy）。
 **它只管中间件，不含业务服务** —— API / Worker / Gateway 一律由 Aspire 编排启动，职责见 [docker/README.md](docker/README.md)。
@@ -76,7 +78,7 @@
 # 构建全量（诊断用：-m:1 -nodeReuse:false 可避开并发编译的文件锁问题）
 dotnet build Viv.slnx
 
-# 一键启动全部服务（Aspire 编排，含网关）
+# 一键启动全部服务（Aspire 编排，含 SignGate 与网关）
 dotnet run --project src/Vivian/Viv.Aspire/Viv.Aspire.AppHost
 
 # 或单独启动
@@ -87,6 +89,24 @@ dotnet run --project src/Vivian/Viv.Aspire/Viv.Aspire.Gateway
 # 全量测试
 dotnet test Viv.slnx
 ```
+
+### 本地启动 SignGate 前需要准备的配置
+
+`Viv.SignGate.Api` 入库的 `appsettings.json` 里密钥与连接串为空串，新机器 clone 后需要自备 `appsettings.Development.json`（已被 `.gitignore` 排除）：
+
+- `VivOptions.EnvOption.InternalToken`：与 Apex、Herta、网关使用同一个值（内部请求与内部签发校验都认它）
+- `VivOptions.TokenOption.PrivateKey`、`PublicKey`：一对匹配的 RSA PEM；私钥只放 SignGate
+- `VivOptions.CacheOption.RedisOptions.ConnectionString`：会话与刷新锁使用的 Redis，与其它宿主共用一个库即可
+- `SignGateOption.Providers`：沿用仓库默认的 `apex ← viv.apex.api`、`herta ← viv.herta.api`
+
+Apex / Herta 的 `appsettings.Development.json` 里把 `VivOptions.TokenOption.PublicKey` 填成同一份公钥。本地生成一对密钥：
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out signgate_private.pem
+openssl pkey -in signgate_private.pem -pubout -out signgate_public.pem
+```
+
+JSON 配置中 PEM 的换行需要写成 `\n`。SignGate 自身也要配置 `PublicKey`（用于本宿主的 JwtBearer 注册与 JWKS 发布），只是额外持有 `PrivateKey`。
 
 ### 中央包管理
 
@@ -101,7 +121,7 @@ dotnet test Viv.slnx
 已入库的 `appsettings.json` 里，凭据类字段一律是空串：
 
 ```
-TokenOption.SecretKey、EnvOption.InternalToken、S3Option.AccessKey/SecretKey、
+TokenOption.PrivateKey、EnvOption.InternalToken、S3Option.AccessKey/SecretKey、
 LogOption.SeqApiKey、CacheOption.RedisOptions.ConnectionString/Password、
 DatabaseOption.MasterConnectionString、NanaOption.Password/SagaConnectionString
 ```
@@ -109,19 +129,23 @@ DatabaseOption.MasterConnectionString、NanaOption.Password/SagaConnectionString
 三处来源按环境补：
 
 1. **本地开发** — `appsettings.Development.json`（`.gitignore` 已排除）。按层级合并：同名键覆盖，没写的键仍取 `appsettings.json`；把整个节点写成 `null` 才会整体清空。新机器 clone 后没有这个文件，需要自备。
-2. **生产** — 环境变量，层级用双下划线：`VivOptions__TokenOption__SecretKey`、`VivOptions__EnvOption__InternalToken`、`VivOptions__DatabaseOption__MasterConnectionString`。
+2. **生产** — 环境变量，层级用双下划线：`VivOptions__TokenOption__PrivateKey`（仅 SignGate）、`VivOptions__TokenOption__PublicKey`（所有宿主）、`VivOptions__EnvOption__InternalToken`、`VivOptions__DatabaseOption__MasterConnectionString`。
 3. **不要写回 `appsettings.json`** —— 那份是共享且会提交的。
 
-缺失时是**响亮的失败**：`TokenOption.SecretKey` 为空会让 JwtBearer 注册直接抛 `IDX10720`；连接串为空会在首次使用时报错。
+密钥分工要守住三条：
+
+- **私钥只放 SignGate**；Apex、Herta、Worker、网关只配 `PublicKey` 验签。
+- **`InternalToken` 全链路同值**：网关、各业务服务、SignGate 必须一致，内部签发请求靠它验签。
+- **缺 `PublicKey` 的 API 宿主不会注册 JwtBearer**（等同匿名服务，`[Authorize]` 无意义）；网关与需要鉴权的服务必须配置。
 
 ### 宿主标识
 
-`EnvOption` 里决定"我是谁、显示成什么、挂在网关哪个前缀下"：
+`EnvOption` 里决定“我是谁、显示成什么、挂在网关哪个前缀下”：
 
 ```jsonc
 "EnvOption": {
   "Env": 0,
-  "ServiceName": "viv.apex.api",     // 服务标识（x-viv-serviceName）
+  "ServiceName": "viv.apex.api",     // 服务标识（x-viv-serviceName），SignGate 的 CallerServices 白名单也认它
   "DisplayName": "Viv Apex API",     // OpenAPI / Scalar 标题，缺省回落 ServiceName
   "ShortName": "apex",               // Scalar 里的网关前缀，缺省不设（等同直连服务）
   "MachineId": 2,
@@ -147,6 +171,87 @@ DatabaseOption.MasterConnectionString、NanaOption.Password/SagaConnectionString
 
 ---
 
+## 认证与登录中心：SignGate
+
+**所有 token 由 `Viv.SignGate.Api` 统一签发。** 账号表和凭据校验仍留在各自业务域，SignGate 只负责认证编排之后的签发与会话管理；业务服务不再持有能签 token 的私钥。
+
+### 职责边界
+
+| 角色 | 职责 | 持有的密钥 |
+|---|---|---|
+| 业务 provider（Apex / Herta） | 保留账号表、口令校验、App 授权校验；登录成功后调用 `ISignGateClient.MintAsync` 换取 token；刷新/注销转发中心 | 只配 `PublicKey` |
+| SignGate（`Viv.SignGate.Api`） | 校验调用方内部签名与 provider 白名单；创建会话；签发 access / refresh token；刷新轮换；注销吊销；发布 JWKS | 唯一持有 `PrivateKey` |
+| 网关 / 下游服务 | 本地验签，回填 `x-viv-*` 上下文头；不签发、不在请求路径里回源中心 | 只配 `PublicKey` |
+
+### 流程
+
+```
+登录：
+客户端 → Apex/Herta 的登录接口
+       → provider 校验账号口令 + App 授权（账号数据不离开本域）
+       → ISignGateClient.MintAsync（携带 x-viv-serviceName + x-request-token 内部签名）
+       → SignGate 校验内部签名与 provider 白名单
+       → Redis 写入会话（存 refresh 哈希，不存业务资料）
+       → 返回 { AccessToken, RefreshToken, 过期时间, SessionId }
+
+刷新：
+客户端 → provider 的 refresh 接口
+       → SignGate /refresh（分布式锁内原子轮换 refresh token，旧凭证立即失效）
+       → Apex 额外复核 AppId / UserType / UserId 与账号状态
+
+注销：
+客户端 → provider 的 logout 接口 → SignGate /logout → 吊销会话
+```
+
+### SignGate 端点
+
+| 端点 | 说明 |
+|---|---|
+| `POST /api/signgate/token/internal/mint` | 内部签发，仅接受通过 `x-request-token` 校验、且在 `SignGateOption.Providers[].CallerServices` 白名单内的调用方 |
+| `POST /api/signgate/token/refresh` | 刷新令牌轮换并重新签发 access token；access token 默认 30 分钟 |
+| `POST /api/signgate/token/logout` | 按刷新令牌吊销会话 |
+| `GET /.well-known/jwks.json` | 导出公钥 `n` / `e` / `kid`，供验签方获取公钥 |
+
+### Token 声明
+
+- `userId` / `userName` / `AppId` / `SubjectId` / `UserType`（`EmUserType` 数值）、角色列表
+- `Provider`：签发来源（`apex` / `herta`）
+- `SessionId`：会话 Id，与 Redis 中的会话记录对应
+- `SubjectId` 统一表示**目标应用的数据隔离键**：Apex 管理端映射为归属主体（平台账号取 `VivSubject.PlatformId`），Herta 映射为 `RealmId`，由 provider 计算后传给中心
+
+### 接入方式
+
+客户端调用方（Apex / Herta）只引用 `Viv.SignGate.Proxy`，不引用服务端 `Viv.SignGate.Core`：
+
+```csharp
+builder.Services.Configure<SignGateClientOptions>(
+    builder.Configuration.GetSection(SignGateClientOptions.SectionName));
+builder.Services.AddVivSignGateClient();
+
+// 业务登录
+var minted = await _signGate.MintAsync(new MintTokenRequest
+{
+    Provider = "apex",
+    UserType = (int)user.UserType,
+    UserId = user.Id,
+    AppId = clientAppId,
+    SubjectId = ResolveSubjectId(user),
+    UserName = user.Name ?? string.Empty,
+    Roles = roleCodes,
+});
+```
+
+SignGate 宿主侧：
+
+```csharp
+builder.Services.Configure<SignGateOptions>(builder.Configuration.GetSection("SignGateOption"));
+builder.Services.AddVivSignGate();
+```
+
+`SignGateClientOption` 配置：`BaseUrl` 默认 `http://viv-signgate-api`（Aspire 服务发现解析，非 Aspire 部署必须改成显式地址）、`TimeoutSeconds` 默认 10。调用失败统一返回 `SignGateResult.Failed`，不抛异常、也不降级为本地签发。
+
+---
+
 ## 架构
 
 ### 总览
@@ -169,21 +274,26 @@ DatabaseOption.MasterConnectionString、NanaOption.Password/SagaConnectionString
   └─────┬─────┘      └───────┬──────┘    └────────┬──────┘
         │                    │                    │
         └────────────────────┼────────────────────┘
+                             │  登录 / 刷新 / 注销（内部签发）
+                    ┌────────▼────────┐
+                    │  Viv.SignGate   │  唯一签发者：RS256、会话、刷新轮换、JWKS
+                    │      .Api       │
+                    └────────┬────────┘
                              │
      ┌───────────┬───────────┼───────────┬────────────┐
      │           │           │           │            │
  ┌───▼───┐ ┌─────▼─────┐ ┌───▼───┐ ┌─────▼─────┐ ┌────▼────┐
  │ Momo  │ │   Nana    │ │ Redis │ │  Outbox   │ │  Kinna  │  Banshee 框架层
  │EF+Dao │ │Wolverine  │ │缓存/锁│ │ + Inbox   │ │ 长连接  │
- │多租户 │ │+RabbitMQ  │ │       │ │  + Skirk  │ │         │
+ │多租户 │ │+RabbitMQ  │ │+会话  │ │  + Skirk  │ │         │
  └───────┘ └───────────┘ └───────┘ └───────────┘ └─────────┘
 ```
 
 ### 请求链路
 
 ```
-客户端携带 JWT
- → 网关：剥离客户端伪造的 x-viv-* 头与 query 身份参数 → JwtBearer 验签
+客户端携带 SignGate 签发的 JWT（RS256）
+ → 网关：剥离客户端伪造的 x-viv-* 头与 query 身份参数 → 用 PublicKey 本地验签
  → 从 claims 回填 x-viv-*（含 holder-id），HMAC-SHA256 签名写 x-request-token（≤300s）
  → 下游：VivContextMiddleware 验签通过才信任头 → IVivContext（AsyncLocal）
  → 数据层：EF 全局租户过滤 / Dapper 自动追加 AND TenantId = @TenantId
@@ -191,7 +301,7 @@ DatabaseOption.MasterConnectionString、NanaOption.Password/SagaConnectionString
 ```
 
 上下文头：`x-viv-appId`、`x-viv-subjectId`（= TenantId）、`x-viv-userId`、`x-viv-serviceName`、`x-viv-holder-id`、`x-request-token`。
-签名密钥是 `EnvOption.InternalToken`（网关与所有服务同值，不回落 `TokenOption.SecretKey`）。
+签名密钥是 `EnvOption.InternalToken`（网关与所有服务同值，不复用 JWT 签名密钥）。
 SignalR/WebSocket 升级带不了 Authorization 头，用 `?access_token=<JWT>`。
 
 ### 项目结构
@@ -200,7 +310,7 @@ SignalR/WebSocket 升级带不了 Authorization 头，用 `?access_token=<JWT>`�
 Viv/
 ├── src/
 │   ├── Banshee/                              # 框架层
-│   │   ├── Viv.Contracts/                    # 基础契约（IVivContext、IDependency、IDistributedLock…）
+│   │   ├── Viv.Contracts/                    # 基础契约（IVivContext、IDependency、IDistributedLock、JWT 密钥解析…）
 │   │   ├── Viv.Delusion/                     # 工具：类型扫描、SafeMapper、加密、扩展
 │   │   ├── Viv.Aoi/                          # DI 桥接（VivLocator）+ 内置容器 Paradox
 │   │   ├── Viv.Engine/                       # 核心引擎：配置、AddViv、模块装配清单、启动扩展、网关路由、自检
@@ -210,7 +320,7 @@ Viv/
 │   │   ├── Viv.Outbox/                       # Outbox（事务性投递）+ Inbox（消费幂等）
 │   │   ├── Viv.Skirk/                        # 异步任务：入队、认领执行、进度、取消
 │   │   ├── Viv.Redis/                        # 缓存 + 分布式锁（自动续期）
-│   │   ├── Viv.Sandrone/                     # JWT、S3、二维码
+│   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、二维码
 │   │   ├── Viv.Keke/                         # HTTP + gRPC 客户端/服务端、服务发现
 │   │   ├── Viv.Kinna/                        # 长连接推送框架（连接表、Ack/Resync、限流）
 │   │   ├── Viv.Clockwork/                    # TickerQ 调度
@@ -224,10 +334,13 @@ Viv/
 │   │   ├── Viv.Apex.Proxy/                   # 业务侧 gRPC 代理层（Ports + Contracts）
 │   │   ├── Viv.Generators/、Viv.Meta/        # 应用源生成器与宿主
 │   │   ├── Viv.Apex.Core|Api|Worker/         # Apex 领域
-│   │   ├── Viv.DeepRed.Core|Entity|Api|Worker/ # 预留骨架（暂无代码）
+│   │   ├── Viv.DeepRed.Core|Entity|Api|Worker/ # DeepRed 领域
 │   │   ├── Viv.Herta.Core|Api|Link/          # Herta（Link = SignalR）
 │   │   ├── Viv.Ouroboros.Core|Api|Worker/    # Ouroboros 领域（Agent 编排）
 │   │   ├── Viv.Coser.Api/                    # Coser（TickerQ）
+│   │   ├── Viv.SignGate.Core/                # 登录中心服务端：令牌签发/会话/刷新/JWKS（仅服务端引用）
+│   │   ├── Viv.SignGate.Proxy/               # 登录中心客户端契约与 HTTP 客户端（业务侧只引这个）
+│   │   ├── Viv.SignGate.Api/                 # 登录中心宿主
 │   │   ├── Viv.Toolbox/                      # 控制台工具箱（VivAppBuilder 实例）
 │   │   └── Viv.Aspire/
 │   │       ├── Viv.Aspire.AppHost/
@@ -264,7 +377,7 @@ builder.AddVivGateway(ignoreSslErrors: builder.Environment.IsDevelopment());
 builder.RunVivGateway(app => app.MapDefaultEndpoints());
 ```
 
-`AddVivApi` 依次完成：绑定 `VivOptions` → Autofac 容器 → `AddViv()` → JWT → MVC/JSON/CORS/OpenAPI → 编码注册。
+`AddVivApi` 依次完成：绑定 `VivOptions` → Autofac 容器 → `AddViv()` → JWT（读取 `PublicKey` 验签）→ MVC/JSON/CORS/OpenAPI → 编码注册。
 标题与网关前缀取自 `EnvOption.DisplayName` / `ShortName`，宿主代码不再传名字。
 `RunVivApi` 的 `configure` 回调可追加端点（`app.UseTickerQ()`、`app.MapHub<ChatHub>("/chat")` 等）。
 装配阶段会打一行模块摘要（见下方 [`VivOptions` 各段](#vivoptions-各段)）。
@@ -282,12 +395,14 @@ builder.RunVivGateway(app => app.MapDefaultEndpoints());
 | `OutboxOption` | 发件箱投递器、保留期 | `EnableDispatcher = false` = 只写不投 |
 | `InboxOption` | Inbox 清理保留期 | 真门是 `DatabaseOption`，见下方例外 |
 | `MqttOption` | MQTT 连接 | 与 `NanaOption` 独立，互不影响 |
-| `TokenOption` | JWT 密钥、有效期、签发方 | 关掉后 `ITokenService` 回落 `NoneTokenService` |
+| `TokenOption` | RS256 密钥（`PublicKey` / `PrivateKey` / `KeyId`）、有效期、签发方/受众 | 私钥只在 SignGate；关掉后 `ITokenService` 回落 `NoneTokenService` |
 | `TickOption` | TickerQ 调度 | 模块名是 `Scheduler`，摘要里按后者显示 |
 | `KekeOption` | HTTP / gRPC 服务端 | `GrpcOption.Port` 需要独立端口 |
 | `CorsOption` | 允许的 Origin | 未配置时：Development 回显任意 Origin（局域网访问 dev server 需要），其余环境不放行任何跨域来源 |
 | `S3Option` | 对象存储 | 关掉后 `IS3Service` 解析不到 |
 | `SkirkOption` | 异步任务（`EnableWorker` 决定本宿主跑不跑） | |
+
+`SignGateOption`（`RefreshTokenDays`、`Providers[].Name/CallerServices`）与 `SignGateClientOption`（`BaseUrl`、`TimeoutSeconds`）是独立配置节，只被 SignGate 与登录调用方使用，见 [认证与登录中心](#认证与登录中心signgate)。
 
 **每个模块配置段都有 `IsEnabled`（默认 `true`）**，它和「节点为 null」是两码事：
 
@@ -372,7 +487,15 @@ public class UserCreatedConsumer : VivConsumer<UserCreated>
 }
 ```
 
-**异步任务（Skirk）**：长任务持久化到 `VivAsyncTask`，Worker 原子认领后执行，支持进度上报与协作式取消。
+**异步任务（Skirk）**：长任务持久化到 `VivAsyncTask`，Worker 原子认领后执行，支持进度上报与协作式取消。数据库是唯一账本：认领、租约、重试、取消、清理都由它负责，多副本安全。
+
+宿主分工靠 `SkirkOption`：
+
+| 宿主 | `IsEnabled` | `EnableWorker` | 作用 |
+|---|---|---|---|
+| Api | `true` | `false` | 入队 / 查询 / 取消，不轮询不执行 |
+| Worker | `true` | `true` | 轮询认领、执行、心跳、清理；多副本由数据库原子认领保证不重复 |
+| 只需回报进度的 MQ 消费端 | `true` | `false` | 调 `ReportProgressAsync` 更新进度；要求与任务表连同一个库 |
 
 ```csharp
 var taskId = await _tasks.EnqueueAsync("export-users", new ExportParams(tenantId), idempotencyKey: $"{userId}:export:{tenantId}");
@@ -390,6 +513,16 @@ public class ExportUsersHandler : VivAsyncTaskHandler<ExportParams>
     }
 }
 ```
+
+**跨进程上报进度**：当任务把实际工作投递到 MQ、由消费端回报进度时，业务消息里带上 `context.TaskId` 与 `context.Attempt`，消费端注入 `IVivAsyncTask` 调用：
+
+```csharp
+await _tasks.ReportProgressAsync(taskId, percent, "处理中", attempt);
+// 或按已完成/总数上报
+await _tasks.ReportProgressAsync(taskId, doneCount, totalCount, "处理中", attempt);
+```
+
+该接口只更新 `Progress / TotalCount / DoneCount / ProgressMessage`，不碰状态、租约与尝试次数；SQL 只命中 `Status = Running`（传了 `attempt` 时还要求 `Attempt` 相同）。未命中返回 `false`，调用方忽略即可：任务已终态或重试后迟到的旧消息不会把进度写乱。进度是尽力而为的展示信息，不要基于它做业务判断，也建议按批上报而不是逐条上报。
 
 ### 缓存与分布式锁
 
@@ -529,8 +662,9 @@ public class Cmd_Migrate : AsyncCommand
 
 ## 测试与 CI
 
-- `src/Test/` 每个框架项目一套单测；业务测试项目在各自目录旁（`Viv.Apex.Tests`、`Viv.Herta.Tests` 等）
+- `src/Test/` 每个框架项目一套单测；业务测试项目在各自目录旁（`Viv.Apex.Tests`、`Viv.Herta.Tests`、`Viv.DeepRed.Tests`、`Viv.Ouroboros.Tests` 等）
 - `src/Test/Viv.Fakes/` 是全仓**唯一**允许手写测试替身的地方，各测试项目引用它
+- 依赖边界：Apex / Herta 的 Core 与测试只引用 `Viv.SignGate.Proxy`（客户端契约），不要引用 `Viv.SignGate.Core`（服务端实现）
 - CI：GitHub Actions [.github/workflows/dotnet.yml](.github/workflows/dotnet.yml) 跑全量测试并上报覆盖率
 
 ```bash
@@ -544,3 +678,4 @@ dotnet test Viv.slnx
 - 更细的架构决策、踩坑记录与硬约定集中在 [CLAUDE.md](CLAUDE.md)：事件契约必须 public setter、群消息读写都校验成员、会话行并发与唯一索引 DDL、投递水位落库、网关短名来源、凭据存放位置等
 - 数据库方言差异统一走 `SqlMagic`（表名/列名/分页），手写 SQL 不要写死物理表名
 - 新增业务项目：`Core`（实体模型/接口/服务/仓储）+ `Api`（控制器入口）+ 可选 `Worker`（消费者），配置里补一段 `VivOptions`
+- 新增需要登录的 provider：账号表与凭据校验留在本域，登录成功后调 `ISignGateClient.MintAsync`；在 SignGate 的 `SignGateOption.Providers` 中登记 provider 与允许调用的 `CallerServices`（对应调用方 `EnvOption.ServiceName`）
