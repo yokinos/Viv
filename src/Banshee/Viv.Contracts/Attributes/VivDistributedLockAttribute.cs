@@ -68,7 +68,7 @@ namespace Viv.Contracts.Attributes
     /// 有 public 构造函数 —— 否则注册期直接启动失败。</description></item>
     /// <item><description>方法必须返回 Task / Task&lt;T&gt;；同步方法、ValueTask、泛型方法、静态方法都拦不到，
     /// 注册期直接启动失败。</description></item>
-    /// <item><description>类型必须由 <c>DIOption</c> 扫描注册（<c>[VivDependency(AsSelf = true)]</c>
+    /// <item><description>类型必须由 <c>DIOptions</c> 扫描注册（<c>[VivDependency(AsSelf = true)]</c>
     /// 那条路不挂代理）。接口代理下自调用 <c>this.OtherAsync()</c> 不过代理，特性要标在最外层；
     /// 类代理下自调用会被拦到，同一把 Key 会二次取锁 —— 默认不可重入，必须配
     /// <see cref="Reentrant"/>，或只标最外层。</description></item>

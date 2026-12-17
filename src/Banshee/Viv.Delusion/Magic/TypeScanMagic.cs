@@ -61,11 +61,16 @@ namespace Viv.Delusion.Magic
             ArgumentNullException.ThrowIfNull(filters);
 
             var result = new List<Type>();
+            var index = 0;
 
             foreach (var filter in filters)
             {
+                var position = index++;
                 if (filter == null)
                     continue;
+
+                if (string.IsNullOrWhiteSpace(filter.AssemblyName))
+                    throw new ArgumentException($"第 {position + 1} 条扫描规则的 AssemblyName 不能为空", nameof(filters));
 
                 result.AddRange(Scan(filter));
             }

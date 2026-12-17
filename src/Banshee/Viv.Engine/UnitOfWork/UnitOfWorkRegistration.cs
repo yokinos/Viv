@@ -25,7 +25,7 @@ namespace Viv.Engine.UnitOfWork
         /// 找出要开拦截的类型，顺便把拦不住的情况全部报出来。
         /// </summary>
         /// <param name="scannedTypes">
-        /// DIOption 扫到的 Service / Repository 实现。有业务接口的走接口代理，
+        /// DIOptions 扫到的 Service / Repository 实现。有业务接口的走接口代理，
         /// 没有业务接口的走类代理（<c>AsSelf</c> + <c>EnableClassInterceptors</c>）。
         /// </param>
         /// <param name="dependencyTypes">
@@ -128,7 +128,7 @@ namespace Viv.Engine.UnitOfWork
             }
 
             // ⑤ 特性标在「扫描注册够不到」的类型上 —— 最隐蔽的一种失效：能编译、能跑、就是没事务。
-            //    无接口类代理只支持 DIOption 扫描注册（Scoped），[VivDependency(AsSelf = true)] 那条路
+            //    无接口类代理只支持 DIOptions 扫描注册（Scoped），[VivDependency(AsSelf = true)] 那条路
             //    没有挂拦截器的地方，生命周期也不一定是 Scoped（拦截器是 Scoped，单例会 captive）。
             foreach (var type in dependencyTypes.Distinct())
             {
@@ -137,9 +137,9 @@ namespace Viv.Engine.UnitOfWork
                 if (IsConsumer(type)) continue;                 // 消费者走类级显式读取，不经代理
 
                 throw new InvalidOperationException(
-                    $"[VivUnitOfWork] 标在 {type.FullName} 上，但该类型不是由 DIOption 扫描注册的" +
-                    "（可能标了 [VivDependency(AsSelf = true)]，或不在 DIOption 扫描范围内）—— " +
-                    "代理挂不上去，事务不会生效。请把它移进 ServiceImplementation / RepositoryImplementation " +
+                    $"[VivUnitOfWork] 标在 {type.FullName} 上，但该类型不是由 DIOptions 扫描注册的" +
+                    "（可能标了 [VivDependency(AsSelf = true)]，或不在 DIOptions 扫描范围内）—— " +
+                    "代理挂不上去，事务不会生效。请把它移进 DIOptions 的扫描范围，" +
                     "的扫描范围，或为它定义接口后按接口注册。");
             }
 

@@ -72,7 +72,7 @@ namespace Viv.Elysia.Filter
                 throw new InvalidOperationException(
                     "检测到 [VivRequirePermission]，但容器里没有 IUserPermissionChecker 的实现 —— " +
                     "所有带该特性的接口都会返回 -601。请在业务程序集里实现它" +
-                    "（Apex 已有 UserPermissionRepository），并确认它落在 DIOption 的 RepositoryImplementation 扫描范围内。");
+                    "（Apex 已有 UserPermissionRepository），并确认它落在 DIOptions 的扫描范围内。");
             }
 
             if (needsOperationLogWriter && !IsServiceRegistered(app.ApplicationServices, typeof(IOperationLogWriter)))

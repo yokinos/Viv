@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using Viv.Aoi;
 using Viv.Clockwork.Options;
 using Viv.Contracts.Enums;
+using Viv.Delusion.Magic;
 using Viv.Contracts.Options;
 using Viv.Keke;
 using Viv.Kinna.Options;
@@ -27,9 +27,9 @@ namespace Viv.Engine.Options
         public EnvOptions EnvOption { get; set; }
 
         /// <summary>
-        /// 当前程序的DI设置
+        /// 当前程序的DI设置：自动注册的扫描规则集合（服务 / 仓储等实现类按同一套规则并集扫描）
         /// </summary>
-        public DIOptions DIOption { get; set; }
+        public List<FilterTypeOptions> DIOptions { get; set; }
 
         /// <summary>
         /// 缓存设置

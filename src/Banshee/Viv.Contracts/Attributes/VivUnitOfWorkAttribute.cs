@@ -19,7 +19,7 @@ namespace Viv.Contracts.Attributes
     /// 类级特性与方法级同一把尺子：同步方法会让启动失败；
     /// 开放泛型类型上标了同样启动失败。想让个别方法豁免，在那个方法上标 <c>Enabled = false</c>；
     /// 想让整个类豁免，标在类上 —— 派生类去掉继承来的特性也只有这一个办法。
-    /// 所在类型须由 DIOption 扫描注册（<c>[VivDependency(AsSelf = true)]</c> 那条路不挂代理）。
+    /// 所在类型须由 DIOptions 扫描注册（<c>[VivDependency(AsSelf = true)]</c> 那条路不挂代理）。
     /// 消费者（VivConsumer / VivLocalConsumer）不走代理：HandleAsync 按本特性显式开合事务。
     /// 接口代理下自调用 <c>this.OtherMethod()</c> 不过代理；类代理下会按虚派发重新进拦截器
     /// （嵌套开子事务，提交是 no-op）。事务性方法尽量标在最外层公开方法上。

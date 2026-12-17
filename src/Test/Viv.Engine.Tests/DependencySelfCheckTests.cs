@@ -64,7 +64,7 @@ namespace Viv.Engine.Tests
 
             Assert.Contains(nameof(PlainService), message);
             Assert.Contains("IDependency", message);
-            Assert.Contains("DIOption", message);
+            Assert.Contains("DIOptions", message);
         }
     }
 }

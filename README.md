@@ -387,7 +387,7 @@ builder.RunVivGateway(app => app.MapDefaultEndpoints());
 | 段 | 作用 | 备注 |
 |---|---|---|
 | `EnvOption` | 环境、服务标识、`InternalToken`、`DisplayName`/`ShortName` | `InternalToken` 网关与服务必须同值 |
-| `DIOption` | Service / Repository 扫描规则 | 与 `IDependency` 标记共同构成注册来源 |
+| `DIOptions` | 自动注册的扫描规则集合（数组，元素按程序集 + 命名空间 + 类名过滤，多条取并集） | 与 `IDependency` 标记共同构成注册来源 |
 | `CacheOption` | Redis 连接、模式、多库分配 | 支持 Standalone / Cluster / Sentinel |
 | `LogOption` | Serilog、Seq | `LogType` 非 Serilog = 静默实现（仍注册 `ILoggerContract`） |
 | `DatabaseOption` | 方言、读写分离、实体扫描、慢查询阈值 | Outbox / Skirk / Inbox 的前置 |
@@ -440,7 +440,7 @@ Viv 模块装配：启用 11 [Log, Keke, Cache, Nana, Database, HealthChecks, In
 
 两条注册路径并存：
 
-- **`DIOption` 扫描** —— 按程序集 + 命名空间 + 类名后缀（`Service` / `Repository`）注册为 Scoped
+- **`DIOptions` 扫描** —— 数组里每条规则按程序集 + 命名空间 + 类名后缀匹配，并集后注册为 Scoped（服务 / 仓储不区分，只是命名习惯）
 - **`IDependency` 标记** —— 实现类自己声明，可配 `[VivDependency(Lifetime = ..., AsSelf = ..., tag)]` 控制生命周期、自注册、keyed 注册（如按用户类型、客户端技术栈取不同实现）
 
 启动时会做一次**漏注册自检**：名字以 `Service` / `Repository` 结尾、却既没实现 `IDependency` 也不在扫描范围内的类，直接抛异常并点名 —— 否则要等到某个接口解析失败才发现，现场看不出是谁漏了。测试项目与 `Viv.Fakes` 不参与自检。

@@ -5,10 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Viv.Aoi;
 using Viv.Clockwork.Options;
 using Viv.Contracts.Options;
 using Viv.Delusion;
+using Viv.Delusion.Magic;
 using Viv.Keke;
 using Viv.Engine.Options;
 using Viv.Log;
@@ -89,7 +89,7 @@ namespace Viv.Engine
             // 宿主级配置：不是可插拔模块，没有开关
             services.Configure<VivOptions>(configuration.GetSection("VivOptions"));
             services.Configure<EnvOptions>(configuration.GetSection("VivOptions:EnvOption"));
-            services.Configure<DIOptions>(configuration.GetSection("VivOptions:DIOption"));
+            services.Configure<List<FilterTypeOptions>>(configuration.GetSection("VivOptions:DIOptions"));
             services.Configure<CorsOptions>(configuration.GetSection("VivOptions:CorsOption"));
 
             // 嵌套子配置：路径比模块名深一层，描述符里推不出来，只有这三处
@@ -123,7 +123,7 @@ namespace Viv.Engine
 
             // 宿主级配置：不是可插拔模块，没有开关
             if (options.EnvOption != null) RegisterOption(services, options.EnvOption);
-            if (options.DIOption != null) RegisterOption(services, options.DIOption);
+            if (options.DIOptions != null) RegisterOption(services, options.DIOptions);
             if (options.CorsOption != null) RegisterOption(services, options.CorsOption);
 
             // VivInternalTokenOptions 由 EnvOption 派生，恒注册（EnvOption 缺失时给空对象）：

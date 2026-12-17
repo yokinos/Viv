@@ -20,7 +20,10 @@ public class VivConfigBindingTests
         {
           "VivOptions": {
             "EnvOption": { "InternalToken": "tok-abc", "Env": 0, "ServiceName": "viv.apex.api", "MachineId": 101 },
-            "DIOption": null,
+            "DIOptions": [
+              { "AssemblyName": "Viv.Apex.Core", "Namespace": "Viv.Apex.Core.Service", "BaseType": null, "ClassNameEndsWith": "Service", "ClassNameStartsWith": "" },
+              { "AssemblyName": "Viv.Apex.Core", "Namespace": "Viv.Apex.Core.Repository", "BaseType": null, "ClassNameEndsWith": "Repository", "ClassNameStartsWith": "" }
+            ],
             "CacheOption": { "CacheProviderType": 1, "RedisOptions": { "RedisMode": 0, "ConnectionString": "x", "SentinelEndPoints": [], "MaxDbIndex": 12 }, "IsEnableMemoryCache": true },
             "LogOption": { "LogType": 1, "IsUseSeq": true, "SeqUrl": "https://seq", "SeqApiKey": "k" },
             "DatabaseOption": {
@@ -64,8 +67,14 @@ public class VivConfigBindingTests
         Assert.Equal(101, options.EnvOption.MachineId);
         Assert.Equal(0, (int)options.EnvOption.Env);
 
+        // DIOptions（数组：多条扫描规则取并集）
+        Assert.Equal(2, options.DIOptions!.Count);
+        Assert.Equal("Viv.Apex.Core.Service", options.DIOptions[0].Namespace);
+        Assert.Equal("Service", options.DIOptions[0].ClassNameEndsWith);
+        Assert.Equal("Viv.Apex.Core.Repository", options.DIOptions[1].Namespace);
+        Assert.Equal("Repository", options.DIOptions[1].ClassNameEndsWith);
+
         // JSON null 节点应保持 null（不实例化默认对象）
-        Assert.Null(options.DIOption);
         Assert.Null(options.TokenOption);
         Assert.Null(options.TickOption);
         Assert.Null(options.S3Option);

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using System.Text;
-using Viv.Aoi;
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Enums;
 using Viv.Contracts.Interface;
@@ -46,20 +45,19 @@ namespace Viv.Engine
             // 自定义的注入
             customSet?.Invoke(builder);
 
-            // 可能不需要抽象
-            var diOptions = vivOptions.DIOption;
-            if (diOptions == null) return;
+            // 自动依赖注入：扫描规则是一个集合，服务 / 仓储等实现类按同一套规则取并集扫描
+            var diOptions = vivOptions.DIOptions;
+            if (diOptions == null || diOptions.Count == 0) return;
 
-            var serviceImplTypes = TypeScanMagic.Scan(diOptions.ServiceImplementation);
-            var repoImplTypes = TypeScanMagic.Scan(diOptions.RepositoryImplementation);
+            var implTypes = TypeScanMagic.ScanRange(diOptions);
             var dependencyTypes = TypeScanMagic.ScanTypes<IVivDependency>();
 
             // 启动自检：名字像 Service/Repository 却两条注册路径都没走到的类，永远不会进容器。
             // 等它被解析时才炸的话，现场只剩「某个接口解析不到」，看不出是谁没注册。
-            var scannedAssemblies = new HashSet<Assembly>(serviceImplTypes.Concat(repoImplTypes).Select(static t => t.Assembly));
+            var scannedAssemblies = new HashSet<Assembly>(implTypes.Select(static t => t.Assembly));
             var unregistered = DependencySelfCheck.FindUnregistered(
                 TypeScanMagic.ScanTypes<object>().Where(t => scannedAssemblies.Contains(t.Assembly)),
-                dependencyTypes.Concat(serviceImplTypes).Concat(repoImplTypes));
+                dependencyTypes.Concat(implTypes));
 
             if (unregistered.Count > 0)
                 throw new InvalidOperationException(DependencySelfCheck.BuildMessage(unregistered));
@@ -68,21 +66,20 @@ namespace Viv.Engine
             // 拦不住的情况（同步方法 / ValueTask / 没按接口注册）一律在此硬报错，
             // 绝不让「标了特性但没有事务」这种静默失效漏到运行期
             var uowIntercepted = UnitOfWorkRegistration.Resolve(
-                serviceImplTypes.Concat(repoImplTypes),
+                implTypes,
                 dependencyTypes,
                 vivOptions.DatabaseOption != null);
 
             // 分布式锁：同样在注册期把 Key 与代理能不能拦到的判定全部做完
             var lockIntercepted = DistributedLockRegistration.Resolve(
-                serviceImplTypes.Concat(repoImplTypes),
+                implTypes,
                 dependencyTypes,
                 vivOptions.CacheOption is { CacheProviderType: DistributedCacheType.Redis });
 
             RegisterWorkUnitInterceptors(builder, uowIntercepted);
             RegisterDistributedLockInterceptors(builder, lockIntercepted);
 
-            RegisterScannedTypes(builder, serviceImplTypes, uowIntercepted, lockIntercepted);
-            RegisterScannedTypes(builder, repoImplTypes, uowIntercepted, lockIntercepted);
+            RegisterScannedTypes(builder, implTypes, uowIntercepted, lockIntercepted);
         }
 
         /// <summary>

@@ -167,7 +167,7 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 | `Viv.Generators` | 应用专用源生成器（netstandard2.0，继承 `Viv.Odette` 基类，字符串全名匹配特性） |
 | `Viv.Meta` | 生成代码宿主（net10.0，挂 Viv.Odette + Viv.Generators 两个 Analyzer，业务引它拿生成类型） |
 | `Viv.Apex.Proxy` | **业务侧 gRPC 代理层**，一个下游服务一个目录：`Common/`（`IProxyModule` 每个服务一个模块 + `ProxyEndpointOption` / `VivProxyOptions` 集合节点 + `AddVivProxies()` 扫描注册）、`Apex/{Ports,Proxies}`（`IProxyApexAppService` 业务端口 + `ApexAppServiceProxy` 实现，实现是 internal）、`Contracts/`（只有 `.proto`，按域分子目录）。**命名约定 `IProxy{服务}{能力}Service`**，`IProxy` 前缀标明跨网络调用。配置统一在 `VivProxies` 集合节点下（`VivProxies:Apex:ServiceName`），加服务只加一个 `IProxyModule` 实现，注册入口与配置结构都不动。框架级能力（`AddVivGrpcServer`/`AddVivGrpcClient`/服务端租户拦截器/`AddVivGrpcKestrel`）在 `Viv.Keke`。**gRPC 四种调用形态目前没有自动化夹具**（原 `Viv.ServiceProxy.Tests` 已随代理层重构删除，其中的 proto 与桩一并移除）。⚠️ 这类示例不能放回本项目的 `Examples/`：自动发现是全局的，任何引用本项目的宿主都会映射出那个假数据服务（Apex.Api 当时就被带上了） |
-| `Viv.Toolbox` | **业务侧通用工具箱（控制台）**：`VivAppBuilder` 的第一个真实宿主，跑 `VivCliHost` 的 REPL。走 Apex 域的配置（`DIOption` 扫 `Viv.Apex.Core`、`EntityTypeOptions` 指 `Viv.Entity.Database.Apex`、库是 `viv_apex_master`），但 `NanaOption` / `OutboxOption` 都为 null —— 工具既不消费 MQ 也不该跟 Worker 抢发件箱；`InboxOption.RetentionDays: 0`，启动路径不碰库 —— 改表结构要靠它自己的 `initviv` 命令（`Cmd_InitViv`），不由启动触发（见 `### Schema sync`）。`Program.cs` 里 `VivCliHost` 先于 `AddVivApp` 构造、`StartAsync` 之后才 `UseContainer`，先后顺序是有意的（见 `### Startup: one-liner API & Worker & Gateway`）|
+| `Viv.Toolbox` | **业务侧通用工具箱（控制台）**：`VivAppBuilder` 的第一个真实宿主，跑 `VivCliHost` 的 REPL。走 Apex 域的配置（`DIOptions` 扫 `Viv.Apex.Core`、`EntityTypeOptions` 指 `Viv.Entity.Database.Apex`、库是 `viv_apex_master`），但 `NanaOption` / `OutboxOption` 都为 null —— 工具既不消费 MQ 也不该跟 Worker 抢发件箱；`InboxOption.RetentionDays: 0`，启动路径不碰库 —— 改表结构要靠它自己的 `initviv` 命令（`Cmd_InitViv`），不由启动触发（见 `### Schema sync`）。`Program.cs` 里 `VivCliHost` 先于 `AddVivApp` 构造、`StartAsync` 之后才 `UseContainer`，先后顺序是有意的（见 `### Startup: one-liner API & Worker & Gateway`）|
 
 **REST + gRPC 明文端口约束**：gRPC 需要 HTTP/2。
 明文下 `Http1AndHttp2` 只认 TLS/ALPN，不认 h2c prior-knowledge 前缀（Grpc.Net.Client 明文即发前缀）→ 回 `HTTP_1_1_REQUIRED`；严格 `Http2` 会把 HTTP/1.1 REST 打挂（400）。
@@ -354,7 +354,7 @@ Every API / Worker / 工具箱 project carries a `VivOptions` node in its `appse
 | Section | Drives |
 |---|---|
 | `EnvOption` | Environment (`Env`/`ServiceName`/`MachineId`/`ServiceType`) + `InternalToken`（x-request-token 内部签名共享密钥，网关与所有服务同值） |
-| `DIOption` | Type-scanning rules for Service/Repository auto-registration |
+| `DIOptions` | Type-scanning rule collection（数组，元素为 `FilterTypeOptions`）for auto-registration of services/repositories |
 | `LogOption` | Logging backend（Serilog）：`LogType` / `MinimumLevel`（默认 Information）/ `IsUseConsole`·`IsUseFile`·`IsUseSeq` / `LogFilePath` / `SeqUrl`·`SeqApiKey` |
 | `CacheOption` | Redis connection + memory cache toggle |
 | `DatabaseOption` | Database type, read-write split, entity scan targets, `SlowQueryThresholdMs`（慢查询阈值，默认 1000，0 = 关，见 `### 慢查询与指标`） |
@@ -370,7 +370,7 @@ Every API / Worker / 工具箱 project carries a `VivOptions` node in its `appse
 
 `builder.Services.AddViv(vivOptions)` registers all Banshee services into MS DI. The `AutofacServiceProviderFactory` sets Autofac as the root container — all MS DI registrations are delegated to Autofac for resolution.
 
-Business-layer services and repositories are registered via **type scanning** driven by `DIOption` — assembly name, namespace, and class name suffix (e.g., `"ClassNameEndWith": "Service"`).
+Business-layer services and repositories are registered via **type scanning** driven by `DIOptions` — an array of scan rules (assembly name, namespace, class name suffix, e.g., `"ClassNameEndsWith": "Service"`); all rules are unioned, and the engine does not distinguish "service" vs "repository" rules.
 
 - **API:** `builder.Host.UseServiceProviderFactory(...)` + `ConfigureContainer(...)`
 - **Worker:** `builder.ConfigureContainer(new AutofacServiceProviderFactory(), ...)`
@@ -525,9 +525,9 @@ public virtual async Task<VivApiResult> CreateOrderAsync(...) { ... }
 - **⚠️ 特性一律标在实现类上，绝不标接口** —— 接口上标了**完全不生效**：类型级根本标不上去（`AttributeTargets.Class` 不覆盖 interface，实测 `CS0592`），方法级能编译但没人读（注册期扫的是**实现类型**，运行期读 `MethodInvocationTarget`；而接口成员的特性不会被实现方法继承，`inherit: true` 只沿基类链走）。表现是「能编译、能跑、就是不原子」。**本版刻意不支持接口标注**：要支持得在注册期额外扫接口方法、运行期回读 `invocation.Method`，本版不做，避免把「凡实现该接口的类都被开事务」这个副作用藏进契约里。
 - **嵌套语义（没有保存点，不是 `TransactionScope`）**：只有**最外层**那次 `BeginAsync` 真正开事务，嵌套返回**子句柄**、不穿透到数据库。子句柄 `CommitAsync()` 是**空操作**（等最外层）；子句柄**未提交就释放 / 显式 `RollbackAsync` / 抛异常** → 整个作用域打上 **rollback-only（粘性）**，此后最外层再调 `CommitAsync` 会先回滚再抛 `VivUnitOfWorkException`（不只记 Warning）—— 拦截器必须看见失败，本地事件才能 Discard 而不是 Flush。**没有保存点** —— 内层回滚不会「只撤销内层的写」，它会拖垮整个事务；要部分回滚就自己用窄事务划线。`CommitAsync`/`RollbackAsync` 均幂等。**被拦方法上的 `CancellationToken` 只传给 `BeginAsync`；`Commit`/`Rollback` 一律 `CancellationToken.None`** —— MVC action 那个令牌是 `HttpContext.RequestAborted`，客户端断线就会取消：提交被取消的后果是「业务成功返回、写却全丢」（`MomoDatabase.CommitTransactionAsync` 对 `OperationCanceledException` 是原样上抛 + `finally` 里 Dispose），回滚被取消则留下没关掉的事务。与本地事件分发那几处传 None 同一取舍。消费者侧 `ConsumerUnitOfWork` 同理。
 - **异步拦截必须用第三方包**：`Castle.Core.AsyncInterceptor` 的 `AsyncInterceptorBase`。裸 `IInterceptor.Proceed()` **在第一个 `await` 处就返回**，提交会早于业务方法真正结束 —— 事务边界直接错位。`AsyncInterceptorBase` 实现的是 `IAsyncInterceptor`（**不是** `IInterceptor`），所以 `InterceptedBy` 只认 `IInterceptor`，中间必须垫一层 `AsyncDeterminationInterceptor` 适配器（`Autofac.Extras.DynamicProxy` + `Castle.DynamicProxy`）。有测试钉死这点：提交那一刻的回调里断言业务方法体**已经跑完**。
-- **注册期硬校验（把静默失效变成启动失败）**：代理失效时**完全无声** —— 没代理上就没有事务，业务照跑、数据照写、只是不原子，往往到线上数据对不上才发现。所以凡是能静态判定的原因一律 `throw`，启动就挂：非 `public` / `static` / 泛型方法 / 同步方法 / 返回 `ValueTask` / **无接口类型的 sealed / 非 public / 非 public 构造 / 方法非 virtual** / 类型**不是 DIOption 扫描注册的**（漏进扫描、或标了 `[VivDependency(AsSelf = true)]`）/ 标了特性却没配 `DatabaseOption` / **开放泛型类型上标了特性**（`RegisterGeneric` 不挂代理）。类级与方法级同一把尺子。
+- **注册期硬校验（把静默失效变成启动失败）**：代理失效时**完全无声** —— 没代理上就没有事务，业务照跑、数据照写、只是不原子，往往到线上数据对不上才发现。所以凡是能静态判定的原因一律 `throw`，启动就挂：非 `public` / `static` / 泛型方法 / 同步方法 / 返回 `ValueTask` / **无接口类型的 sealed / 非 public / 非 public 构造 / 方法非 virtual** / 类型**不是 DIOptions 扫描注册的**（漏进扫描、或标了 `[VivDependency(AsSelf = true)]`）/ 标了特性却没配 `DatabaseOption` / **开放泛型类型上标了特性**（`RegisterGeneric` 不挂代理）。类级与方法级同一把尺子。
   - **有业务接口 → 接口代理，不要求 `virtual`**：`CreateInterfaceProxyWithTarget` 按接口调用、反射转给目标实例，非 virtual（含隐式实现接口的 `virtual final`）同样能拦到。别按 `IsVirtual` / `IsFinal` 加校验 —— 有测试钉着（`UnitOfWorkRegistrationTests.非virtual方法带特性_可以拦截`）。
-  - **没有业务接口 → 类代理**：`VivEngineExtensions.RegisterScannedTypes` 按 `ProxyPolicy`（`Viv.Engine/ProxyPolicy.cs`）分流，`AsSelf` + `EnableClassInterceptors`。被拦方法必须 `public virtual`（非 virtual / sealed override 都拦不到），类型必须 public、非 sealed、有 public 构造 —— 任一不满足启动失败。只实现 `IDisposable` / `IAsyncDisposable` / `IDependency` 不算「有业务接口」。`AsSelf` 注册只对 DIOption 扫描到的类型生效；`[VivDependency(AsSelf = true)]` 那条路没有挂拦截器的位置，仍会在启动期报错。
+  - **没有业务接口 → 类代理**：`VivEngineExtensions.RegisterScannedTypes` 按 `ProxyPolicy`（`Viv.Engine/ProxyPolicy.cs`）分流，`AsSelf` + `EnableClassInterceptors`。被拦方法必须 `public virtual`（非 virtual / sealed override 都拦不到），类型必须 public、非 sealed、有 public 构造 —— 任一不满足启动失败。只实现 `IDisposable` / `IAsyncDisposable` / `IDependency` 不算「有业务接口」。`AsSelf` 注册只对 DIOptions 扫描到的类型生效；`[VivDependency(AsSelf = true)]` 那条路没有挂拦截器的位置，仍会在启动期报错。
   - 类级特性与方法级同一把尺子：同步方法一律启动失败；开放泛型类型上标了特性同样启动失败（`RegisterGeneric` 不挂代理）。想让个别方法豁免，标 `[VivUnitOfWork(Enabled = false)]`。
   - **只有带特性的类型才挂代理**，不开全局拦截 —— 没标的零代理开销、零调试干扰。拦截器与适配器都注册成 `InstancePerLifetimeScope`（已实测 Autofac 的代理从**当前**作用域解析拦截器，不会落到根作用域 —— 落根作用域会让并发请求共用同一个事务状态机）。
   - **自调用语义两条路径不同**：接口代理下 `this.OtherMethod()` 走真实实例、不过代理，标了也不生效（要分析 IL 调用点，本版不做）；类代理下虚派发会重新进拦截器 —— UoW 表现为嵌套子事务（提交 no-op，安全），分布式锁表现为同一把 Key 二次取锁，默认不可重入会抛，所以锁方法互相调用必须 `Reentrant = true` 或只标最外层。**接口代理下特性标在最外层公开方法上。**

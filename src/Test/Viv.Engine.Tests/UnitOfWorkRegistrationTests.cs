@@ -429,7 +429,7 @@ public class UnitOfWorkRegistrationTests
     [Fact]
     public void 特性标在未按接口注册的类型上_抛()
     {
-        // 最隐蔽的一种失效：能编译、能跑、就是没事务（没进 DIOption 扫描 / 标了 AsSelf）
+        // 最隐蔽的一种失效：能编译、能跑、就是没事务（没进 DIOptions 扫描 / 标了 AsSelf）
         var ex = Assert.Throws<InvalidOperationException>(
             () => Resolve([typeof(PlainService)], [typeof(NoInterfaceService)]));
 

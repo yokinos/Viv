@@ -165,9 +165,9 @@ namespace Viv.Engine.Locking
                 }
 
                 throw new InvalidOperationException(
-                    $"[VivDistributedLock] 标在 {type.FullName} 上，但该类型不是由 DIOption 扫描注册的" +
-                    "（可能标了 [VivDependency(AsSelf = true)]，或不在 DIOption 扫描范围内）—— " +
-                    "代理挂不上去，锁不会生效。请把它移进 ServiceImplementation / RepositoryImplementation " +
+                    $"[VivDistributedLock] 标在 {type.FullName} 上，但该类型不是由 DIOptions 扫描注册的" +
+                    "（可能标了 [VivDependency(AsSelf = true)]，或不在 DIOptions 扫描范围内）—— " +
+                    "代理挂不上去，锁不会生效。请把它移进 DIOptions 的扫描范围，" +
                     "的扫描范围，或为它定义接口后按接口注册。");
             }
 
