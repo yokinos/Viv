@@ -14,7 +14,7 @@ namespace Viv.Engine.Tests;
 /// MQ 只有**投递**才需要。所以「配了 OutboxOption 就必须配 NanaOption」这条硬校验只对真的跑投递器的宿主成立。
 ///
 /// 只写不投的宿主（<c>EnableDispatcher = false</c>，把投递交给 Worker）是真实存在的形态：
-/// Viv.Ouroboros.Api 就是 —— 它写发件箱，但配 MqttOption 之外的 MQ 宿主纯属多余。
+/// Viv.Mobius.Api 就是 —— 它写发件箱，但配 MqttOption 之外的 MQ 宿主纯属多余。
 /// 早先那条校验会把这类宿主直接拦在启动外。
 /// </summary>
 [Collection("VivEngineStaticState")]

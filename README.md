@@ -270,7 +270,7 @@ builder.Services.AddVivSignGate();
   ┌─────▼─────┐      ┌───────▼──────┐    ┌────────▼──────┐
   │ Apex.Api  │      │ DeepRed.Api  │    │ Herta.Api     │   Vivian 应用层
   │Apex.Worker│      │D.R.Worker    │    │ Herta.Link    │
-  │Coser.Api  │      │Ouroboros     │    │ (SignalR)     │
+  │Coser.Api  │      │Mobius     │    │ (SignalR)     │
   └─────┬─────┘      └───────┬──────┘    └────────┬──────┘
         │                    │                    │
         └────────────────────┼────────────────────┘
@@ -336,7 +336,7 @@ Viv/
 │   │   ├── Viv.Apex.Core|Api|Worker/         # Apex 领域
 │   │   ├── Viv.DeepRed.Core|Entity|Api|Worker/ # DeepRed 领域
 │   │   ├── Viv.Herta.Core|Api|Link/          # Herta（Link = SignalR）
-│   │   ├── Viv.Ouroboros.Core|Api|Worker/    # Ouroboros 领域（Agent 编排）
+│   │   ├── Viv.Mobius.Core|Api|Worker/    # Mobius 领域（Agent 编排）
 │   │   ├── Viv.Coser.Api/                    # Coser（TickerQ）
 │   │   ├── Viv.SignGate.Core/                # 登录中心服务端：令牌签发/会话/刷新/JWKS（仅服务端引用）
 │   │   ├── Viv.SignGate.Proxy/               # 登录中心客户端契约与 HTTP 客户端（业务侧只引这个）
@@ -662,7 +662,7 @@ public class Cmd_Migrate : AsyncCommand
 
 ## 测试与 CI
 
-- `src/Test/` 每个框架项目一套单测；业务测试项目在各自目录旁（`Viv.Apex.Tests`、`Viv.Herta.Tests`、`Viv.DeepRed.Tests`、`Viv.Ouroboros.Tests` 等）
+- `src/Test/` 每个框架项目一套单测；业务测试项目在各自目录旁（`Viv.Apex.Tests`、`Viv.Herta.Tests`、`Viv.DeepRed.Tests`、`Viv.Mobius.Tests` 等）
 - `src/Test/Viv.Fakes/` 是全仓**唯一**允许手写测试替身的地方，各测试项目引用它
 - 依赖边界：Apex / Herta 的 Core 与测试只引用 `Viv.SignGate.Proxy`（客户端契约），不要引用 `Viv.SignGate.Core`（服务端实现）
 - CI：GitHub Actions [.github/workflows/dotnet.yml](.github/workflows/dotnet.yml) 跑全量测试并上报覆盖率

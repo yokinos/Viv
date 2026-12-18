@@ -1,12 +1,12 @@
 using Viv.Delusion.Magic;
-using Viv.Entity.Database.Ouroboros;
+using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
 using Viv.Fakes;
 using Viv.Momo.Core;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
 using Viv.Momo.Options;
-using Viv.Ouroboros.Core.Service;
+using Viv.Mobius.Core.Service;
 
 namespace Viv.Engine.Tests;
 
@@ -73,7 +73,7 @@ public abstract class AgentStoreSequenceTestsBase
                 new FilterTypeOptions
                 {
                     AssemblyName = "Viv.Entity",
-                    Namespace = "Viv.Entity.Database.Ouroboros",
+                    Namespace = "Viv.Entity.Database.Mobius",
                 }
             ]
         };

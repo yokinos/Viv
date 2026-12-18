@@ -61,10 +61,10 @@
     <Project Path="src/Vivian/Viv.Herta.Core/Viv.Herta.Core.csproj" Id="cf06d83e-8637-4bd2-b96f-e73975450007" />
     <Project Path="src/Vivian/Viv.Herta.Link/Viv.Herta.Link.csproj" />
   </Folder>
-  <Folder Name="/src/Vivian/Ouroboros/">
-    <Project Path="src/Vivian/Viv.Ouroboros.Api/Viv.Ouroboros.Api.csproj" />
-    <Project Path="src/Vivian/Viv.Ouroboros.Core/Viv.Ouroboros.Core.csproj" Id="7c465fc3-6e57-4ad8-9fbd-728fc67ab807" />
-    <Project Path="src/Vivian/Viv.Ouroboros.Worker/Viv.Ouroboros.Worker.csproj" />
+  <Folder Name="/src/Vivian/Mobius/">
+    <Project Path="src/Vivian/Viv.Mobius.Api/Viv.Mobius.Api.csproj" />
+    <Project Path="src/Vivian/Viv.Mobius.Core/Viv.Mobius.Core.csproj" Id="7c465fc3-6e57-4ad8-9fbd-728fc67ab807" />
+    <Project Path="src/Vivian/Viv.Mobius.Worker/Viv.Mobius.Worker.csproj" />
   </Folder>
   <Folder Name="/src/Vivian/Coser/">
     <Project Path="src/Vivian/Viv.Coser.Api/Viv.Coser.Api.csproj" />
@@ -79,7 +79,7 @@
     <Project Path="src/Vivian/Viv.DeepRed.Tests/Viv.DeepRed.Tests.csproj" Id="761358fc-21a5-4e70-966c-8d4219d469a3" />
     <Project Path="src/Vivian/Viv.Elysia.Tests/Viv.Elysia.Tests.csproj" Id="2ddd1a6e-5980-4566-9196-448505bf46c5" />
     <Project Path="src/Vivian/Viv.Herta.Tests/Viv.Herta.Tests.csproj" />
-    <Project Path="src/Vivian/Viv.Ouroboros.Tests/Viv.Ouroboros.Tests.csproj" />
+    <Project Path="src/Vivian/Viv.Mobius.Tests/Viv.Mobius.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Vivian/Tools/">
     <Project Path="src/Vivian/Viv.Toolbox/Viv.Toolbox.csproj" Id="7488644d-29c2-40ea-a16e-327be628548e" />

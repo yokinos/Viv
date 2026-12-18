@@ -152,10 +152,10 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 | **Apex** | `Viv.Apex.Core` | `Viv.Apex.Api` | `Viv.Apex.Worker` |
 | **DeepRed** | `Viv.DeepRed.Core`（预留骨架，0 个 `.cs`；`Viv.DeepRed.Entity` / `Viv.DeepRed.Tests` 同为空） | `Viv.DeepRed.Api` | `Viv.DeepRed.Worker` |
 | **Herta** | `Viv.Herta.Core` | `Viv.Herta.Api` + `Viv.Herta.Link` (SignalR) | — |
-| **Ouroboros** | `Viv.Ouroboros.Core` | `Viv.Ouroboros.Api` | `Viv.Ouroboros.Worker` |
+| **Mobius** | `Viv.Mobius.Core` | `Viv.Mobius.Api` | `Viv.Mobius.Worker` |
 | **Coser** | — | `Viv.Coser.Api` (TickerQ integrated) | — |
 
-> Ouroboros 的实体在 `Viv.Entity/Database/Ouroboros/`（`Ot*` 前缀：Agent / Conversation / Message / Tool / ToolCall / ModelProfile / TokenUsageDaily 等 15 个）。README 的目录树早先列了它、这份文档漏了，补齐。DeepRed 反过来：这份文档列了它、README 没标注它其实是空骨架。
+> Mobius 的实体在 `Viv.Entity/Database/Mobius/`（`Ot*` 前缀：Agent / Conversation / Message / Tool / ToolCall / ModelProfile / TokenUsageDaily 等 15 个）。README 的目录树早先列了它、这份文档漏了，补齐。DeepRed 反过来：这份文档列了它、README 没标注它其实是空骨架。
 
 **Shared/cross-cutting:**
 

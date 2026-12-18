@@ -17,9 +17,9 @@
     <ProjectReference Include="..\..\Viv.DeepRed.Worker\Viv.DeepRed.Worker.csproj" />
     <ProjectReference Include="..\..\Viv.Herta.Api\Viv.Herta.Api.csproj" />
     <ProjectReference Include="..\..\Viv.Herta.Link\Viv.Herta.Link.csproj" />
-    <ProjectReference Include="..\..\Viv.Ouroboros.Api\Viv.Ouroboros.Api.csproj" />
+    <ProjectReference Include="..\..\Viv.Mobius.Api\Viv.Mobius.Api.csproj" />
     <ProjectReference Include="..\..\Viv.SignGate.Api\Viv.SignGate.Api.csproj" />
-    <ProjectReference Include="..\..\Viv.Ouroboros.Worker\Viv.Ouroboros.Worker.csproj" />
+    <ProjectReference Include="..\..\Viv.Mobius.Worker\Viv.Mobius.Worker.csproj" />
     <ProjectReference Include="..\..\Viv.Coser.Api\Viv.Coser.Api.csproj" />
     <ProjectReference Include="..\Viv.Aspire.Gateway\Viv.Aspire.Gateway.csproj" />
   </ItemGroup>

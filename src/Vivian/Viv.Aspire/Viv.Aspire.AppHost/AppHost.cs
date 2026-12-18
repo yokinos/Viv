@@ -29,7 +29,7 @@ var coserApi = builder.AddProject<Projects.Viv_Coser_Api>("viv-coser-api")
     .WithReference(apexApi)
     .WithDeveloperCertificateTrust(true);
 
-var ouroborosApi = builder.AddProject<Projects.Viv_Ouroboros_Api>("viv-ouroboros-api")
+var mobiusApi = builder.AddProject<Projects.Viv_Mobius_Api>("viv-mobius-api")
     .WithDeveloperCertificateTrust(true);
 
 builder.AddProject<Projects.Viv_Aspire_Gateway>("viv-aspire-gateway")
@@ -40,15 +40,15 @@ builder.AddProject<Projects.Viv_Aspire_Gateway>("viv-aspire-gateway")
     .WithReference(hertaLink)
     .WithReference(deepRedApi)
     .WithReference(coserApi)
-    // 网关路由按服务发现构建，不 WithReference 就找不到这个服务（之前漏了 Ouroboros）
-    .WithReference(ouroborosApi)
+    // 网关路由按服务发现构建，不 WithReference 就找不到这个服务（之前漏了 Mobius）
+    .WithReference(mobiusApi)
     .WithDeveloperCertificateTrust(true);
 
 builder.AddProject<Projects.Viv_Apex_Worker>("viv-apex-worker");
 
 builder.AddProject<Projects.Viv_DeepRed_Worker>("viv-deepred-worker");
 
-builder.AddProject<Projects.Viv_Ouroboros_Worker>("viv-ouroboros-worker");
+builder.AddProject<Projects.Viv_Mobius_Worker>("viv-mobius-worker");
 
 builder.Build().Run();
 

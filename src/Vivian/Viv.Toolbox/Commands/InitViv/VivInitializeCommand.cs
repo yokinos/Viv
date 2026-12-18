@@ -32,7 +32,7 @@ namespace Viv.Toolbox.Commands.InitViv
             ("viv_apex_master", "At", "Viv.Entity.Database.Apex"),
             ("viv_herta_master", "Et", "Viv.Entity.Database.Herta"),
             ("viv_deepred_master", "Vt", "Viv.Entity.Database.DeepRed"),
-            ("viv_ouroboros_core", "Ot", "Viv.Entity.Database.Ouroboros"),
+            ("viv_mobius_core", "Ot", "Viv.Entity.Database.Mobius"),
             ("viv_saga_core", "", ""),
             ("viv_tickerq_core", "", "")
         ];
