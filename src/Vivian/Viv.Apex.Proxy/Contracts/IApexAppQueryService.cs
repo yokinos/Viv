@@ -1,4 +1,6 @@
 using MagicOnion;
+using Viv.Apex.Proxy.Entity.Dto;
+using Viv.Apex.Proxy.Entity.Vo;
 
 namespace Viv.Apex.Proxy.Contracts
 {

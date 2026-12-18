@@ -25,8 +25,12 @@ namespace Viv.Apex.Proxy
 
             // MagicOnion 客户端是线程安全的，channel 复用，按单例注册。
             services.TryAddSingleton(sp => sp.CreateClient<IApexAppQueryService>(option));
+            services.TryAddSingleton(sp => sp.CreateClient<IApexOrgQueryService>(option));
+            services.TryAddSingleton(sp => sp.CreateClient<IApexTenantQueryService>(option));
 
             services.TryAddScoped<IProxyApexAppService, ApexAppQueryProxy>();
+            services.TryAddScoped<IProxyApexOrgService, ApexOrgQueryProxy>();
+            services.TryAddScoped<IProxyApexTenantService, ApexTenantQueryProxy>();
         }
     }
 }

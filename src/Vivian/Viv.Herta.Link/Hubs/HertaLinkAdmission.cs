@@ -1,4 +1,5 @@
 ﻿using Viv.Contracts.Models;
+using Viv.Apex.Proxy.Entity.Vo;
 using Viv.Apex.Proxy.Ports;
 
 namespace Viv.Herta.Link.Hubs

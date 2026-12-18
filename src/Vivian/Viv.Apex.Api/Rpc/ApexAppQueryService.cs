@@ -2,6 +2,8 @@ using MagicOnion;
 using MagicOnion.Server;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Proxy.Contracts;
+using Viv.Apex.Proxy.Entity.Dto;
+using Viv.Apex.Proxy.Entity.Vo;
 using Viv.Contracts.Interface;
 using Viv.Entity.Enums;
 
