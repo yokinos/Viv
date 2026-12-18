@@ -10,20 +10,26 @@ namespace Viv.Engine.HealthChecks
     /// Redis 连通性检查。探的是真往返（PING），不是「连接对象还在不在」——
     /// 连接对象在连接断了之后照样拿得到，拿它当判据等于永远绿。
     ///
-    /// 没有构造参数：RedisFactory.GetConnectionAsync 是静态的，AddCheck 靠 ActivatorUtilities
-    /// 就能建出实例，不必注册进 DI。这一点正好躲开 AddCheck 那个坑 —— 它是在根 provider 上
-    /// 建实例的，注入 Scoped 服务会拿到跨请求共享的那一份。
+    /// 通过 <see cref="IRedisService.PingAsync"/> 探活，不依赖任何 Redis 静态状态；
+    /// 实现换（Redis / Garnet / 其它 RESP 兼容服务端）这里不用动。
     ///
     /// 打 ready 不打 live：进程活着就是活着，Redis 挂了不该让编排系统去重启它。
     /// </summary>
     public sealed class RedisHealthCheck : IHealthCheck
     {
+        private readonly IRedisService _redis;
+
+        public RedisHealthCheck(IRedisService redis)
+        {
+            ArgumentNullException.ThrowIfNull(redis);
+            _redis = redis;
+        }
+
         public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
         {
             try
             {
-                var connection = await RedisFactory.GetConnectionAsync().ConfigureAwait(false);
-                await connection.GetDatabase().PingAsync().ConfigureAwait(false);
+                await _redis.PingAsync().ConfigureAwait(false);
                 return HealthCheckResult.Healthy();
             }
             catch (Exception ex)

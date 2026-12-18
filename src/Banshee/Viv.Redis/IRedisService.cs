@@ -1,14 +1,17 @@
-using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 using Viv.Contracts.Interface;
 
 namespace Viv.Redis
 {
     /// <summary>
-    /// Redis 操作服务接口
-    /// 封装 Redis 基础操作、Hash操作、List操作、发布订阅、分布式锁等核心功能
+    /// RESP 兼容的远程字典服务接口（Redis / Valkey / Garnet 等）。
+    ///
+    /// 契约本身就是 Redis 兼容语义：Lua 脚本（分布式锁）、PUBLISH/SUBSCRIBE、SELECT 多 DB。
+    /// 任何实现都必须对接 RESP 兼容服务端并开启 Lua（Garnet 需 <c>--lua</c>）。
+    /// 实现封装客户端细节，接口签名不出现 <c>StackExchange.Redis</c> 类型。
     /// </summary>
     public interface IRedisService
     {
@@ -93,6 +96,12 @@ namespace Viv.Redis
         Task<bool> ExistAsync(string key);
 
         /// <summary>
+        /// PING 一次（真往返，不是看连接对象还在不在）。健康检查与预付连接用它。
+        /// Redis 不可用时抛连接异常，不返回 false。
+        /// </summary>
+        Task<bool> PingAsync();
+
+        /// <summary>
         /// 获取字符串类型缓存值（未反序列化）
         /// </summary>
         /// <param name="key">Redis键</param>
@@ -130,9 +139,9 @@ namespace Viv.Redis
 
         /// <summary>
         /// 执行 Lua 脚本。脚本只能碰一个 key（多 key 要保证落在同一个 Db，这里不替调用方判断）。
-        /// 参数按字符串传过去，数字在脚本里用 tonumber 转；返回值由调用方解析。
+        /// 参数按字符串传过去，数字在脚本里用 tonumber 转；返回值用 <see cref="ScriptResult"/> 读取。
         /// </summary>
-        Task<RedisResult> ExecuteScriptAsync(string script, string key, params object?[] args);
+        Task<ScriptResult> ExecuteScriptAsync(string script, string key, params object?[] args);
 
         /// <summary>
         /// 发布消息到指定频道
@@ -140,7 +149,7 @@ namespace Viv.Redis
         /// <param name="channel">Redis频道</param>
         /// <param name="message">消息内容（会自动序列化为JSON字符串）</param>
         /// <returns>接收消息的客户端数量</returns>
-        long Publish(RedisChannel channel, object message);
+        long Publish(string channel, object message);
 
         /// <summary>
         /// 异步发布消息到指定频道
@@ -148,7 +157,7 @@ namespace Viv.Redis
         /// <param name="channel">Redis频道</param>
         /// <param name="message">消息内容（会自动序列化为JSON字符串）</param>
         /// <returns>接收消息的客户端数量</returns>
-        Task<long> PublishAsync(RedisChannel channel, object message);
+        Task<long> PublishAsync(string channel, object message);
 
         /// <summary>
         /// 批量删除指定的Redis键
@@ -200,7 +209,7 @@ namespace Viv.Redis
         /// <typeparam name="T">消息反序列化目标类型</typeparam>
         /// <param name="channel">Redis频道</param>
         /// <param name="action">消息接收后的处理回调</param>
-        void Subscribe<T>(RedisChannel channel, Action<T> action);
+        void Subscribe<T>(string channel, Action<T> action);
 
         /// <summary>
         /// 异步订阅指定频道的消息
@@ -209,13 +218,13 @@ namespace Viv.Redis
         /// <param name="channel">Redis频道</param>
         /// <param name="action">消息接收后的处理回调</param>
         /// <returns>异步任务</returns>
-        Task SubscribeAsync<T>(RedisChannel channel, Action<T> action);
+        Task SubscribeAsync<T>(string channel, Action<T> action);
 
         /// <summary>
         /// 取消订阅指定频道
         /// </summary>
         /// <param name="channel">Redis频道</param>
-        void Unsubscribe(RedisChannel channel);
+        void Unsubscribe(string channel);
 
         /// <summary>
         /// 取消所有频道的订阅
@@ -233,7 +242,7 @@ namespace Viv.Redis
         /// </summary>
         /// <param name="channel">Redis频道</param>
         /// <returns>异步任务</returns>
-        Task UnsubscribeAsync(RedisChannel channel);
+        Task UnsubscribeAsync(string channel);
 
         /// <summary>
         /// 设置Hash类型缓存的字段值

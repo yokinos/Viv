@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using StackExchange.Redis;
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Enums;
 using Viv.Contracts.Interface;
@@ -24,7 +23,7 @@ namespace Viv.Herta.Link.Adapters
     [VivDependency(Lifetime = DependencyLifetime.Singleton)]
     public sealed class RedisKinnaKickBus : IKinnaKickBus<ChatHub>, IVivDependency
     {
-        private static readonly RedisChannel KickChannel = RedisChannel.Literal("kinna:kick:ChatHub");
+        private const string KickChannel = "kinna:kick:ChatHub";
 
         /// <summary>
         /// 进程级实例 Id。不能放实例字段：注册成 Scoped 时每次解析都会变一个，

@@ -10,14 +10,13 @@ using Viv.Redis;
 namespace Viv.Engine.HostedServices
 {
     /// <summary>
-    /// Redis 预热：启动时解析一次 <see cref="IRedisService"/>，让 <c>RedisFactory.Initialize</c> 真的跑一遍。
+    /// Redis 预热：启动时解析一次 <see cref="IRedisService"/> 并 PING，让连接与配置校验提前发生。
     ///
-    /// 起因：/health 的 <see cref="HealthChecks.RedisHealthCheck"/> 直接调静态 <c>RedisFactory.GetConnectionAsync()</c>，
-    /// 而 Initialize 只在有人解析过 IRedisService 时才执行 —— 进程刚起、还没人碰过缓存的那段时间里，
-    /// 健康检查拿到的是"配置未初始化"这个假故障，/health 一开机就报 Redis 不可达。
+    /// 起因：/health 的 <see cref="HealthChecks.RedisHealthCheck"/> 如果恰好在进程刚起、还没人碰过缓存时
+    /// 先跑，会撞上「配置未初始化 / 首次建连超时」的假故障，/health 一开机就报 Redis 不可达。
     ///
-    /// 接在 RegisterCache 里（Redis 被选为缓存提供者时才注册）：那里正是 IRedisService 的注册点，
-    /// 该开 Redis 的宿主一定会走到，和 /health 挂 redis 检查的条件也是同一个。
+    /// 接在 RegisterCache 里（RESP 兼容缓存被选为提供者时才注册）：那里正是 IRedisService 的注册点，
+    /// 该开缓存（Redis / Garnet）的宿主一定会走到，和 /health 挂 redis 检查的条件也是同一个。
     ///
     /// 拿不到 Redis 一律只记日志：Redis 只是配置传播的加速器，它不可用不该让宿主起不来，
     /// 结论由健康检查自己说。真连一次放后台做，免得连接超时把启动卡住。
@@ -36,7 +35,7 @@ namespace Viv.Engine.HostedServices
         }
 
         /// <summary>
-        /// 启动时把 Redis 配置状态备好；任何异常都吞掉
+        /// 启动时把连接建起来并 PING 一次；任何异常都吞掉，只记日志
         /// </summary>
         /// <param name="cancellationToken">取消令牌</param>
         public Task StartAsync(CancellationToken cancellationToken)
@@ -46,19 +45,19 @@ namespace Viv.Engine.HostedServices
 
             try
             {
-                if (_provider.GetService(typeof(IRedisService)) is null)
+                if (_provider.GetService(typeof(IRedisService)) is not IRedisService redis)
                 {
                     logger?.Info("未注册 IRedisService，跳过 Redis 预热");
                     return Task.CompletedTask;
                 }
+
+                _ = WarmUpAsync(redis, logger);
             }
             catch (Exception ex)
             {
                 logger?.Warning("Redis 预热失败（配置非法或依赖缺失），/health 的 redis 项会如实报出来：{0}", ex.Message);
-                return Task.CompletedTask;
             }
 
-            _ = WarmUpAsync(logger);
             return Task.CompletedTask;
         }
 
@@ -71,13 +70,11 @@ namespace Viv.Engine.HostedServices
         /// <summary>
         /// 把连接建起来并 PING 一次，异常只记日志 —— 观测不到就退化成"第一次用的时候再连"
         /// </summary>
-        /// <param name="logger">可选日志</param>
-        private static async Task WarmUpAsync(ILoggerContract? logger)
+        private static async Task WarmUpAsync(IRedisService redis, ILoggerContract? logger)
         {
             try
             {
-                var connection = await RedisFactory.GetConnectionAsync().ConfigureAwait(false);
-                await connection.GetDatabase().PingAsync().ConfigureAwait(false);
+                await redis.PingAsync().ConfigureAwait(false);
                 logger?.Info("Redis 预热完成");
             }
             catch (Exception ex)

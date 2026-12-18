@@ -26,6 +26,21 @@ services:
       - viv-net
     restart: unless-stopped
 
+  # Garnet：微软的 RESP 兼容缓存（Redis 的 drop-in）。默认不启动，验证时显式拉起：
+  #   docker compose --profile garnet up -d garnet
+  # 必须 --lua（分布式锁全是 Lua 脚本，默认关闭）；--max-databases 16 覆盖 RedisOptions.MaxDbIndex 默认 12。
+  # 会话内存态；要重启保留再加 --aof 或 --checkpoint-freq 300 --checkpointdir /data + 卷。
+  garnet:
+    image: ghcr.io/microsoft/garnet:latest
+    container_name: Viv_Garnet
+    profiles: ["garnet"]
+    command: --bind 0.0.0.0 --auth Password --password viv_redis_77 --lua --max-databases 16
+    ports:
+      - "6380:6379"
+    networks:
+      - viv-net
+    restart: unless-stopped
+
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: Viv_SQLServer

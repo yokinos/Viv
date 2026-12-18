@@ -1,27 +1,36 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Viv.Contracts.Enums;
+using Viv.Contracts.Exceptions;
 using Viv.Engine.HealthChecks;
+using Viv.Fakes;
 using Viv.Momo.Enums;
 using Viv.Momo.Options;
 using Viv.Nana.Transport.Pulsar;
 using Viv.Nana.Transport.RabbitMq;
 using Viv.Nana.Options;
+using Viv.Redis;
 
 namespace Viv.Engine.Tests;
 
 /// <summary>
 /// 健康检查的立场是「说结论」而不是「把异常甩出去」—— 甩出去整个 /health 变 500，
 /// 反而看不出是哪一项挂了。这里用必然探不动的输入钉住这一点，不连真 Redis / 真库。
-///
-/// Redis 那条依赖 RedisFactory 的静态初始化状态：进程里没人 Initialize 过它，
-/// GetConnectionAsync 就会同步抛 InvalidOperationException（Viv.Engine.Tests 全程不碰真 Redis）。
 /// </summary>
 public class HealthCheckTests
 {
+    /// <summary>HealthCheck 拿到一个调用即抛的 IRedisService，验证它返回 Unhealthy 而不是往外抛。</summary>
+    private static IRedisService ThrowingRedis()
+        => TestProxy.Create<IRedisService>(p =>
+        {
+            p.ThrowOnAnyCall = true;
+            p.ThrowException = new VivConnectionException(VivConnType.Redis, "redis down");
+        });
+
     [Fact]
     public async Task Redis探不动时返回Unhealthy而不是抛异常()
     {
-        var result = await new RedisHealthCheck().CheckHealthAsync(new HealthCheckContext());
+        var result = await new RedisHealthCheck(ThrowingRedis()).CheckHealthAsync(new HealthCheckContext());
 
         Assert.Equal(HealthStatus.Unhealthy, result.Status);
         Assert.NotNull(result.Exception);

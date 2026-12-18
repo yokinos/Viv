@@ -24,7 +24,7 @@ namespace Viv.Engine.Options
         public DistributedCacheType CacheProviderType { get; set; }
 
         /// <summary>
-        /// Redis配置
+        /// RESP 兼容缓存连接配置（Redis / Garnet 共用）
         /// </summary>
         public RedisOptions RedisOptions { get; set; }
 

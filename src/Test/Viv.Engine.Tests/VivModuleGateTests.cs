@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Viv.Contracts.Enums;
 using Viv.Contracts.Interface;
 using Viv.Contracts.Options;
 using Viv.Engine.Options;
@@ -7,6 +8,7 @@ using Viv.Momo;
 using Viv.Momo.Options;
 using Viv.Outbox.Options;
 using Viv.Redis;
+using Viv.Redis.DbAllocator;
 using Viv.Sandrone.Impl;
 
 namespace Viv.Engine.Tests;
@@ -112,6 +114,57 @@ public class VivModuleGateTests
         using var provider = Build();
 
         Assert.True(Registered(provider, typeof(HealthCheckService)));
+    }
+
+    [Theory]
+    [InlineData(DistributedCacheType.Redis)]
+    [InlineData(DistributedCacheType.Garnet)]
+    public void Cache_RespCompatibleProviders_AllRegisterSameServices(DistributedCacheType provider)
+    {
+        // Garnet 与 Redis 共用同一个实现与连接栈（RESP 兼容）：两个枚举值都必须走完整注册分支，
+        // 不能只认 Redis 而把 Garnet 静默跳过（IRedisService / 锁 / 健康检查 / 预热全不装）。
+        using var services = Build(o => o.CacheOption = new VivCacheOptions
+        {
+            CacheProviderType = provider,
+            RedisOptions = new RedisOptions { ConnectionString = "127.0.0.1:6379" }
+        });
+
+        Assert.True(Registered(services, typeof(IRedisService)));
+        Assert.True(Registered(services, typeof(IDistributedLock)));
+        Assert.True(Registered(services, typeof(IDbAllocator)));
+        Assert.True(Registered(services, typeof(RedisConnectionProvider)));
+    }
+
+    [Fact]
+    public void Cache_Garnet_SentinelMode_FailsFastAtStartup()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Build(o => o.CacheOption = new VivCacheOptions
+        {
+            CacheProviderType = DistributedCacheType.Garnet,
+            RedisOptions = new RedisOptions
+            {
+                RedisMode = RedisMode.Sentinel,
+                ConnectionString = "127.0.0.1:6379",
+                SentinelEndPoints = ["127.0.0.1:26379"],
+                SentinelMasterName = "mymaster"
+            }
+        }));
+
+        Assert.Contains("Sentinel", ex.Message);
+    }
+
+    [Fact]
+    public void Cache_NoneProvider_DoesNotRegisterRedisServices()
+    {
+        using var services = Build(o => o.CacheOption = new VivCacheOptions
+        {
+            CacheProviderType = DistributedCacheType.None,
+            RedisOptions = new RedisOptions { ConnectionString = "127.0.0.1:6379" }
+        });
+
+        Assert.False(Registered(services, typeof(IRedisService)));
+        Assert.False(Registered(services, typeof(IDistributedLock)));
+        Assert.False(Registered(services, typeof(RedisConnectionProvider)));
     }
 
     [Fact]

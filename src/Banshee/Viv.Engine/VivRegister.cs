@@ -93,9 +93,20 @@ namespace Viv.Engine
         {
             if (options.CacheOption == null) return;
 
-            // Redis 缓存
-            if (options.CacheOption.CacheProviderType == DistributedCacheType.Redis)
+            // RESP 兼容缓存（Redis / Garnet 共用同一实现与连接栈）
+            if (options.CacheOption.CacheProviderType is DistributedCacheType.Redis or DistributedCacheType.Garnet)
             {
+                // Garnet 没有 Sentinel 模式：按 Sentinel 去连只会得到一个难懂的连接失败，启动期直接说清
+                if (options.CacheOption.CacheProviderType == DistributedCacheType.Garnet
+                    && options.CacheOption.RedisOptions.RedisMode == RedisMode.Sentinel)
+                {
+                    throw new InvalidOperationException(
+                        "CacheProviderType = Garnet 不支持 RedisMode = Sentinel（Garnet 无 Sentinel 模式）。" +
+                        "请改用 Standalone 或 Cluster；同时确认 Garnet 服务端已启用 --lua 且 --max-databases ≥ MaxDbIndex + 1。");
+                }
+
+                services.AddSingleton<RedisConnectionProvider>();
+
                 switch (options.CacheOption.RedisOptions.SelectorType)
                 {
                     case DbSelectorType.KeyHash:
@@ -107,6 +118,8 @@ namespace Viv.Engine
                     case DbSelectorType.None:
                         services.AddSingleton<IDbAllocator, NoneAllocator>();
                         break;
+                    default:
+                        throw new InvalidOperationException($"不支持的 DbSelectorType: {options.CacheOption.RedisOptions.SelectorType}");
                 }
 
                 services.AddSingleton<IRedisService, RedisService>();
@@ -227,7 +240,7 @@ namespace Viv.Engine
         {
             var builder = services.AddHealthChecks();
 
-            if (options.CacheOption is { IsEnabled: true, CacheProviderType: DistributedCacheType.Redis })
+            if (options.CacheOption is { IsEnabled: true, CacheProviderType: DistributedCacheType.Redis or DistributedCacheType.Garnet })
             {
                 builder.AddCheck<RedisHealthCheck>("redis", tags: ["ready"]);
             }

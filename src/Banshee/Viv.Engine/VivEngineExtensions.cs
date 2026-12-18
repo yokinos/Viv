@@ -74,7 +74,7 @@ namespace Viv.Engine
             var lockIntercepted = DistributedLockRegistration.Resolve(
                 implTypes,
                 dependencyTypes,
-                vivOptions.CacheOption is { CacheProviderType: DistributedCacheType.Redis });
+                vivOptions.CacheOption is { CacheProviderType: DistributedCacheType.Redis or DistributedCacheType.Garnet });
 
             RegisterWorkUnitInterceptors(builder, uowIntercepted);
             RegisterDistributedLockInterceptors(builder, lockIntercepted);

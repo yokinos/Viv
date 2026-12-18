@@ -1,5 +1,4 @@
-﻿using StackExchange.Redis;
-using Viv.Herta.Core.IRepository;
+﻿using Viv.Herta.Core.IRepository;
 using Viv.Herta.Link.Delivery;
 using Viv.Herta.Link.Hubs;
 using Viv.Kinna.Connections;
@@ -77,7 +76,7 @@ namespace Viv.Herta.Link.Adapters
                     .ExecuteScriptAsync(DeliveryStoreScripts.Ack, key, [.. args])
                     .ConfigureAwait(false);
 
-                return Math.Max(watermark, (long)result);
+                return Math.Max(watermark, result.AsLong());
             }
             catch (Exception ex)
             {
@@ -113,11 +112,11 @@ namespace Viv.Herta.Link.Adapters
                     .ExecuteScriptAsync(DeliveryStoreScripts.Read, key)
                     .ConfigureAwait(false);
 
-                if (result.Resp2Type == ResultType.Array)
+                if (result.IsArray)
                 {
-                    var values = (RedisResult[])result;
-                    long.TryParse((string?)values[0], out redisWatermark);
-                    ids = DeliveryIds.Parse((string?)values[1]);
+                    var values = result.AsStringArray();
+                    long.TryParse(values[0], out redisWatermark);
+                    ids = DeliveryIds.Parse(values[1]);
                 }
             }
             catch (Exception ex)

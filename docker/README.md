@@ -16,6 +16,7 @@ dotnet run --project src/Vivian/Viv.Aspire/Viv.Aspire.AppHost
 |---|---|---|---|
 | `seq` | `Viv_Seq` | 5341 | 结构化日志（`LogOption.SeqApiKey`） |
 | `redis` | `Viv_Redis` | 6379 | 缓存 / 分布式锁 / Kinna 踢人广播 |
+| `garnet` | `Viv_Garnet` | 6380（profile `garnet`） | 可选的 RESP 兼容缓存服务端（微软 Garnet）。`docker compose --profile garnet up -d garnet`；连接串指 `127.0.0.1:6380,password=viv_redis_77`，`CacheProviderType` 改 `2`。必须 `--lua`，没有 Sentinel 模式 |
 | `sqlserver` | `Viv_SQLServer` | 1433 | 本地 SQL Server 2022 |
 | `rabbitmq` | `Viv_RabbitMQ` | 5672 / 15672 | Nana 跨进程消息（vhost `/viv`） |
 | `emqx` | `Viv_EMQX` | 1883 / 8883 / 8083 / 18083 | MQTT（ACL 见 `emqx/acl.conf`） |

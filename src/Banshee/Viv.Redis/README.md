@@ -1,8 +1,8 @@
 # Viv.Redis
 
-缓存和分布式锁。包住 StackExchange.Redis，按键把命令送到对应的库，失败抛 `VivConnectionException`，不再吞成默认值。
+缓存和分布式锁。面向 RESP 兼容服务端（Redis / Valkey / Garnet），客户端是 StackExchange.Redis；按键把命令送到对应的库，失败抛 `VivConnectionException`，不再吞成默认值。
 
-业务注入 `IRedisService`。带重试的锁门面 `IDistributedLock`、`[VivDistributedLock]` 拦截器在 `Viv.Engine`，底层脚本和续期在这里。
+业务注入 `IRedisService`（单接口全能力；接口签名不含 StackExchange.Redis 类型）。带重试的锁门面 `IDistributedLock`、`[VivDistributedLock]` 拦截器在 `Viv.Engine`，底层脚本和续期在这里。
 
 **目录**：[定位与边界](#1-定位与边界) · [代码结构](#2-代码结构) · [连接与分库](#3-连接与分库) ·
 [键值](#4-键值) · [分布式锁](#5-分布式锁) · [配置](#6-配置) · [接入](#7-接入) ·
@@ -26,7 +26,7 @@
 
 一句话：**Redis 管「这个键在哪个库、这把锁是谁的」，不管「未命中之后该不该查数据库」。**
 
-`CacheOption.IsEnabled = false`，或 `CacheProviderType` 不是 Redis 时，`IRedisService` 和 `IDistributedLock` 都不会注册。标了 `[VivDistributedLock]` 的类型也不会套代理。
+`CacheOption.IsEnabled = false`，或 `CacheProviderType` 不是 `Redis` / `Garnet` 时，`IRedisService` 和 `IDistributedLock` 都不会注册。标了 `[VivDistributedLock]` 的类型也不会套代理。
 
 ---
 
@@ -34,20 +34,24 @@
 
 ```
 Viv.Redis/
-├── RedisFactory.cs       单机 / 集群 / 哨兵连接，进程内一份
-├── VivRedis.cs           四个 ExecuteRedis* 收口：分库、span、异常包装
-├── RedisService.cs       IRedisService：序列化、Hash、List、发布订阅、锁
-├── RedisLockScripts.cs   加锁 / 释放 / 续期共用的 Lua
-├── LockAutoRenewal.cs    按锁键登记续期循环
-├── RedisMetrics.cs       Meter Viv.Redis
-└── DbAllocator/          None / KeyHash / TenantIdHash
+├── IRedisService.cs        业务唯一入口契约（55 成员：KV / Hash / List / 发布订阅 / 锁 / 脚本 / PING）
+├── ScriptResult.cs         Lua 返回值（`IsNull` / `AsLong` / `AsString` / `AsStringArray`），屏蔽 RedisResult
+├── RedisConnectionProvider.cs  单机 / 集群 / 哨兵连接，DI 单例、进程内一条连接
+├── RedisKeyRouter.cs       键 → DB 下标（集群强制 0 / DefaultDatabase 回落）
+├── VivRedis.cs             四个 ExecuteRedis* 收口：Span、指标、异常包装（protected，只给实现继承）
+├── RedisService*.cs        IRedisService 实现（main + Cache / Hash / List / PubSub / Lock partial）
+├── RedisLockScripts.cs     加锁 / 释放 / 续期共用的 Lua
+├── LockAutoRenewal.cs      按锁键登记续期循环
+├── RedisMetrics.cs         Meter Viv.Redis
+└── DbAllocator/            None / KeyHash / TenantIdHash
 ```
 
 | 类型 | 职责 | 生命周期 |
 |---|---|---|
 | `IRedisService` | 业务唯一入口，实现是 `RedisService` | 单例 |
-| `VivRedis` | 按 key 取 `IDatabase` 再执行。span 包在这四个重载上，不逐个方法挂 | 单例 |
-| `RedisFactory` | `ConnectionMultiplexer` 懒加载，三种部署模式 | 静态连接，全进程一份 |
+| `VivRedis` | 按 key 取 `IDatabase` 再执行。span 包在这四个重载上，不逐个方法挂 | 单例（基类） |
+| `RedisConnectionProvider` | `ConnectionMultiplexer` 懒加载，三种部署模式；`GetConnectionAsync` 为 internal | DI 单例 |
+| `RedisKeyRouter` | `IDbAllocator` 算库 + 取 `IDatabase`；集群强制 0 | internal，随 `VivRedis` 创建 |
 | `IDbAllocator` | 键到 DB 下标。批量调用先分组，每组一条命令 | 单例 |
 | `LockAutoRenewal` | 到期时间过半时续一次。续期失败就停，避免空转 | 进程内静态表 |
 
@@ -61,8 +65,8 @@ Viv.Redis/
 IRedisService
   └─ VivRedis.ExecuteRedis*
        ├─ 空键 → default，不连 Redis
-       ├─ IDbAllocator 算出 DB
-       └─ RedisFactory 的那一条 ConnectionMultiplexer
+       ├─ RedisKeyRouter：IDbAllocator 算出 DB + RedisConnectionProvider 的 ConnectionMultiplexer
+       └─ ConnectionMultiplexer.GetDatabase(db)
 ```
 
 `RedisMode`：
@@ -102,10 +106,11 @@ IRedisService
 | 批量读 | `GetManyAsync` | 对应位置是 `null`，不反序列化 |
 | Hash | `HashSet` / `HashGet<T>` / `HashGetAll` | 字段不存在返回默认值，整键不存在返回空字典 |
 | List | `ListPush`（右侧入）/ `ListPop`（右侧出）/ `ListRange` | 空列表返回 `null` 或空列表 |
-| 发布订阅 | `Publish` / `Subscribe<T>` | 发布返回收到消息的客户端数 |
-| Lua | `ExecuteScriptAsync(script, key, args)` | 只允许一个 key。参数按字符串传入，脚本里用 `tonumber` |
+| 发布订阅 | `Publish(string channel, ...)` / `Subscribe<T>(string channel, ...)` | 发布返回收到消息的客户端数；频道名是普通字符串（内部 `RedisChannel.Literal`） |
+| Lua | `ExecuteScriptAsync(script, key, args)` → `ScriptResult` | 只允许一个 key。参数按字符串传入，脚本里用 `tonumber`；结果用 `IsNull` / `AsLong` / `AsString` / `AsStringArray` |
 
 `Increment` 在键不存在时从 0 起算。`DelayExpire` 在键不存在或本来就没有过期时间时返回 `false`。
+`PingAsync` 在连接/命令故障时抛 `VivConnectionException`（健康检查与预热用它）。
 
 `Exist` 在 Redis 不可用时抛连接异常，不会返回 `false`。把连不上当成「没有这个键」，调用方会去建一个其实已经存在的资源。
 
@@ -154,7 +159,9 @@ finally
 
 ## 6. 配置
 
-`VivOptions:CacheOption`。Redis 只在 `IsEnabled` 且 `CacheProviderType = Redis` 时装上。
+`VivOptions:CacheOption`。缓存只在 `IsEnabled` 且 `CacheProviderType = Redis` 或 `Garnet` 时装上（两者共用同一套实现与连接栈，响应同一条 RESP 契约）。
+
+> **接 Garnet 的硬前提**：Garnet 的 Lua 默认关闭，部署必须 `--lua`（否则分布式锁全挂）；没有 Sentinel 模式（`RedisMode` 只能 `Standalone` / `Cluster`，Cluster 控制面无自动故障转移）；多 DB 需 `--max-databases ≥ MaxDbIndex + 1`。会话/持久化默认仅内存，需要重启保留就开 `--aof` 或 `--checkpoint-freq` + 卷。
 
 | 配置项 | 默认 | 说明 |
 |---|---|---|
@@ -190,7 +197,7 @@ public class StockCache
 }
 ```
 
-`/health` 的 `redis` 项打在 **ready** 上，不打 live。探的是一次真的 `PING`：
+`/health` 的 `redis` 项打在 **ready** 上，不打 live。探的是一次真的 `PING`（经 `IRedisService.PingAsync`，不再直接访问静态连接）：
 连接对象在断开之后照样拿得到，拿它当判据会永远绿。Redis 挂了不该让编排系统重启进程。
 
 `DataAccessCacheBase` 在 Redis 不可用时回源数据库，并记 `viv.redis.fallback`。

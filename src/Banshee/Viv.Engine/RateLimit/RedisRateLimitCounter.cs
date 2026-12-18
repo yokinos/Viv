@@ -47,7 +47,7 @@ namespace Viv.Engine.RateLimit
                     key,
                     (long)Math.Max(1, ttl.TotalMilliseconds)).ConfigureAwait(false);
 
-                return result.IsNull ? null : (long)result;
+                return result.AsLongOrNull();
             }
             catch (OperationCanceledException)
             {

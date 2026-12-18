@@ -61,8 +61,8 @@ namespace Viv.Engine.Locking
             if (anyoneAttributed && !lockEnabled)
             {
                 throw new InvalidOperationException(
-                    "检测到 [VivDistributedLock]，但 VivOptions.CacheOption 未启用 Redis" +
-                    "（CacheProviderType 不是 Redis）—— 分布式锁依赖 IDistributedLock，请先配好 Redis。");
+                    "检测到 [VivDistributedLock]，但 VivOptions.CacheOption 未启用 RESP 兼容缓存" +
+                    "（CacheProviderType 不是 Redis / Garnet）—— 分布式锁依赖 IDistributedLock，请先配好 Redis 或 Garnet。");
             }
 
             var intercepted = new List<Type>();
