@@ -61,7 +61,7 @@ namespace Viv.Nana.Core
             try
             {
                 var started = Stopwatch.GetTimestamp();
-                await SendCoreAsync(message, null);
+                await SendCoreAsync(message, null).ConfigureAwait(false);
                 NanaMetrics.RecordPublish(typeof(T).Name, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
                 return true;
             }
@@ -86,7 +86,7 @@ namespace Viv.Nana.Core
             try
             {
                 var started = Stopwatch.GetTimestamp();
-                await SendCoreAsync(envelope, null);
+                await SendCoreAsync(envelope, null).ConfigureAwait(false);
                 NanaMetrics.RecordPublish(typeof(T).Name, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
                 return true;
             }
@@ -117,7 +117,7 @@ namespace Viv.Nana.Core
 
             try
             {
-                await SendCoreAsync(message, delayTTL);
+                await SendCoreAsync(message, delayTTL).ConfigureAwait(false);
                 return true;
             }
             catch (OperationCanceledException)
@@ -140,7 +140,7 @@ namespace Viv.Nana.Core
 
             try
             {
-                await SendCoreAsync(envelope, delayTTL);
+                await SendCoreAsync(envelope, delayTTL).ConfigureAwait(false);
                 return true;
             }
             catch (OperationCanceledException)
@@ -194,7 +194,7 @@ namespace Viv.Nana.Core
         /// <c>EndpointFor(topicPath)</c> 指定目标端点（不能走无目标的 PublishAsync，会把同一条事件扇出到所有目标），
         /// 延迟重投用 <c>DeliveryOptions.ScheduleDelay</c>（Pulsar DeliverAfter，Shared 订阅由 broker 延迟投递）。
         /// </summary>
-        private async Task SendCoreAsync<T>(NanaEnvelope<T> message, TimeSpan? delay) where T : NanaEvent
+        private async ValueTask SendCoreAsync<T>(NanaEnvelope<T> message, TimeSpan? delay) where T : NanaEvent
         {
             if (_provider == MqProvider.Pulsar)
             {
@@ -212,17 +212,17 @@ namespace Viv.Nana.Core
                 var endpoint = _bus.EndpointFor(endpointName);
 
                 if (delay.HasValue)
-                    await endpoint.SendAsync(message, new DeliveryOptions { ScheduleDelay = delay.Value });
+                    await endpoint.SendAsync(message, new DeliveryOptions { ScheduleDelay = delay.Value }).ConfigureAwait(false);
                 else
-                    await endpoint.SendAsync(message);
+                    await endpoint.SendAsync(message).ConfigureAwait(false);
 
                 return;
             }
 
             if (delay.HasValue)
-                await _bus.ScheduleAsync(message, delay.Value);
+                await _bus.ScheduleAsync(message, delay.Value).ConfigureAwait(false);
             else
-                await _bus.PublishAsync(message);
+                await _bus.PublishAsync(message).ConfigureAwait(false);
         }
 
         private VivConnectionException WrapMqException(string message, Exception ex)
