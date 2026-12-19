@@ -108,7 +108,7 @@ namespace Viv.Engine.Power
         }
 
         /// <summary>
-        /// 验签通过且带 x-viv-holder-id 时返回上游 holderId；未配密钥、验签失败或头为空则不信任（避免客户端伪造）。
+        /// 验签通过且带 x-viv-holderid 时返回上游 holderId；未配密钥、验签失败或头为空则不信任（避免客户端伪造）。
         /// </summary>
         public static bool TryGetTrustedHolderId(IHeaderDictionary headers, out string holderId)
         {

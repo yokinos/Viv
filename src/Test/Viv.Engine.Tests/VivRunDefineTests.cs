@@ -9,11 +9,11 @@ public class VivRunDefineTests
     [Fact]
     public void 上下文头契约()
     {
-        Assert.Equal("x-viv-appId", VivRunDefine.AppIdHeader);
-        Assert.Equal("x-viv-subjectId", VivRunDefine.SubjectIdHeader);
-        Assert.Equal("x-viv-userId", VivRunDefine.UserIdHeader);
-        Assert.Equal("x-viv-serviceName", VivRunDefine.ServiceNameHeader);
-        Assert.Equal("x-viv-holder-id", VivRunDefine.HolderIdHeader);
+        Assert.Equal("x-viv-appid", VivRunDefine.AppIdHeader);
+        Assert.Equal("x-viv-subjectid", VivRunDefine.SubjectIdHeader);
+        Assert.Equal("x-viv-userid", VivRunDefine.UserIdHeader);
+        Assert.Equal("x-viv-servicename", VivRunDefine.ServiceNameHeader);
+        Assert.Equal("x-viv-holderid", VivRunDefine.HolderIdHeader);
         Assert.Equal("x-request-token", VivRunDefine.InnerRequestTokenHeader);
         Assert.Equal("Viv.Engine.ApiResult", VivRunDefine.ApiResultItemKey);
     }

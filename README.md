@@ -145,7 +145,7 @@ DatabaseOption.MasterConnectionString、NanaOption.RabbitMq.Password/SagaConnect
 ```jsonc
 "EnvOption": {
   "Env": 0,
-  "ServiceName": "viv.apex.api",     // 服务标识（x-viv-serviceName），SignGate 的 CallerServices 白名单也认它
+  "ServiceName": "viv.apex.api",     // 服务标识（x-viv-servicename），SignGate 的 CallerServices 白名单也认它
   "DisplayName": "Viv Apex API",     // OpenAPI / Scalar 标题，缺省回落 ServiceName
   "ShortName": "apex",               // Scalar 里的网关前缀，缺省不设（等同直连服务）
   "MachineId": 2,
@@ -189,7 +189,7 @@ DatabaseOption.MasterConnectionString、NanaOption.RabbitMq.Password/SagaConnect
 登录：
 客户端 → Apex/Herta 的登录接口
        → provider 校验账号口令 + App 授权（账号数据不离开本域）
-       → ISignGateClient.MintAsync（携带 x-viv-serviceName + x-request-token 内部签名）
+       → ISignGateClient.MintAsync（携带 x-viv-servicename + x-request-token 内部签名）
        → SignGate 校验内部签名与 provider 白名单
        → Redis 写入会话（存 refresh 哈希，不存业务资料）
        → 返回 { AccessToken, RefreshToken, 过期时间, SessionId }
@@ -300,7 +300,7 @@ builder.Services.AddVivSignGate();
  → 返回：{ Code, Message, Data }（HTTP 恒 200）
 ```
 
-上下文头：`x-viv-appId`、`x-viv-subjectId`（= TenantId）、`x-viv-userId`、`x-viv-serviceName`、`x-viv-holder-id`、`x-request-token`。
+上下文头：`x-viv-appid`、`x-viv-subjectid`（= TenantId）、`x-viv-userid`、`x-viv-servicename`、`x-viv-holderid`、`x-request-token`。
 签名密钥是 `EnvOption.InternalToken`（网关与所有服务同值，不复用 JWT 签名密钥）。
 SignalR/WebSocket 升级带不了 Authorization 头，用 `?access_token=<JWT>`。
 

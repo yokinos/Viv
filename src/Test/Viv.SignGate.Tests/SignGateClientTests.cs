@@ -31,7 +31,7 @@ public class SignGateClientTests
         Assert.Equal(9, result.Data.UserId);
         Assert.Equal("/api/signgate/token/internal/mint", handler.LastRequest!.RequestUri!.AbsolutePath);
 
-        Assert.True(handler.LastRequest.Headers.TryGetValues("x-viv-serviceName", out var names));
+        Assert.True(handler.LastRequest.Headers.TryGetValues("x-viv-servicename", out var names));
         Assert.Equal(ServiceName, Assert.Single(names));
         Assert.True(SignGateInternalAuth.TryAuthenticate(
             name => handler.LastRequest.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null,

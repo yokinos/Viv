@@ -8,6 +8,12 @@ namespace Viv.Entity.Enums
     public enum EmOperationType
     {
         /// <summary>
+        /// 查看
+        /// </summary>
+        [Description("查看")]
+        View = 0,
+
+        /// <summary>
         /// 新增
         /// </summary>
         [Description("新增")]
@@ -47,18 +53,12 @@ namespace Viv.Entity.Enums
         /// 登录
         /// </summary>
         [Description("登录")]
-        Login = 7,
+        Login = 98,
 
         /// <summary>
         /// 退出登录
         /// </summary>
         [Description("退出登录")]
-        Logout = 8,
-
-        /// <summary>
-        /// 查看
-        /// </summary>
-        [Description("查看")]
-        View = 9
+        Logout = 99,
     }
 }

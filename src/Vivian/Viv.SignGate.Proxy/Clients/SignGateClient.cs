@@ -13,7 +13,7 @@ namespace Viv.SignGate.Proxy.Clients
 {
     /// <summary>
     /// 业务服务 → 登录中心的 HTTP 客户端：内部签发、刷新、注销。
-    /// 请求带 <c>x-viv-serviceName</c> + <c>x-request-token</c> 内部签名；
+    /// 请求带 <c>x-viv-servicename</c> + <c>x-request-token</c> 内部签名；
     /// 中心不可达/返回业务失败时返回 <see cref="SignGateResult{T}"/>.Failed，不静默降级本地签发。
     /// </summary>
     public interface ISignGateClient

@@ -5,7 +5,7 @@ namespace Viv.SignGate.Proxy.Security
 {
     /// <summary>
     /// 登录中心内部签发接口的服务间认证：复用框架的 <see cref="VivRequestToken"/>（HMAC-SHA256）
-    /// 与 <c>EnvOption.InternalToken</c>，身份头为 <c>x-viv-serviceName</c> + <c>x-request-token</c>。
+    /// 与 <c>EnvOption.InternalToken</c>，身份头为 <c>x-viv-servicename</c> + <c>x-request-token</c>。
     /// 固定把 AppId/SubjectId/UserId/HolderId 填 <c>"0"</c>，只签服务名与时间戳；
     /// 未配置 InternalToken 时一律拒绝（失败闭合）。
     /// </summary>

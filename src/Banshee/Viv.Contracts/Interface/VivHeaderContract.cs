@@ -11,27 +11,27 @@ namespace Viv.Contracts.Interface
         /// <summary>
         /// 客户端 AppId
         /// </summary>
-        public const string AppId = "x-viv-appId";
+        public const string AppId = "x-viv-appid";
 
         /// <summary>
         /// 主体 Id（TenantId / CompanyId / OrgId）
         /// </summary>
-        public const string SubjectId = "x-viv-subjectId";
+        public const string SubjectId = "x-viv-subjectid";
 
         /// <summary>
         /// 当前登录用户 Id
         /// </summary>
-        public const string UserId = "x-viv-userId";
+        public const string UserId = "x-viv-userid";
 
         /// <summary>
         /// 服务名，如 viv.apex.api
         /// </summary>
-        public const string ServiceName = "x-viv-serviceName";
+        public const string ServiceName = "x-viv-servicename";
 
         /// <summary>
         /// 分布式锁持有者 Id。仅验签通过后才信任，客户端无法伪造。
         /// </summary>
-        public const string HolderId = "x-viv-holder-id";
+        public const string HolderId = "x-viv-holderid";
 
         /// <summary>
         /// 内部请求签名 Token（HMAC）
@@ -43,6 +43,6 @@ namespace Viv.Contracts.Interface
         /// 由网关（信任根）生成、下游逐跳复用，只用于日志串联，
         /// 不带权限语义 —— 不进 VivContextContent、不影响鉴权与数据过滤。
         /// </summary>
-        public const string TraceId = "X-Trace-Id";
+        public const string TraceId = "x-trace-id";
     }
 }

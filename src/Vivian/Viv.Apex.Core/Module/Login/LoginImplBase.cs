@@ -64,7 +64,7 @@ namespace Viv.Apex.Core.Module.Login
         }
 
         /// <summary>
-        /// token 里的数据域，也就是网关透传给下游的 <c>x-viv-subjectId</c>。
+        /// token 里的数据域，也就是网关透传给下游的 <c>x-viv-subjectid</c>。
         ///
         /// 不能留 0：Kinna 准入要求 <c>SubjectId &gt; 0</c>（KinnaIdentityAdmission 会判「身份不完整」），
         /// TenantDataFilter 又会把 0 拼成 <c>TenantId == 0</c>，两条路都不是「平台」的语义。

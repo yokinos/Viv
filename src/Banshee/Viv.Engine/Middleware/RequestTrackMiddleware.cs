@@ -16,7 +16,7 @@ namespace Viv.Engine.Middleware
     /// </para>
     ///
     /// <para>
-    /// holderId：下游验签通过且带 x-viv-holder-id 才采用上游值；网关始终本进程生成（信任根）。
+    /// holderId：下游验签通过且带 x-viv-holderid 才采用上游值；网关始终本进程生成（信任根）。
     /// </para>
     ///
     /// <para>
@@ -57,7 +57,7 @@ namespace Viv.Engine.Middleware
                 }
 
                 // 网关是 holderId 信任根：先剥离客户端头再回填当前值，此处一律生成。
-                // 下游 API 才验签采纳上游（含网关）签发的 x-viv-holder-id。
+                // 下游 API 才验签采纳上游（含网关）签发的 x-viv-holderid。
                 if (!isGateway && RequestTokenResolver.TryGetTrustedHolderId(context.Request.Headers, out var holderId))
                 {
                     VivCallContext.SetHolderId(holderId);

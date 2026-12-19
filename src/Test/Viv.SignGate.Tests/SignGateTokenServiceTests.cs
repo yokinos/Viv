@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 
 using Microsoft.Extensions.Options;
 
+using Viv.Contracts.Interface;
 using Viv.Contracts.Options;
 using Viv.Fakes;
 using Viv.Sandrone.Impl;
@@ -169,7 +170,7 @@ public class SignGateTokenServiceTests
         Assert.Equal(Caller, serviceName);
 
         Assert.False(SignGateInternalAuth.TryAuthenticate(Read, "other-secret", out _));
-        Assert.False(SignGateInternalAuth.TryAuthenticate(name => name == "x-viv-serviceName" ? "viv.other.api" : Read(name), secret, out _));
+        Assert.False(SignGateInternalAuth.TryAuthenticate(name => name == VivHeaderContract.ServiceName ? "viv.other.api" : Read(name), secret, out _));
         Assert.False(SignGateInternalAuth.TryAuthenticate(Read, null, out _));
     }
 

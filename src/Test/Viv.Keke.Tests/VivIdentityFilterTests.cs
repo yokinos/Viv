@@ -48,7 +48,7 @@ public class VivIdentityFilterTests
     public void 篡改holderId_映射成Unauthenticated()
     {
         var headers = BuildHeaders();
-        headers["x-viv-holder-id"] = "forged-holder";
+        headers["x-viv-holderid"] = "forged-holder";
 
         var ex = Assert.Throws<RpcException>(() => VivIdentityFilter.ValidateOrThrow(Reader(headers), Options()));
 

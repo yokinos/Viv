@@ -26,7 +26,7 @@ public class VivIdentityClientFilterTests
         Assert.Equal("22", headers.Get("x-viv-subjectid")?.Value);
         Assert.Equal("33", headers.Get("x-viv-userid")?.Value);
         Assert.Equal("viv.apex.api", headers.Get("x-viv-servicename")?.Value);
-        Assert.Equal("holder-1", headers.Get("x-viv-holder-id")?.Value);
+        Assert.Equal("holder-1", headers.Get("x-viv-holderid")?.Value);
         Assert.Equal("trace-1", headers.Get("x-trace-id")?.Value);
         Assert.Equal("1:sig", headers.Get("x-request-token")?.Value);
     }
@@ -48,7 +48,7 @@ public class VivIdentityClientFilterTests
     {
         var headers = new Metadata
         {
-            { "x-viv-holder-id", "stale-holder" },
+            { "x-viv-holderid", "stale-holder" },
             { "x-request-token", "999:stale-signature" },
         };
 
@@ -56,8 +56,8 @@ public class VivIdentityClientFilterTests
 
         // 复用同一个客户端实例时旧值/旧签名不能累积：一次请求带多个 holderId 时，
         // 服务端 Metadata.Get 取最前面那个、验签却按最后写入的算
-        Assert.Single(headers.Where(e => e.Key == "x-viv-holder-id"));
-        Assert.Equal("holder-1", headers.Get("x-viv-holder-id")?.Value);
+        Assert.Single(headers.Where(e => e.Key == "x-viv-holderid"));
+        Assert.Equal("holder-1", headers.Get("x-viv-holderid")?.Value);
 
         Assert.Single(headers.Where(e => e.Key == "x-request-token"));
         Assert.Equal("1:sig", headers.Get("x-request-token")?.Value);

@@ -11,12 +11,12 @@ namespace Viv.Contracts.Models
     public static class VivClaimTypes
     {
         /// <summary>
-        /// 客户端 AppId —— 网关透传给下游的 x-viv-appId 头
+        /// 客户端 AppId —— 网关透传给下游的 x-viv-appid 头
         /// </summary>
         public const string AppId = "AppId";
 
         /// <summary>
-        /// 数据隔离标识[SubjectId] —— 下游的 SubjectId 即此值（x-viv-subjectId 头）
+        /// 数据隔离标识[SubjectId] —— 下游的 SubjectId 即此值（x-viv-subjectid 头）
         /// </summary>
         public const string SubjectId = "SubjectId";
 

@@ -21,7 +21,7 @@ public class VivGrpcInterceptorTests
         Assert.Equal("22", headers.Get("x-viv-subjectid")?.Value);
         Assert.Equal("33", headers.Get("x-viv-userid")?.Value);
         Assert.Equal("viv.apex.api", headers.Get("x-viv-servicename")?.Value);
-        Assert.Equal("holder-1", headers.Get("x-viv-holder-id")?.Value);
+        Assert.Equal("holder-1", headers.Get("x-viv-holderid")?.Value);
         Assert.Equal("trace-1", headers.Get("x-trace-id")?.Value);
         Assert.Equal("1:sig", headers.Get("x-request-token")?.Value);
     }
@@ -53,16 +53,16 @@ public class VivGrpcInterceptorTests
     {
         var headers = new Metadata
         {
-            { "x-viv-holder-id", "caller-supplied" },
+            { "x-viv-holderid", "caller-supplied" },
             { "x-trace-id", "caller-trace" },
         };
 
         VivGrpcInterceptor.AddVivHeaders(headers, Values());
 
         // 与 MagicOnion 侧语义相反：gRPC 的 Metadata 由调用方构造，显式设过的值要尊重
-        Assert.Equal("caller-supplied", headers.Get("x-viv-holder-id")?.Value);
+        Assert.Equal("caller-supplied", headers.Get("x-viv-holderid")?.Value);
         Assert.Equal("caller-trace", headers.Get("x-trace-id")?.Value);
-        Assert.Single(headers.Where(e => e.Key == "x-viv-holder-id"));
+        Assert.Single(headers.Where(e => e.Key == "x-viv-holderid"));
     }
 
     [Fact]

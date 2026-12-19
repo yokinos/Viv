@@ -139,7 +139,7 @@ namespace Viv.Nana.Tests
             var consumer = new RecordingLocalConsumer(dep, context);
             await consumer.HandleAsync(envelope, CancellationToken.None);
 
-            // 不回落 TraceId —— 客户端可以伪造 X-Trace-Id 污染锁身份，这条约定与 VivConsumer 一致
+            // 不回落 TraceId —— 客户端可以伪造 x-trace-id 污染锁身份，这条约定与 VivConsumer 一致
             Assert.Equal("42", consumer.HolderIdInsideHandler);
         }
 

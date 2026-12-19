@@ -191,7 +191,7 @@ namespace Viv.Engine
 
             // 认证后把用户信息透传给下游（claims 仅在认证后可用）。
             // Header 契约与 RequestTokenResolver 对齐：
-            //   x-viv-appId / x-viv-subjectId(=SubjectId) / x-viv-userId / x-viv-serviceName / x-viv-holder-id
+            //   x-viv-appid / x-viv-subjectid(=SubjectId) / x-viv-userid / x-viv-servicename / x-viv-holderid
             // 先剥离客户端可能伪造的 x-viv-* 上下文头与 x-request-token，只回填来自验签 token 的值 + 网关当前 holderId。
             // 回填后对头组做 HMAC-SHA256 签名写入 x-request-token，下游验签通过才信任——防止绕过网关直连下游伪造头。
             app.Use(async (context, next) =>

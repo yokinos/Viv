@@ -77,7 +77,7 @@ namespace Viv.Sandrone.Impl
                 new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture))
             };
 
-            // Viv 上下文 Claims：网关验签后透传给下游的 x-viv-appId / x-viv-subjectId 头
+            // Viv 上下文 Claims：网关验签后透传给下游的 x-viv-appid / x-viv-subjectid 头
             if (payload.AppId > 0)
             {
                 claims.Add(new Claim(VivClaimTypes.AppId, payload.AppId.ToString(CultureInfo.InvariantCulture)));
