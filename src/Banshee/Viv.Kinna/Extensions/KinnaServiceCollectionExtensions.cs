@@ -18,11 +18,14 @@ namespace Viv.Kinna.Extensions
 {
     /// <summary>
     /// 长连接的接入点。具体 Hub 只出现在 AddKinna&lt;THub&gt; 和 MapKinnaHub&lt;THub&gt;。
-    /// 共享配置由 AddViv 绑进 DI（VivOptions:KinnaOption），这里补每个 Hub 的会话；
-    /// 单 Hub 覆盖写 VivOptions:KinnaOption:{Hub 类型名}。
+    /// 配置统一在 VivOptions:KinnaOption 节点里：<c>IsEnabled</c> + <c>Hubs</c> 数组，
+    /// 每个 Hub 一项（<c>HubName</c> 对应 AddKinna&lt;THub&gt;）。
     /// </summary>
     public static class KinnaServiceCollectionExtensions
     {
+        private const string KinnaSection = "VivOptions:KinnaOption";
+        private const string HubsSection = "Hubs";
+
         /// <param name="services">宿主容器</param>
         /// <param name="configure">代码里覆盖，多 Hub 时各给各的 HubPath 和 Prefix</param>
         public static IServiceCollection AddKinna<THub>(this IServiceCollection services, Action<KinnaOptions>? configure = null) where THub : Hub
@@ -31,6 +34,11 @@ namespace Viv.Kinna.Extensions
             // 只跑原生 WS 时这行仍然要留：配置要到运行时绑定才拿得到 EnableSignalR，
             // 注册期没法跳过。它只注册服务、不开端点，关掉开关后 IHubContext 不会被解析
             services.AddSignalR();
+
+            // 多 Hub 配置的清单与启动校验：记录本 Hub 类型，供校验器检查 HubName 拼写与最终 HubPath/Prefix 冲突
+            services.AddSingleton(new KinnaHubMarker(typeof(THub)));
+            services.TryAddSingleton<KinnaHubRegistry>();
+            services.AddHostedService<KinnaHubConfigValidator>();
 
             // 时间源全进程一份：连接池、清扫器、健康检查都从这里取。
             // 用 TryAdd 而不是 Add，多 Hub 重复调用也只会有一个实例，测试里换成 FakeTimeProvider 就能整体推进
@@ -119,28 +127,23 @@ namespace Viv.Kinna.Extensions
         }
 
         /// <summary>
-        /// 组装单个 Hub 的配置：共享配置（AddVivConfig 注册的实例）→ 按 Hub 覆盖 → 代码回调。
+        /// 组装单个 Hub 的配置：从 <c>VivOptions:KinnaOption</c> 数组取 <c>HubName</c> 匹配项（Clone）→ 代码回调。
         /// </summary>
         private static KinnaOptions BuildOptions(
             IServiceProvider provider,
             string hubName,
             Action<KinnaOptions>? configure)
         {
-            // DI 里那份是全进程共享的单例，这里必须先拷一份再绑定：
-            // 就地 Bind 会把上一个 Hub 的 HubPath / Prefix 覆盖掉，两个 Hub 还会共用同一个对象。
-            var shared = provider.GetService<KinnaOptions>();
-            var options = shared?.Clone() ?? new KinnaOptions();
-
-            provider.GetService<IConfiguration>()?
-                .GetSection($"VivOptions:KinnaOption:{hubName}")
-                .Bind(options);
-
+            // 配置是 VivOptions:KinnaOption 数组，每 Hub 一项；按 HubName 找自己的那项并 Clone 一份，
+            // 后面的代码回调改的是副本，两个 Hub 不会互相覆盖
+            var options = ResolveHubOptions(provider, hubName);
             configure?.Invoke(options);
+            options.HubName = hubName;
 
             // 两条传输都关掉时这个 Hub 整体空转：连接表永远为空，清扫器、健康检查、
             // 踢人订阅全在白跑，而业务方只会看到「推送发出去了但没人收到」。
-            // 注册期拿不到最终配置（共享配置要到运行时才绑定），这里是最早能同时
-            // 看到两个开关的地方；不抛异常，宿主可能就是先关掉再慢慢接
+            // 配置类参数由 provider 提供（运行时才能解析），这里是最早能同时看到
+            // 两个开关的地方；不抛异常，宿主可能就是先关掉再慢慢接
             if (!options.EnableSignalR && string.IsNullOrWhiteSpace(options.WebSocketPath))
             {
                 provider.GetService<ILoggerContract>()?.Warning(
@@ -149,6 +152,37 @@ namespace Viv.Kinna.Extensions
             }
 
             return options;
+        }
+
+        /// <summary>
+        /// 取某个 Hub 的配置：从 <c>VivOptions:KinnaOption:Hubs</c> 数组里按 <c>HubName</c> 找匹配项并 Clone。
+        /// 节点优先从 DI 里 <c>VivOptions</c> 绑出来的 <see cref="KinnaModuleOptions"/> 取（静态模式，
+        /// 快照一致）；没有注册时（动态模式 / 只配了 IConfiguration 的测试）退回直接读 IConfiguration。
+        /// 没配这一项时返回默认配置（单 Hub 宿主可以不写 KinnaOption）。
+        /// </summary>
+        private static KinnaOptions ResolveHubOptions(IServiceProvider provider, string hubName)
+        {
+            var module = provider.GetService<KinnaModuleOptions>();
+            if (module == null)
+            {
+                // 没配 KinnaOption 时 Get 返回 null 或空对象，下面按空处理即可
+                module = provider.GetService<IConfiguration>()
+                    ?.GetSection(KinnaSection)
+                    .Get<KinnaModuleOptions>();
+            }
+
+            var matches = module?.Hubs?
+                .Where(entry => string.Equals(entry.HubName, hubName, StringComparison.OrdinalIgnoreCase))
+                .ToList() ?? [];
+
+            if (matches.Count > 1)
+            {
+                throw new InvalidOperationException(
+                    $"[kinna:{hubName}] {KinnaSection}:Hubs 数组里配置了多个 HubName = {hubName} 的条目，" +
+                    "无法确定用哪一个；请只保留一项");
+            }
+
+            return matches.FirstOrDefault()?.Clone() ?? new KinnaOptions();
         }
 
         /// <summary>

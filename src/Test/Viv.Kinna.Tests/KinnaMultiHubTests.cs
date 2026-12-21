@@ -64,18 +64,22 @@ namespace Viv.Kinna.Tests
         {
         }
 
-        private static IConfiguration Configuration() =>
+        private static Dictionary<string, string?> DefaultConfig() => new()
+        {
+            ["VivOptions:KinnaOption:Hubs:0:HubName"] = "HubA",
+            ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/a",
+            ["VivOptions:KinnaOption:Hubs:0:Prefix"] = "a",
+            ["VivOptions:KinnaOption:Hubs:1:HubName"] = "HubB",
+            ["VivOptions:KinnaOption:Hubs:1:HubPath"] = "/b",
+            ["VivOptions:KinnaOption:Hubs:1:Prefix"] = "b"
+        };
+
+        private static IConfiguration Configuration(Dictionary<string, string?>? values = null) =>
             new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["VivOptions:KinnaOption:HubA:HubPath"] = "/a",
-                    ["VivOptions:KinnaOption:HubA:Prefix"] = "a",
-                    ["VivOptions:KinnaOption:HubB:HubPath"] = "/b",
-                    ["VivOptions:KinnaOption:HubB:Prefix"] = "b"
-                })
+                .AddInMemoryCollection(values ?? DefaultConfig())
                 .Build();
 
-        private static ServiceProvider Build()
+        private static ServiceProvider Build(IConfiguration? configuration = null, RecordingLogger? logger = null)
         {
             var services = new ServiceCollection();
 
@@ -85,17 +89,21 @@ namespace Viv.Kinna.Tests
             services.AddSingleton<IHubContext<HubB>>(new FakeHubContext<HubB>());
 
             // 宿主里由 AddViv 注册，这里补一份，否则清扫器解析不出来
-            services.AddSingleton<Viv.Log.ILoggerContract>(new RecordingLogger());
+            services.AddSingleton<Viv.Log.ILoggerContract>(logger ?? new RecordingLogger());
 
-            // AddVivConfig 会把 VivOptions:KinnaOption 绑成这个实例
-            services.AddSingleton(new KinnaOptions { EntryTtlSeconds = 90 });
-            services.AddSingleton(Configuration());
+            services.AddSingleton(configuration ?? Configuration());
 
             services.AddKinna<HubA>();
             services.AddKinna<HubB>();
 
             return services.BuildServiceProvider();
         }
+
+        /// <summary>只跑配置校验那个 hosted service（测试里没有启动整个 Host）。</summary>
+        private static Task ValidateAsync(ServiceProvider provider)
+            => provider.GetServices<IHostedService>()
+                .Single(x => x.GetType().Name == "KinnaHubConfigValidator")
+                .StartAsync(CancellationToken.None);
 
         [Fact]
         public void 两个Hub各自拿到独立的Session()
@@ -135,12 +143,141 @@ namespace Viv.Kinna.Tests
 
             Assert.Equal("/a", a.Options.HubPath);
             Assert.Equal("/b", b.Options.HubPath);
-            // 没被覆盖的键回落到共享默认值
+            // 没写的字段用代码默认值（配置里没有顶层共享默认）
             Assert.Equal(90, a.Options.EntryTtlSeconds);
 
             // 前缀不同 → 群名不同，同一进程里不会串组
             Assert.Equal("a:10:group:20", a.Keys.GroupName(10, 20));
             Assert.Equal("b:10:group:20", b.Keys.GroupName(10, 20));
+        }
+
+        [Fact]
+        public void 数组元素只写差异字段_其余用代码默认值()
+        {
+            var config = new Dictionary<string, string?>
+            {
+                ["VivOptions:KinnaOption:Hubs:0:HubName"] = "HubA",
+                ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/only-path",
+                ["VivOptions:KinnaOption:Hubs:0:EntryTtlSeconds"] = "45",
+                ["VivOptions:KinnaOption:Hubs:1:HubName"] = "HubB",
+                ["VivOptions:KinnaOption:Hubs:1:HubPath"] = "/b",
+                ["VivOptions:KinnaOption:Hubs:1:Prefix"] = "b"
+            };
+
+            using var provider = Build(Configuration(config));
+            var a = provider.GetRequiredService<IKinnaSession<HubA>>();
+            var b = provider.GetRequiredService<IKinnaSession<HubB>>();
+
+            Assert.Equal("/only-path", a.Options.HubPath);
+            Assert.Equal(45, a.Options.EntryTtlSeconds);
+            Assert.Equal("kinna", a.Options.Prefix); // 没写的用代码默认值
+            Assert.Equal("HubA", a.Options.HubName);
+
+            // 各项互不影响：B 没写 EntryTtlSeconds，仍是默认 90
+            Assert.Equal(90, b.Options.EntryTtlSeconds);
+            Assert.Equal("b", b.Options.Prefix);
+        }
+
+        [Fact]
+        public void 配置里同一个HubName出现两次_解析会话时抛错()
+        {
+            var config = new Dictionary<string, string?>
+            {
+                ["VivOptions:KinnaOption:Hubs:0:HubName"] = "HubA",
+                ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/a",
+                ["VivOptions:KinnaOption:Hubs:0:Prefix"] = "a",
+                ["VivOptions:KinnaOption:Hubs:1:HubName"] = "HubA",
+                ["VivOptions:KinnaOption:Hubs:1:HubPath"] = "/a2",
+                ["VivOptions:KinnaOption:Hubs:1:Prefix"] = "a2"
+            };
+
+            using var provider = Build(Configuration(config));
+
+            var ex = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IKinnaSession<HubA>>());
+            Assert.Contains("HubName", ex.Message);
+            Assert.Contains("HubA", ex.Message);
+        }
+
+        [Fact]
+        public async Task 启动校验_Hubs条目缺HubName时抛错()
+        {
+            var config = new Dictionary<string, string?>
+            {
+                ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/a"
+            };
+
+            using var provider = Build(Configuration(config));
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ValidateAsync(provider));
+            Assert.Contains("HubName", ex.Message);
+        }
+
+        [Fact]
+        public async Task 启动校验_配置了未注册的HubName时告警不抛错()
+        {
+            var config = DefaultConfig();
+            config["VivOptions:KinnaOption:Hubs:2:HubName"] = "GhostHub";
+            config["VivOptions:KinnaOption:Hubs:2:HubPath"] = "/ghost";
+            var logger = new RecordingLogger();
+
+            using var provider = Build(Configuration(config), logger);
+            await ValidateAsync(provider);
+
+            Assert.Contains(logger.Warnings, w => w.Contains("GhostHub"));
+        }
+
+        [Fact]
+        public async Task 启动校验_两个Hub最终HubPath相同时抛错()
+        {
+            var config = new Dictionary<string, string?>
+            {
+                ["VivOptions:KinnaOption:Hubs:0:HubName"] = "HubA",
+                ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/same",
+                ["VivOptions:KinnaOption:Hubs:0:Prefix"] = "a",
+                ["VivOptions:KinnaOption:Hubs:1:HubName"] = "HubB",
+                ["VivOptions:KinnaOption:Hubs:1:HubPath"] = "/same",
+                ["VivOptions:KinnaOption:Hubs:1:Prefix"] = "b"
+            };
+
+            using var provider = Build(Configuration(config));
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ValidateAsync(provider));
+            Assert.Contains("HubPath", ex.Message);
+            Assert.Contains("HubA", ex.Message);
+            Assert.Contains("HubB", ex.Message);
+        }
+
+        [Fact]
+        public async Task 启动校验_多个Hub的EnableDetailedErrors不一致时抛错()
+        {
+            var config = DefaultConfig();
+            config["VivOptions:KinnaOption:Hubs:0:EnableDetailedErrors"] = "true";
+            config["VivOptions:KinnaOption:Hubs:1:EnableDetailedErrors"] = "false";
+
+            using var provider = Build(Configuration(config));
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ValidateAsync(provider));
+            Assert.Contains("EnableDetailedErrors", ex.Message);
+        }
+
+        [Fact]
+        public async Task 启动校验_两个Hub最终Prefix相同时抛错()
+        {
+            var config = new Dictionary<string, string?>
+            {
+                ["VivOptions:KinnaOption:Hubs:0:HubName"] = "HubA",
+                ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/a",
+                ["VivOptions:KinnaOption:Hubs:0:Prefix"] = "shared",
+                ["VivOptions:KinnaOption:Hubs:1:HubName"] = "HubB",
+                ["VivOptions:KinnaOption:Hubs:1:HubPath"] = "/b",
+                ["VivOptions:KinnaOption:Hubs:1:Prefix"] = "shared"
+            };
+
+            using var provider = Build(Configuration(config));
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => ValidateAsync(provider));
+            Assert.Contains("Prefix", ex.Message);
+            Assert.Contains("shared", ex.Message);
         }
 
         [Fact]

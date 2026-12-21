@@ -8,8 +8,8 @@
 |---|---|---|---|
 | `wss://gateway/ws/hertalink/chat`（+ `/chat/negotiate`） | `/chat**` | `/chat`（`HubPath`） | SignalR |
 | `wss://gateway/ws/hertalink/chat-ws` | `/chat-ws` | `/chat-ws`（`WebSocketPath`） | 原生 WebSocket |
-| `wss://gateway/ws/hertalink/line` | `/line` | `/line`（`KinnaOption:LineHub:HubPath`） | SignalR |
-| `wss://gateway/ws/hertalink/line-ws` | `/line-ws` | `/line-ws`（`KinnaOption:LineHub:WebSocketPath`） | 原生 WebSocket |
+| `wss://gateway/ws/hertalink/line` | `/line` | `/line`（`KinnaOption:Hubs` 数组中 `HubName=LineHub` 的 `HubPath`） | SignalR |
+| `wss://gateway/ws/hertalink/line-ws` | `/line-ws` | `/line-ws`（`KinnaOption:Hubs` 数组中 `HubName=LineHub` 的 `WebSocketPath`） | 原生 WebSocket |
 
 网关路由规则：`/ws/{short}/{**catch-all} → /{**catch-all}`（`VivGatewayRouteBuilder`），不挂 `AuthorizationPolicy`。
 下游挂载点（`Viv.Herta.Link/Program.cs`）：`MapKinnaHub<ChatHub>()`、`MapKinnaHub<LineHub>()`、`MapKinnaWebSocket<ChatHub>()`、`MapKinnaWebSocket<LineHub>()`。

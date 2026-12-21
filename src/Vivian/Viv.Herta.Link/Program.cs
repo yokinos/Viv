@@ -21,8 +21,8 @@ public class Program
         {
             app.MapDefaultEndpoints();
 
-            // 两个入口各配一套端点，路径来自各自配置段（VivOptions:KinnaOption:{Hub 名}）。
-            // 忘了配就会和 ChatHub 抢同一个路径，启动时直接报重复端点
+            // 两个入口各配一套端点：路径来自 VivOptions:KinnaOption:Hubs 数组里 HubName 对应的那一项。
+            // 忘了配就会回落到默认路径，和另一个 Hub 抢同一个路径，启动校验直接抛错
             app.MapKinnaHub<ChatHub>();
             app.MapKinnaHub<LineHub>();
 

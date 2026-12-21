@@ -291,20 +291,33 @@ handshake`），所以停机只摘表、不碰 socket，让读循环等对端 Cl
 
 ## 6. 配置
 
-配置来源三层，后者覆盖前者：
+配置在 `VivOptions:KinnaOption` 节点里：模块开关 `IsEnabled` + `Hubs` 数组（每个 Hub 一项，用 `HubName`
+对应 `AddKinna<THub>()`）。没有顶层共享默认——每项是完整的 `KinnaOptions`，未写的字段用代码默认值；
+`AddKinna<THub>(options => …)` 的代码回调最后覆盖，优先级最高：
 
-1. 共享配置 `VivOptions:KinnaOption`（由 `AddViv` 绑进 DI，全进程一份）
-2. 单 Hub 覆盖 `VivOptions:KinnaOption:{Hub 类型名}`
-3. `AddKinna<THub>(options => …)` 的代码回调
+```json
+"KinnaOption": {
+  "IsEnabled": true,
+  "Hubs": [
+    { "HubName": "ChatHub", "HubPath": "/chat", "WebSocketPath": "/chat-ws", "Prefix": "herta" },
+    { "HubName": "LineHub", "HubPath": "/line", "WebSocketPath": "/line-ws", "Prefix": "herta-line" }
+  ]
+}
+```
 
-> 注册期会先 `Clone()` 再绑定。不拷的话两个 Hub 会指向同一个对象，
-> 后注册的会把先注册的 `HubPath` / `Prefix` 改掉。
+- 每项只写需要改的字段（路径、前缀、时长、配额…）；单 Hub 宿主也可以不写 `KinnaOption`，直接用默认值。
+- 节点优先取 DI 里 `AddVivConfig` 绑出来的 `KinnaModuleOptions`，没有时退回直接读 `IConfiguration`（动态模式/测试）。
+- 注册期会先 `Clone()` 配置项再执行代码回调：不拷的话两个 Hub 会指向同一个对象，互相改 `HubPath` / `Prefix`。
+- 启动校验（`KinnaHubConfigValidator`）：条目缺 `HubName` / `HubName` 重复 / 多 Hub 最终 `HubPath`（启用 SignalR 时）或 `Prefix` 相同 /
+  进程级 `EnableDetailedErrors` 配了不同值 → 直接抛错；`HubName` 没有对应的 `AddKinna<THub>()` 时告警（该项配置不会生效，通常是类名改了没同步配置）。
 
 | 配置项 | 默认 | 说明 |
 |---|---|---|
+| `IsEnabled` | `true` | **顶层模块开关**（`KinnaOption.IsEnabled`） |
+| `HubName` | — | Hub 类型名（如 `ChatHub`），`Hubs` 数组项必填，用来对应 `AddKinna<THub>()` |
 | `HubPath` | `/kinna` | SignalR 的映射路径 |
 | `Prefix` | `kinna` | 用户 Key / 群名前缀。**同进程两个 Hub 必须不同**，否则串组 |
-| `EnableDetailedErrors` | `false` | 是否把异常细节发给客户端，生产关。**进程级**：由 `AddViv` 按共享配置配一次，单 Hub 覆盖不生效 |
+| `EnableDetailedErrors` | `false` | 是否把异常细节发给客户端，生产关。**进程级**：多 Hub 必须配同一个值，不一致启动即报错 |
 | `EntryTtlSeconds` | 90 | 租约时长，超时没 Ping 就被清扫 |
 | `SweepIntervalSeconds` | 60 | 清扫间隔 |
 | `EnableHealthCheck` | `true` | 连接数健康检查 |

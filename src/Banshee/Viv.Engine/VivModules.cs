@@ -60,7 +60,7 @@ namespace Viv.Engine
             new("Outbox", typeof(OutboxOptions), "OutboxOption",o => o.OutboxOption, o => o.OutboxOption is { IsEnabled: true },VivRegister.RegisterOutbox),
             new("Inbox", typeof(InboxOptions), "InboxOption",o => o.InboxOption,o => o.DatabaseOption is { IsEnabled: true } && (o.InboxOption is null || o.InboxOption.IsEnabled),VivRegister.RegisterInbox),
             new("Skirk", typeof(SkirkOption), "SkirkOption",o => o.SkirkOption, o => o.SkirkOption is { IsEnabled: true },VivRegister.RegisterSkirk),
-            new("Kinna", typeof(KinnaOptions), "KinnaOption",o => o.KinnaOption, o => o.KinnaOption is { IsEnabled: true },VivRegister.RegisterKinna),
+            new("Kinna", typeof(KinnaModuleOptions), "KinnaOption",o => o.KinnaOption, o => o.KinnaOption is { IsEnabled: true },VivRegister.RegisterKinna),
             new("Token", typeof(TokenOptions), "TokenOption",o => o.TokenOption, _ => true,VivRegister.RegisterToken),
             new("Scheduler", typeof(TickOptions), "TickOption",o => o.TickOption, o => o.TickOption is { IsEnabled: true },VivRegister.RegisterScheduler),
             new("S3", typeof(S3Options), "S3Option",o => o.S3Option, o => o.S3Option is { IsEnabled: true },VivRegister.RegisterS3),

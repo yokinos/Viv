@@ -97,8 +97,9 @@ namespace Viv.Engine.Options
         public SkirkOption SkirkOption { get; set; }
 
         /// <summary>
-        /// 长连接（Viv.Kinna）。为 null = 不启用
+        /// 长连接（Viv.Kinna）。模块开关 + 各 Hub 配置清单（<c>Hubs</c> 数组，每项用 <c>HubName</c>
+        /// 对应 <c>AddKinna&lt;THub&gt;()</c>）；为 null = 不启用
         /// </summary>
-        public KinnaOptions KinnaOption { get; set; }
+        public KinnaModuleOptions KinnaOption { get; set; }
     }
 }

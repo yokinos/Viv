@@ -367,9 +367,12 @@ namespace Viv.Engine
         /// </summary>
         internal static void RegisterKinna(IServiceCollection services, VivOptions options)
         {
-            if (options.KinnaOption == null) return;
+            if (options.KinnaOption is not { IsEnabled: true } module) return;
 
-            services.AddSignalR(o => o.EnableDetailedErrors = options.KinnaOption.EnableDetailedErrors);
+            // EnableDetailedErrors 是 SignalR 进程级选项，只配一次：取第一个 Hub 的值；
+            // 多个 Hub 配了不同值时由 KinnaHubConfigValidator 在启动期报错
+            var detailedErrors = module.Hubs?.FirstOrDefault()?.EnableDetailedErrors ?? false;
+            services.AddSignalR(o => o.EnableDetailedErrors = detailedErrors);
         }
 
         #endregion

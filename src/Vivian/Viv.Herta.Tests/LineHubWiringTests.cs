@@ -19,14 +19,19 @@ namespace Viv.Herta.Tests
     /// </summary>
     public class LineHubWiringTests
     {
-        /// <summary>只放每个 Hub 自己的那段；共享值等价于 AddVivConfig 绑出来的单例。</summary>
+        /// <summary>每个 Hub 都是 VivOptions:KinnaOption 数组里的一项。</summary>
         private static IConfiguration Configuration() =>
             new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["VivOptions:KinnaOption:LineHub:HubPath"] = "/line",
-                    ["VivOptions:KinnaOption:LineHub:WebSocketPath"] = "/line-ws",
-                    ["VivOptions:KinnaOption:LineHub:Prefix"] = "herta-line"
+                    ["VivOptions:KinnaOption:Hubs:0:HubName"] = "ChatHub",
+                    ["VivOptions:KinnaOption:Hubs:0:HubPath"] = "/chat",
+                    ["VivOptions:KinnaOption:Hubs:0:WebSocketPath"] = "/chat-ws",
+                    ["VivOptions:KinnaOption:Hubs:0:Prefix"] = "herta",
+                    ["VivOptions:KinnaOption:Hubs:1:HubName"] = "LineHub",
+                    ["VivOptions:KinnaOption:Hubs:1:HubPath"] = "/line",
+                    ["VivOptions:KinnaOption:Hubs:1:WebSocketPath"] = "/line-ws",
+                    ["VivOptions:KinnaOption:Hubs:1:Prefix"] = "herta-line"
                 })
                 .Build();
 
@@ -38,12 +43,6 @@ namespace Viv.Herta.Tests
             services.AddLogging();
             services.AddSingleton<Viv.Log.ILoggerContract>(new RecordingLogger());
             services.AddSingleton(Configuration());
-            services.AddSingleton(new KinnaOptions
-            {
-                HubPath = "/chat",
-                WebSocketPath = "/chat-ws",
-                Prefix = "herta"
-            });
 
             services.AddHertaLink(Configuration());
 

@@ -262,7 +262,7 @@ Viv.Engine/
 | `CorsOption` | `CorsOptions` | 允许的 Origin |
 | `S3Option` | `S3Options` | 对象存储 |
 | `SkirkOption` | `SkirkOption` | 异步任务 |
-| `KinnaOption` | `KinnaOptions` | 长连接（按 Hub 名可再覆盖） |
+| `KinnaOption` | `KinnaModuleOptions` | 长连接（`IsEnabled` + `Hubs` 数组，每个 Hub 一项，用 `HubName` 对应 `AddKinna<THub>`） |
 
 `EnvOption` 关键项：
 

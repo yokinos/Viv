@@ -1,13 +1,32 @@
 namespace Viv.Kinna.Options
 {
-    /// <summary>长连接层的配置。时间粒度到秒的用 int（配合配置中心的写法），需要亚秒精度的用 TimeSpan。新增项给默认值，不配也能启动。</summary>
-    public sealed class KinnaOptions
+    /// <summary>
+    /// <c>VivOptions:KinnaOption</c> 节点本身：模块开关 + 各 Hub 配置清单。
+    /// 公共项只有开关，每个 Hub 的配置完整写在 <see cref="Hubs"/> 的对应项里（不提供顶层共享默认）。
+    /// </summary>
+    public sealed class KinnaModuleOptions
     {
         /// <summary>
-        /// 总开关。<c>false</c> = 不再配置 SignalR 的进程级选项（每个 Hub 仍由宿主
+        /// 模块开关。<c>false</c> = 不再配置 SignalR 的进程级选项（每个 Hub 仍由宿主
         /// <c>AddKinna&lt;THub&gt;()</c> 自己装配）。
         /// </summary>
         public bool IsEnabled { get; set; } = true;
+
+        /// <summary>
+        /// 各 Hub 的配置，每项用 <see cref="KinnaOptions.HubName"/> 对应 <c>AddKinna&lt;THub&gt;()</c>。
+        /// 没写的字段使用该项自身的代码默认值。
+        /// </summary>
+        public List<KinnaOptions> Hubs { get; set; } = [];
+    }
+
+    /// <summary>单个 Hub 的配置。时间粒度到秒的用 int（配合配置中心的写法），需要亚秒精度的用 TimeSpan。新增项给默认值，不配也能启动。</summary>
+    public sealed class KinnaOptions
+    {
+        /// <summary>
+        /// Hub 类型名（如 <c>"ChatHub"</c>），用来把 <c>VivOptions:KinnaOption:Hubs</c> 数组里的这一项
+        /// 对应到 <c>AddKinna&lt;THub&gt;()</c>。每项必填。
+        /// </summary>
+        public string? HubName { get; set; }
 
         /// <summary>
         /// Hub 的映射路径。
@@ -166,8 +185,8 @@ namespace Viv.Kinna.Options
         public TimeSpan WebSocketShutdownGrace { get; set; } = TimeSpan.FromMilliseconds(500);
 
         /// <summary>
-        /// 浅拷贝一份。DI 里注册的是「共享配置」单例，每个 Hub 必须在这份副本上做自己的覆盖，
-        /// 否则后注册的 Hub 会把先注册的 HubPath / Prefix 改掉，两个 Hub 还指向同一个对象。
+        /// 浅拷贝一份。每个 Hub 在匹配到的配置项上做自己的覆盖（代码回调），必须拷一份，
+        /// 否则两个 Hub 会共用同一个对象、互相改对方的 HubPath / Prefix。
         /// 属性全是值类型和 string，浅拷贝等同于深拷贝；以后加引用类型字段要改成显式复制。
         /// </summary>
         public KinnaOptions Clone() => (KinnaOptions)MemberwiseClone();
