@@ -21,8 +21,7 @@ BEGIN
         OccurredAt     DATETIME2      NOT NULL,
         SentAt         DATETIME2      NULL,
         LastError      NVARCHAR(2000) NULL,
-        TraceId        NVARCHAR(64)   NULL,
-        RequestTraceId NVARCHAR(200)  NULL
+        TraceId        NVARCHAR(64)   NULL
     );
 
     -- 认领扫描：WHERE Status = 0 AND NextRetryAt <= @Now ORDER BY NextRetryAt, Id
@@ -33,10 +32,12 @@ BEGIN
     CREATE INDEX IX_VivOutboxMessage_MessageId ON VivOutboxMessage (MessageId);
 END
 
--- 溯源两列是后加的，上面那段 IF OBJECT_ID ... IS NULL 对已存在的表整段不进，
--- 不补这两句就永远是 Invalid column name 'TraceId'。
+-- TraceId 是后加的，上面那段 IF OBJECT_ID ... IS NULL 对已存在的表整段不进，
+-- 不补这一句就永远是 Invalid column name 'TraceId'。
 IF COL_LENGTH(N'VivOutboxMessage', N'TraceId') IS NULL
     ALTER TABLE VivOutboxMessage ADD TraceId NVARCHAR(64) NULL;
 
-IF COL_LENGTH(N'VivOutboxMessage', N'RequestTraceId') IS NULL
-    ALTER TABLE VivOutboxMessage ADD RequestTraceId NVARCHAR(200) NULL;
+-- RequestTraceId 已合并进 TraceId（Viv traceId 统一取 OTel TraceId）：旧库幂等删列。
+-- TraceId 列里的链路标识保留，只丢弃重复的那份。
+IF COL_LENGTH(N'VivOutboxMessage', N'RequestTraceId') IS NOT NULL
+    ALTER TABLE VivOutboxMessage DROP COLUMN RequestTraceId;

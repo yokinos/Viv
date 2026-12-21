@@ -38,9 +38,9 @@ namespace Viv.Outbox.Core
         internal const string Insert =
             """
             INSERT INTO VivOutboxMessage
-                (Id, MessageId, EventType, Payload, Status, RetryCount, NextRetryAt, LeaseUntil, OccurredAt, SentAt, LastError, TraceId, RequestTraceId)
+                (Id, MessageId, EventType, Payload, Status, RetryCount, NextRetryAt, LeaseUntil, OccurredAt, SentAt, LastError, TraceId)
             VALUES
-                (@Id, @MessageId, @EventType, @Payload, @Status, @RetryCount, @NextRetryAt, NULL, @OccurredAt, NULL, NULL, @TraceId, @RequestTraceId)
+                (@Id, @MessageId, @EventType, @Payload, @Status, @RetryCount, @NextRetryAt, NULL, @OccurredAt, NULL, NULL, @TraceId)
             """;
 
         /// <summary>投递器崩溃 / 被杀后，卡在 Processing 的行靠这条复活。</summary>
@@ -102,7 +102,7 @@ namespace Viv.Outbox.Core
                           Payload AS "Payload", Status AS "Status", RetryCount AS "RetryCount",
                           NextRetryAt AS "NextRetryAt", LeaseUntil AS "LeaseUntil",
                           OccurredAt AS "OccurredAt", SentAt AS "SentAt", LastError AS "LastError",
-                          TraceId AS "TraceId", RequestTraceId AS "RequestTraceId"
+                          TraceId AS "TraceId"
                 """,
 
             // SQL Server 没有 SKIP LOCKED。READPAST 只跳过已被锁住的行，两个会话仍会读到同一批未锁的 Id。
@@ -123,7 +123,7 @@ namespace Viv.Outbox.Core
                        inserted.NextRetryAt AS NextRetryAt, inserted.LeaseUntil AS LeaseUntil,
                        inserted.OccurredAt AS OccurredAt, inserted.SentAt AS SentAt,
                        inserted.LastError AS LastError,
-                       inserted.TraceId AS TraceId, inserted.RequestTraceId AS RequestTraceId
+                       inserted.TraceId AS TraceId
                 FROM VivOutboxMessage AS target
                 INNER JOIN Claim ON target.Id = Claim.Id
                 WHERE target.Status = 0

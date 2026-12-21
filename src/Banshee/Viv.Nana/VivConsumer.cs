@@ -126,6 +126,10 @@ namespace Viv.Nana
             if (envelope == null || envelope.Content == null)
                 return;
 
+            // 信封 Context 带着发起请求的 traceId：接回异步流，业务日志与 VivCallContext 才看得到它。
+            // Dispose 在本方法末尾（finally 之后），外层若本来有 traceId 会原样还原。
+            using var traceScope = VivTraceScope.Begin(envelope.Context?.TraceId);
+
             object? lockKey = null;
             var acquired = false;
             var succeeded = false;

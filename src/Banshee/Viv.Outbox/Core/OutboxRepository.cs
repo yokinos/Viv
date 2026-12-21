@@ -64,7 +64,6 @@ namespace Viv.Outbox.Core
             message.NextRetryAt,
             message.OccurredAt,
             message.TraceId,
-            message.RequestTraceId,
         };
 
         public async Task ReleaseExpiredLeasesAsync(DateTime now, CancellationToken cancellationToken = default)

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Viv.Contracts;
 using Viv.Engine.Middleware;
@@ -91,10 +92,24 @@ public class RequestTrackMiddlewareTests
         var traceId = Assert.IsType<string>(http.Items[VivRunDefine.ContextTraceId]);
         Assert.False(string.IsNullOrWhiteSpace(traceId));
         Assert.NotEqual("client-supplied", traceId);
+        Assert.Matches("^[0-9a-f]{32}$", traceId);
 
         // 写请求头才是关键：不写的话 YARP 转出去那一跳没有它，下游又会自己造一条
         Assert.Equal(traceId, http.Request.Headers[VivRunDefine.VivTraceIdHeader].ToString());
         Assert.Equal(traceId, http.Response.Headers[VivRunDefine.VivTraceIdHeader].ToString());
+    }
+
+    [Fact]
+    public async Task 网关_traceId取当前OTel_Activity的TraceId()
+    {
+        EngineTestEnv.ForceEnvTokenMode(Secret, serviceType: 2);
+        using var activity = new Activity("test-server-span").Start();
+        var expected = activity.TraceId.ToHexString();
+
+        var http = await InvokeAsync(new HeaderDictionary());
+
+        Assert.Equal(expected, http.Items[VivRunDefine.ContextTraceId]);
+        Assert.Equal(expected, http.Request.Headers[VivRunDefine.VivTraceIdHeader].ToString());
     }
 
     [Fact]
@@ -115,6 +130,7 @@ public class RequestTrackMiddlewareTests
 
         var traceId = Assert.IsType<string>(http.Items[VivRunDefine.ContextTraceId]);
         Assert.False(string.IsNullOrWhiteSpace(traceId));
+        Assert.Matches("^[0-9a-f]{32}$", traceId);
     }
 
     [Fact]

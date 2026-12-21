@@ -8,6 +8,14 @@ namespace Viv.Log
         private static bool _initialized;
         private static readonly Lock _lock = new();
 
+        /// <summary>
+        /// 统一输出模板。<c>{TraceId}</c> 读的是 <c>LogContext</c> 里的属性（请求入口、
+        /// <see cref="VivTraceScope"/> 都会推），没有时渲染成空 —— 不配这一项的话默认模板
+        /// 不渲染属性，本地 console / file 永远看不到 traceId，只有 Seq 里有。
+        /// </summary>
+        private const string OutputTemplate =
+            "[{Timestamp:HH:mm:ss} {Level:u3}] [{TraceId}] {Message:lj}{NewLine}{Exception}";
+
         public static void Initialize(LogOptions options)
         {
             ArgumentNullException.ThrowIfNull(options);
@@ -23,8 +31,8 @@ namespace Viv.Log
                         .MinimumLevel.Is(options.MinimumLevel)
                         .Enrich.FromLogContext();
 
-                    if (options.IsUseConsole) config.WriteTo.Console();
-                    if (options.IsUseFile) config.WriteTo.File(options.LogFilePath, rollingInterval: RollingInterval.Day);
+                    if (options.IsUseConsole) config.WriteTo.Console(outputTemplate: OutputTemplate);
+                    if (options.IsUseFile) config.WriteTo.File(options.LogFilePath, rollingInterval: RollingInterval.Day, outputTemplate: OutputTemplate);
 
                     if (options.IsUseSeq)
                     {
@@ -40,7 +48,7 @@ namespace Viv.Log
                     Serilog.Debugging.SelfLog.WriteLine($"日志初始化失败: {ex}");
                     Serilog.Log.Logger = new LoggerConfiguration()
                         .MinimumLevel.Is(options.MinimumLevel)
-                        .WriteTo.Console()
+                        .WriteTo.Console(outputTemplate: OutputTemplate)
                         .CreateLogger();
                 }
 

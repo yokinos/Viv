@@ -21,8 +21,7 @@ CREATE TABLE IF NOT EXISTS VivOutboxMessage (
     OccurredAt     TIMESTAMPTZ    NOT NULL,
     SentAt         TIMESTAMPTZ    NULL,
     LastError      VARCHAR(2000)  NULL,
-    TraceId        VARCHAR(64)    NULL,
-    RequestTraceId VARCHAR(200)   NULL
+    TraceId        VARCHAR(64)    NULL
 );
 
 -- 认领扫描：WHERE Status = 0 AND NextRetryAt <= @Now ORDER BY NextRetryAt, Id
@@ -31,7 +30,9 @@ CREATE INDEX IF NOT EXISTS IX_VivOutboxMessage_Claim ON VivOutboxMessage (Status
 -- 排查用：按消费端去重键反查
 CREATE INDEX IF NOT EXISTS IX_VivOutboxMessage_MessageId ON VivOutboxMessage (MessageId);
 
--- 溯源两列是后加的，上面的 CREATE TABLE 对已存在的表整段是 no-op，
--- 不补这两句就永远是 column "traceid" does not exist。
+-- TraceId 是后加的，上面的 CREATE TABLE 对已存在的表整段是 no-op，
+-- 不补这一句就永远是 column "traceid" does not exist。
 ALTER TABLE VivOutboxMessage ADD COLUMN IF NOT EXISTS TraceId VARCHAR(64) NULL;
-ALTER TABLE VivOutboxMessage ADD COLUMN IF NOT EXISTS RequestTraceId VARCHAR(200) NULL;
+
+-- RequestTraceId 已合并进 TraceId（Viv traceId 统一取 OTel TraceId）：旧库幂等删列。
+ALTER TABLE VivOutboxMessage DROP COLUMN IF EXISTS RequestTraceId;

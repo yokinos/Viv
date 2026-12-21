@@ -146,6 +146,9 @@ namespace Viv.Outbox.Core
             DateTime leaseUntil,
             CancellationToken cancellationToken = default)
         {
+            // 投递器在后台作用域跑，没有 HTTP 上下文 —— 用入队时存下的 traceId 接回去
+            using var traceScope = VivTraceScope.Begin(message.TraceId);
+
             var sender = _senderFactory.Resolve(message.EventType);
             if (sender is null)
             {

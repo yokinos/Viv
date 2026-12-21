@@ -171,7 +171,7 @@ Viv.Engine/
 
 ## 6. 请求管道与上下文
 
-- `RequestTrackMiddleware`：网关 `traceId` 一律本进程生成并写请求/响应头；非网关复用上游 `x-trace-id`，没有则自造。holderId 网关恒 `GenerateHolderId()`；非网关 `RequestTokenResolver.TryGetTrustedHolderId` 验签通过才采用上游值，否则自生。`finally` 清 `VivCallContext`。
+- `RequestTrackMiddleware`：网关 `traceId` 取当前 OTel span 的 `TraceId`（32 位小写 hex，无监听者时随机生成同格式）并写请求/响应头；非网关复用上游 `x-trace-id`，没有则同样取当前 span 的 `TraceId`。holderId 网关恒 `GenerateHolderId()`；非网关 `RequestTokenResolver.TryGetTrustedHolderId` 验签通过才采用上游值，否则自生。`finally` 清 `VivCallContext`。
 - `VivContextMiddleware`：每请求开头按 `IVivContextProvider` 取 `VivContextContent`，拿不到返回 `ApiResultCode.TokenEmpty` 短路；`finally` 恒 `IVivContext.Clear()`。`DefaultVivContextProvider`：先 `RequestTokenResolver.GetContextFromHeaders`（验签通过；要求 AppId>0、UserId>0），再回落 JWT claims。`ShouldSkip`：无 endpoint（含 gRPC）、`[AllowAnonymous]`、无 `IHttpMethodMetadata`、非 `/api` 路径 → 跳到 legacy body 分支。
 - `RequestTokenResolver`：`SignContextHeaders` / `VerifySignature` / `GetContextFromHeaders` / `GetContextFromTokenAsync` / `TryGetTrustedHolderId`。密钥只取 `EnvOption.InternalToken`。
 - `InternalTrustGuard`：启动期要求生产/预发/测试、带库、网关宿主必须配 `InternalToken`；开发逃生需 `EnvOption.Env` 与宿主环境同时为 Development。

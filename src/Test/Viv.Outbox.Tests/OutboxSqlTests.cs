@@ -232,7 +232,7 @@ public class OutboxSqlTests
     /// Dapper 不会替我们补参：SQL 里写了、参数对象里没有，就是**每次入队都抛**
     /// （SqlServer「必须声明标量变量"@X"」/ PG 参数不存在），而不是某一列写空。
     /// 仓库里没有连真库的测试基座，所以这条只能在字符串层面钉死 ——
-    /// TraceId / RequestTraceId 两列后加时就漏过一次，`OutboxStoreTests` 走的是替身仓储，抓不到。
+    /// TraceId 列后加时就漏过一次，`OutboxStoreTests` 走的是替身仓储，抓不到。
     /// </summary>
     [Fact]
     public void 入队语句里的参数_参数对象一个都不能少()
@@ -258,6 +258,6 @@ public class OutboxSqlTests
     [
         "Id", "MessageId", "EventType", "Payload", "Status", "RetryCount",
         "NextRetryAt", "LeaseUntil", "OccurredAt", "SentAt", "LastError",
-        "TraceId", "RequestTraceId",
+        "TraceId",
     ];
 }

@@ -104,6 +104,12 @@ namespace Viv.Outbox.Core
             // 走注入的时钟是为了让「入队时刻」在测试里可断言，也为了将来换授时源只改一处。
             var now = _time.GetUtcNow().UtcDateTime;
 
+            // Viv traceId 已统一为 OTel TraceId（正常请求里两者同一个值）：
+            // 优先取请求上下文（客户端响应与日志里看到的那个），没有（纯后台入队但恰好有 span）再取当前 span
+            var traceId = string.IsNullOrWhiteSpace(_context.TraceId)
+                ? Activity.Current?.TraceId.ToString()
+                : _context.TraceId;
+
             var message = new VivOutboxMessage
             {
                 Id = IdMagic.NextId(),
@@ -114,8 +120,7 @@ namespace Viv.Outbox.Core
                 RetryCount = 0,
                 NextRetryAt = now,
                 OccurredAt = now,
-                TraceId = Activity.Current?.TraceId.ToString(),
-                RequestTraceId = string.IsNullOrWhiteSpace(_context.TraceId) ? null : _context.TraceId,
+                TraceId = traceId,
             };
 
             var inserted = await _repository.InsertAsync(message, cancellationToken).ConfigureAwait(false);

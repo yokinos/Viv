@@ -147,6 +147,9 @@ namespace Viv.Skirk.Core
 
         private async Task ExecuteOneAsync(VivAsyncTask task, CancellationToken cancellationToken = default)
         {
+            // 任务行带着入队时的请求 traceId：接回异步流，执行期日志（含 catch / 收尾）都带上它
+            using var traceScope = VivTraceScope.Begin(task.TraceId);
+
             using var scope = _scopeFactory.CreateScope();
             var provider = scope.ServiceProvider;
             var store = provider.GetRequiredService<IVivAsyncTaskStore>();

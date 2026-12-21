@@ -47,16 +47,11 @@ namespace Viv.Outbox.Core
         public string? LastError { get; set; }
 
         /// <summary>
-        /// 入队那一刻的 OTel traceId（<c>Activity.Current?.TraceId</c>，32 位十六进制）。
-        /// 投递器跑在后台作用域里，重建不出入队时的语境，只能入队时存下来。
+        /// 入队那一刻的 traceId，32 位小写十六进制。
+        /// Viv traceId 已统一取 OTel TraceId，它就是响应体 / 日志里那个值：优先取请求上下文
+        /// （<c>IVivContext.TraceId</c>），没有（纯后台入队但当前恰好有 span）再回落到
+        /// <c>Activity.Current?.TraceId</c>。投递器跑在后台作用域里，靠它恢复日志上下文。
         /// </summary>
         public string? TraceId { get; set; }
-
-        /// <summary>
-        /// 入队那一刻的请求 Id（<c>IVivContext.TraceId</c>，即 <c>HttpContext.TraceIdentifier</c>）。
-        /// 与 <see cref="TraceId"/> 并列存：前者在 dashboard 上看，后者在响应体与日志里看，
-        /// 拿哪个都能反查到同一行。
-        /// </summary>
-        public string? RequestTraceId { get; set; }
     }
 }

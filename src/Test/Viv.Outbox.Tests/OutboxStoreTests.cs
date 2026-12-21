@@ -192,32 +192,43 @@ public class OutboxStoreTests
         Assert.Equal(42, envelope.Context!.SubjectId);
     }
 
-    // ── 溯源两列 ──────────────────────────────────────────────
+    // ── 溯源列 TraceId ────────────────────────────────────────
     // 投递器跑在后台作用域里，Activity.Current 是 null、请求上下文也早没了，
-    // 入队那一刻不存下来就永久丢了。这两条钉的就是「真的存了」。
+    // 入队那一刻不存下来就永久丢了。这条钉的就是「真的存了」。
+    // Viv traceId 统一取 OTel TraceId 后只保留一列：正常请求里两者是同一个 32 位 hex。
 
     [Fact]
-    public async Task 入队_记下当前span的TraceId与请求TraceId()
+    public async Task 入队_记下traceId_与OTel_TraceId为同一个值()
     {
         var (store, repo, context, _) = Build();
-        context.Snapshot = new VivContextContent { SubjectId = 42, TraceId = "0HN7AAA:00000001" };
-
         using var activity = new Activity("test").Start();
+
+        // 入口中间件写的 Viv traceId 就是 OTel TraceId
+        context.Snapshot = new VivContextContent { SubjectId = 42, TraceId = activity.TraceId.ToString() };
 
         await store.EnqueueAsync(new OutboxTestEvent());
 
         var row = Assert.Single(repo.Inserted);
 
-        // OTel 那条：dashboard 上给你的 traceId，W3C 格式 32 位十六进制
         Assert.Equal(activity.TraceId.ToString(), row.TraceId);
         Assert.Equal(32, row.TraceId!.Length);
-
-        // 请求那条：HttpContext.TraceIdentifier，也是响应体 traceId 字段里那个
-        Assert.Equal("0HN7AAA:00000001", row.RequestTraceId);
     }
 
     [Fact]
-    public async Task 入队_没有span也没有请求上下文时_两列存NULL而不是空串()
+    public async Task 入队_没有请求上下文时_退回当前span的TraceId()
+    {
+        var (store, repo, _, _) = Build();
+        using var activity = new Activity("test").Start();
+
+        // TestContext 无快照 → IVivContext.TraceId 是空串，仍不能丢链路
+        await store.EnqueueAsync(new OutboxTestEvent());
+
+        var row = Assert.Single(repo.Inserted);
+        Assert.Equal(activity.TraceId.ToString(), row.TraceId);
+    }
+
+    [Fact]
+    public async Task 入队_没有span也没有请求上下文时_TraceId存NULL而不是空串()
     {
         var (store, repo, _, _) = Build();
 
@@ -230,7 +241,6 @@ public class OutboxStoreTests
 
         var row = Assert.Single(repo.Inserted);
         Assert.Null(row.TraceId);
-        Assert.Null(row.RequestTraceId);
     }
 
     [Fact]

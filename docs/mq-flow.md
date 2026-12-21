@@ -68,7 +68,7 @@ sequenceDiagram
 
 - `EnqueueAsync(evt)`：**必须在事务内**（`_db.IsInTransaction`），否则抛 `InvalidOperationException`；方法自己不代开事务。
 - `EnqueueWithoutTransactionAsync(evt)`：唯一例外口子（补偿/离线/重放）。无事务时自动提交、立刻叫醒投递器并记 Warning；若已在事务中，行为与 `EnqueueAsync` 相同。
-- 落库内容：`Id`（`IdMagic.NextId`）、`MessageId`、`EventType`（事件 `FullName`，为空回落 `Name`）、`Payload`（`NanaEnvelope<T>` JSON）、`Status = Pending`、`RetryCount = 0`、`NextRetryAt = now`、`OccurredAt`、`TraceId`（`Activity.Current?.TraceId`）、`RequestTraceId`（`IVivContext.TraceId`）；`Content.DeliverySource = Outbox`。
+- 落库内容：`Id`（`IdMagic.NextId`）、`MessageId`、`EventType`（事件 `FullName`，为空回落 `Name`）、`Payload`（`NanaEnvelope<T>` JSON）、`Status = Pending`、`RetryCount = 0`、`NextRetryAt = now`、`OccurredAt`、`TraceId`（与响应体/日志同一个 32 位 hex：优先取 `IVivContext.TraceId`，没有则取 `Activity.Current?.TraceId`）；`Content.DeliverySource = Outbox`。
 - 唤醒：只有事务真正提交（Momo `NotifyCommitted` → `ITransactionObserver.OnCommitted`）才 `OutboxSignal.Notify()`；信号容量 1 且 `DropWrite`，一秒多次入队合并成一次唤醒。
 
 ### 3.2 投递（`OutboxDispatcher` + `OutboxWorker`）

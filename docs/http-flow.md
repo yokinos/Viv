@@ -37,7 +37,7 @@ sequenceDiagram
 管道顺序（从外到内）：
 
 1. `UseForwardedHeaders` —— 认 Aspire / 前置 LB 的转发头
-2. `RequestTrackMiddleware` —— 网关是信任根：**traceId 一律本进程生成**写入请求头；**holderId 一律 `GenerateHolderId()`**
+2. `RequestTrackMiddleware` —— traceId 取当前 OTel span 的 `TraceId`（32 位小写 hex，无监听者时随机生成同格式），脱掉客户端 `x-trace-id` 后写入请求/响应头；**holderId 一律 `GenerateHolderId()`**
 3. `ApiStartedMiddleware`
 4. `UseWebSockets` —— 供 WebSocket / SignalR 透传用（见 [ws-flow.md](./ws-flow.md)）
 5. `UseCors`（开发环境先挂 PNA 预检中间件）
@@ -62,7 +62,7 @@ YARP cluster 统一配 `AllowResponseBuffering = false`、`ActivityTimeout` 默�
 1. `UseForwardedHeaders`
 2. 开发环境：`MapOpenApi` + Scalar
 3. `RequestTrackMiddleware`（非网关）：
-   - traceId 复用上游 `x-trace-id`，没有则自己 `IdMagic.NextIdString()`；同时写响应头与 `Serilog LogContext`
+   - traceId 优先复用上游 `x-trace-id`，没有则取当前 OTel span 的 `TraceId`（32 位小写 hex，无监听者时随机生成）；同时写响应头与 `Serilog LogContext`
    - holderId 只有 `RequestTokenResolver.TryGetTrustedHolderId`（验签通过且非空）才 `SetHolderId(上游值)`，否则 `GenerateHolderId()`
    - `finally VivCallContext.Clear()`
 4. `UseStaticFiles` → `UseRouting` → `UseCors`
