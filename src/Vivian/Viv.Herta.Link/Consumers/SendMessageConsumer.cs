@@ -6,12 +6,10 @@ using Viv.Nana;
 namespace Viv.Herta.Link.Consumers
 {
     /// <summary>
-    /// 聊天消息推送。每个副本都收到全量消息（<see cref="ConsumerTopology.PerInstance"/>），
-    /// 只推自己连接表里有的连接。
-    ///
-    /// 依赖必须能从容器解析：Wolverine 内联构造 handler，解析不到消息就进死信。
+    /// 聊天消息推送。共享订阅：每条事件只被一个副本消费，再由分发器查路由目录定向投递
+    /// （用户在哪个实例就发到哪个实例；目录查不到按 Skipped 处理）。
     /// </summary>
-    [NanaConsumer(Topology = ConsumerTopology.PerInstance)]
+    [NanaConsumer]
     public class SendMessageConsumer : VivConsumer<SendMessageEvent>
     {
         private readonly IKinnaMessageDispatcher<ChatHub, SendMessageEvent> _dispatcher;

@@ -21,7 +21,7 @@
 |---|---|
 | 不存消息 | 消息归业务库（Herta 里是 Momo）。Kinna 只记「已确认到哪一条」，不假装能补 |
 | 不引 Redis / 消息队列 | 连接表、组表都是进程内状态；跨副本只走一个可选的 `IKinnaKickBus` 端口，实现留在宿主 |
-| 不做跨副本路由 | 业务事件按副本全量投递（Nana `ConsumerTopology.PerInstance`），每个副本查本机表，查不到就是「人不在这台机器上」。**路由一旦进缓存，一次 Redis 抖动就变成「连不上」** |
+| 默认不做跨副本路由 | 默认业务事件按副本全量投递，每个副本查本机表；宿主注入 `IKinnaRouteDirectory<THub>` + `IKinnaRouteBus<THub>` 后启用**目录定向**：单聊按用户查目录只投所属实例，组消息仍广播，见 §11。**路由目录只是索引，连接准入不依赖它** |
 | 不管身份怎么验签 | 验签在 Engine（网关头 / JWT）。Kinna 只定义 `IKinnaIdentityResolver` 端口，把「取出可信身份」交给宿主 |
 
 一句话：**Kinna 管「这条连接还在不在、消息该发给谁」，不管「消息从哪来、存在哪」。**
@@ -632,6 +632,37 @@ services.AddKinnaPusher<ChatHub>();
 
 ## 11. 多副本部署
 
+### 11.1 定向路由（推荐，需宿主注入目录 + 通道）
+
+前提：网关的 `/ws/**` 按登录用户 `(SubjectId, UserId)` 做入口亲和（`KinnaUserAffinityLoadBalancingPolicy`），
+同一用户的所有 App 落到同一实例。在这个前提下，宿主注册：
+
+- `IKinnaRouteDirectory<THub>`（Herta：`RedisKinnaRouteDirectory`，key 带 TTL、心跳续期、条件删除）
+- `IKinnaRouteBus<THub>`（Herta：`RedisKinnaRouteBus`，每实例一个频道 + 一个广播频道）
+
+流程：
+
+```
+业务事件（共享订阅，只一个副本消费）
+   │
+   ├─ 单聊：查目录 userKey → owner
+   │     owner == 本机 → 本地连接表直发
+   │     owner != 本机 → 单播到 owner 的频道 → owner 实例本地执行
+   │     owner 缺失    → Skipped（用户离线或目录过期，靠 Resync 补）
+   │
+   └─ 群聊：广播一个指令 → 各实例只发本地组员（不查目录）
+```
+
+- 发送端剔除（`SkipSenderClient`）/ Mirror 仍用**本机连接表**：发起端与同用户的其它 App 都在同一实例。
+- 目录/通道只当加速层：写目录失败只记 Warning 不阻断登记；查询失败按推送失败处理，不进准入主路径。
+  续期（Ping）与释放都是**条件写**（仅当 owner 仍是自己才续期/删除），旧实例不会把已迁走的用户抢回来，
+  也不会误删新实例的登记。
+- 没注入目录 + 通道时 `KinnaMessageDispatcher` 退回旧路径（每副本查本机表）。**这条回退只在消费者为
+  `ConsumerTopology.PerInstance` 时成立**：若消费者已是共享订阅（Herta 的 `SendMessageConsumer` /
+  `MessageRecalledConsumer`），缺目录/通道会让跨实例用户的消息被静默跳过，宿主必须同时注册两个端口。
+
+### 11.2 全量广播（兼容路径）
+
 ```
         业务事件（每副本都收到全量）
                  │
@@ -646,7 +677,7 @@ services.AddKinnaPusher<ChatHub>();
 - **组表是本进程的**：只有持有连接的副本需要加组，所以 `AddToGroup` 只在本机做。
 - **连接状态的跨副本感知只靠租约**：别的副本踢了人，本副本最迟一个租约周期（90s）后清扫掉。
   要立刻生效就走 `IKinnaKickBus`。
-- **控制面 vs 数据面**：踢人走可丢的 pub/sub（丢了代价小）；**连接路由绝不放缓存**
+- **控制面 vs 数据面**：踢人走可丢的 pub/sub（丢了代价小）；**连接准入绝不放缓存**
   （丢一个路由就是「连不上」）。
 
 ---

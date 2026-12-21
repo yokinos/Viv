@@ -51,7 +51,7 @@ sequenceDiagram
     - 若 `User.Identity.IsAuthenticated`：从 claims 回填 `x-viv-userid`、`x-viv-appid`、`x-viv-subjectid`，`x-viv-servicename` 取本网关 `EnvOption.ServiceName`，`x-viv-holderid` 取当前 `VivCallContext.HolderId`；
     - 调 `RequestTokenResolver.SignContextHeaders` 对 5 个头值签名，写入 `x-request-token`；
     - 未认证：不注入也不签名，交给下游自己判（通常落到 `[Authorize]` 401 或放行匿名端点）。
-11. `MapReverseProxy` → YARP 转发。
+11. `MapReverseProxy` → YARP 转发。负载均衡策略 `VivKinnaUserAffinity`（`KinnaUserAffinityLoadBalancingPolicy`）：`/ws/**` 按已认证用户的 `(SubjectId, UserId)` 稳定哈希粘到同一后端（同一用户的 PC/小程序/App 同机，供 Kinna 路由目录定向投递），其余 HTTP 请求退回轮询。
 
 YARP cluster 统一配 `AllowResponseBuffering = false`、`ActivityTimeout` 默认 30 分钟（`VivGateway:StreamActivityTimeoutSeconds`，对同一服务的 api / docs / ws 一起生效）。
 

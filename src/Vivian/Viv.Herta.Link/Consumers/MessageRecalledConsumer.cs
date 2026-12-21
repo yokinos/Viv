@@ -6,9 +6,10 @@ using Viv.Nana;
 namespace Viv.Herta.Link.Consumers
 {
     /// <summary>
-    /// 撤回通知推送，拓扑与消息一致：每个副本各推自己的连接。
+    /// 撤回通知推送，与发送消息一致：共享订阅 + 分发器按路由目录定向投递，
+    /// 不再每个副本各消费一遍。
     /// </summary>
-    [NanaConsumer(Topology = ConsumerTopology.PerInstance)]
+    [NanaConsumer]
     public class MessageRecalledConsumer : VivConsumer<MessageRecalledEvent>
     {
         private readonly IKinnaMessageDispatcher<ChatHub, MessageRecalledEvent> _dispatcher;

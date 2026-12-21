@@ -54,6 +54,9 @@ namespace Viv.Engine
                 {
                     ClusterId = clusterId,
                     Destinations = destinations,
+                    // 按登录用户把长连接粘到同一副本（其它 HTTP 请求该策略会退回轮询），
+                    // 见 KinnaUserAffinityLoadBalancingPolicy 与 Kinna 路由目录
+                    LoadBalancingPolicy = LoadBalancing.KinnaUserAffinityLoadBalancingPolicy.PolicyName,
                     // 流式接口（SSE）与长回答：默认活动超时 100 秒，空闲超了就直接掐断连接；
                     // 这里统一放宽（可由 VivGateway:StreamActivityTimeoutSeconds 调整），并显式关闭响应缓冲，
                     // 保证逐帧转发而不是攒完再发。

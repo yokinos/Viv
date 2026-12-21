@@ -14,6 +14,7 @@ using Viv.Aoi;
 using Viv.Contracts;
 using Viv.Contracts.Interface;
 using Viv.Contracts.Models;
+using Viv.Engine.LoadBalancing;
 using Viv.Engine.Middleware;
 using Viv.Engine.Options;
 using Viv.Engine.Power;
@@ -98,6 +99,8 @@ namespace Viv.Engine
                 streamTimeoutSeconds > 0 ? TimeSpan.FromSeconds(streamTimeoutSeconds) : (TimeSpan?)null);
             var (gatewayRoutes, gatewayClusters) = gatewayRouter.Build();
             builder.Services.AddReverseProxy().LoadFromMemory(gatewayRoutes, gatewayClusters);
+            // YARP 按 ClusterConfig.LoadBalancingPolicy 名字从 DI 里找策略；长连接按用户粘滞
+            builder.Services.AddSingleton<Yarp.ReverseProxy.LoadBalancing.ILoadBalancingPolicy, KinnaUserAffinityLoadBalancingPolicy>();
 
             // CORS：网关带凭证，必须显式 Origin。只按宿主环境判定，不看 VivOptions.EnvOption ——
             // 入库配置里 Env=Development，生产容器照搬就会把「任意 Origin + 凭证」带上去。

@@ -1,6 +1,8 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Metrics;
+using Viv.Kinna.Ports;
 using Viv.Log;
 
 namespace Viv.Kinna.Dispatch
@@ -14,21 +16,36 @@ namespace Viv.Kinna.Dispatch
         private readonly IKinnaSession<THub> _session;
         private readonly IKinnaPusher<TEvent> _pusher;
         private readonly ILoggerContract _logger;
+        private readonly IKinnaRouteDirectory<THub>? _routeDirectory;
+        private readonly IKinnaRouteBus<THub>? _routeBus;
+        private readonly KinnaPushExecutor<THub>? _executor;
 
         /// <summary>
         /// 注入带 Hub 标记的契约而不是裸的 <see cref="IKinnaPusher{TEvent}"/>：
         /// 裸接口只有事件维度，两个 Hub 用同一事件类型时后注册的会盖掉先注册的，
         /// 这里会拿到别的 Hub 的 Pusher。
+        ///
+        /// <para><paramref name="routeDirectory"/> + <paramref name="routeBus"/> + <paramref name="executor"/>
+        /// 三个都注入时才启用定向路由（查目录 → 本地执行或发到所属实例）；缺任一个退回旧的「本副本过滤」路径。
+        /// 这样没接 Redis 的宿主/测试不需要为它准备任何东西，单测构造签名也不用改。</para>
         /// </summary>
         public KinnaMessageDispatcher(
             IKinnaSession<THub> session,
             IKinnaPusher<THub, TEvent> pusher,
-            ILoggerContract logger)
+            ILoggerContract logger,
+            IKinnaRouteDirectory<THub>? routeDirectory = null,
+            IKinnaRouteBus<THub>? routeBus = null,
+            KinnaPushExecutor<THub>? executor = null)
         {
             _session = session;
             _pusher = pusher;
             _logger = logger;
+            _routeDirectory = routeDirectory;
+            _routeBus = routeBus;
+            _executor = executor;
         }
+
+        private bool UseRouting => _routeDirectory != null && _routeBus != null && _executor != null;
 
         public async Task<KinnaPushOutcome> DispatchAsync(
             TEvent evt,
@@ -60,6 +77,32 @@ namespace Viv.Kinna.Dispatch
                     $"以他人名义发送: hub={_session.Hub} 调用者={context.UserId} 署名={plan.AuthorId} " +
                     $"租户={plan.Target.SubjectId} 传输Id={context.TransportMessageId}");
                 KinnaMetrics.RecordIdentityOverride(_session.Hub);
+            }
+
+            if (UseRouting)
+            {
+                try
+                {
+                    var outcome = await RouteAsync(plan, context, cancellationToken).ConfigureAwait(false);
+                    KinnaMetrics.RecordDispatch(_session.Hub, plan.Kind, outcome switch
+                    {
+                        KinnaPushOutcome.Success => "ok",
+                        KinnaPushOutcome.Skipped => "skipped",
+                        KinnaPushOutcome.Dropped => "dropped",
+                        _ => "failed"
+                    });
+                    return outcome;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"[{_session.Hub}] 定向推送失败: kind={plan.Kind} method={plan.Method}", ex);
+                    KinnaMetrics.RecordDispatch(_session.Hub, plan.Kind, "failed");
+                    return KinnaPushOutcome.Failed;
+                }
             }
 
             try
@@ -128,6 +171,124 @@ namespace Viv.Kinna.Dispatch
                 return KinnaPushOutcome.Failed;
             }
         }
+
+        /// <summary>
+        /// 定向路由：组目标广播给所有实例；用户目标按路由目录查到所属实例，
+        /// 在本机直接执行、其它实例经控制通道单播过去。
+        ///
+        /// <para>单聊的「接收方 + 发送方其它端」拆成多个用户目标分别路由（同一用户的所有 App 已被
+        /// 入口亲和到同一实例）：接收方按接收方目录，署名作者按作者目录；同一用户时只算一个目标，
+        /// 由执行端按连接 Id 去重。发起端剔除由执行端用**本机**连接表算 —— 同一用户同机，查得到。</para>
+        ///
+        /// <para>目录查不到 = 该用户当前没有在线副本（离线，或登记还没写成功），按 Skipped 处理；
+        /// 不退回广播，避免离线用户消息把成本摊回所有副本。目录指向本机但本机连接表查不到
+        /// （目录残留、连接刚被摘）同样按 Skipped 记。</para>
+        /// </summary>
+        private async Task<KinnaPushOutcome> RouteAsync(
+            KinnaPushPlan plan,
+            KinnaPushContext? context,
+            CancellationToken cancellationToken)
+        {
+            if (plan.Target.Kind == KinnaTargetKind.Group)
+            {
+                if (plan.Target.SubjectId <= 0 || plan.Target.GroupId <= 0)
+                {
+                    _logger.Warning(
+                        $"[{_session.Hub}] 群推送缺少租户或群 Id，已丢弃: kind={plan.Kind} " +
+                        $"subject={plan.Target.SubjectId} group={plan.Target.GroupId}");
+                    return KinnaPushOutcome.Dropped;
+                }
+
+                // 组目标不查目录：群成员散在各个副本上，广播一次、各实例只发本地组员
+                var groupCommand = BuildRouteCommand(plan, plan.Target.SubjectId, userId: 0, SerializePayload(plan.Payload), context);
+                await _routeBus!.PublishToAllAsync(groupCommand, cancellationToken).ConfigureAwait(false);
+                return KinnaPushOutcome.Success;
+            }
+
+            if (plan.Target.SubjectId <= 0 || plan.Target.UserId <= 0)
+            {
+                _logger.Warning($"[{_session.Hub}] 单聊推送缺少租户或用户，已丢弃: kind={plan.Kind}");
+                return KinnaPushOutcome.Dropped;
+            }
+
+            var payloadJson = SerializePayload(plan.Payload);
+
+            // 需要投递的用户：接收方；开了 MirrorToSender 再加署名作者（代发时作者未必是调用者）
+            var targetUserIds = new List<long>(2) { plan.Target.UserId };
+            if (plan.MirrorToSender)
+            {
+                var authorId = plan.AuthorId > 0 ? plan.AuthorId : context?.UserId ?? 0;
+                if (authorId > 0 && authorId != plan.Target.UserId)
+                {
+                    targetUserIds.Add(authorId);
+                }
+            }
+
+            var sent = false;
+            foreach (var targetUserId in targetUserIds)
+            {
+                var userKey = _session.Keys.UserKey(plan.Target.SubjectId, targetUserId);
+                var owner = await _routeDirectory!.GetOwnerAsync(userKey, cancellationToken).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(owner))
+                {
+                    continue;
+                }
+
+                var command = BuildRouteCommand(plan, plan.Target.SubjectId, targetUserId, payloadJson, context);
+                if (string.Equals(owner, _routeBus!.InstanceId, StringComparison.Ordinal))
+                {
+                    // 目标就在本机：直接走本地连接表，不经 Redis 绕一圈。
+                    // 用执行结果记账：目录可能指向本机但连接刚被踢/注销（TTL 内的残留），
+                    // 这种没找到任何连接的情况必须按 Skipped 记，不能报成 Success
+                    var delivered = await _executor!.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
+                    if (delivered)
+                    {
+                        sent = true;
+                    }
+                }
+                else
+                {
+                    await _routeBus.PublishToInstanceAsync(owner, command, cancellationToken).ConfigureAwait(false);
+                    sent = true;
+                }
+            }
+
+            return sent ? KinnaPushOutcome.Success : KinnaPushOutcome.Skipped;
+        }
+
+        private KinnaRouteCommand BuildRouteCommand(
+            KinnaPushPlan plan,
+            long subjectId,
+            long userId,
+            string payloadJson,
+            KinnaPushContext? context)
+        {
+            // 发起端剔除沿用旧语义：按目标租户 + 发送方 AppId/UserId 查连接表。
+            // 发送方的其它 App 已因入口亲和落在同一实例，执行端查本地表就能全部排掉。
+            return new KinnaRouteCommand
+            {
+                TargetKind = plan.Target.Kind,
+                SubjectId = subjectId,
+                UserId = userId,
+                GroupId = plan.Target.Kind == KinnaTargetKind.Group ? plan.Target.GroupId : 0,
+                Method = plan.Method,
+                PayloadJson = payloadJson,
+                PlanKind = plan.Kind,
+                SkipSenderClient = plan.SkipSenderClient,
+                SenderAppId = context?.AppId ?? 0,
+                SenderSubjectId = subjectId,
+                SenderUserId = context?.UserId ?? 0
+            };
+        }
+
+        /// <summary>
+        /// 载荷序列化一次随指令走。用 Web 选项（camelCase），与 Kinna 原生 WebSocket 的
+        /// <c>JsonSerializerOptions(JsonSerializerDefaults.Web)</c> 一致；执行端以 JsonElement 原样下发给两种传输。
+        /// </summary>
+        private static string SerializePayload(object? payload)
+            => payload is null ? "null" : JsonSerializer.Serialize(payload, payload.GetType(), PayloadJsonOptions);
+
+        private static readonly JsonSerializerOptions PayloadJsonOptions = new(JsonSerializerDefaults.Web);
 
         /// <summary>
         /// 单聊的实际投递目标：接收方 + 发送方的其它端，剔掉发起端，同一条连接只留一份。

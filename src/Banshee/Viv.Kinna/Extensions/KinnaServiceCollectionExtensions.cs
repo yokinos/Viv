@@ -93,6 +93,11 @@ namespace Viv.Kinna.Extensions
             // 跨副本踢人的订阅端。没注册 IKinnaKickBus 时整体空转，单副本部署不受影响
             services.AddHostedService<KinnaKickSubscriber<THub>>();
 
+            // 定向推送：执行器只碰本会话的本地连接表，单例即可；
+            // 订阅端在没注册 IKinnaRouteBus 时整体空转（推送退回每副本本地过滤）
+            services.TryAddSingleton<KinnaPushExecutor<THub>>();
+            services.AddHostedService<KinnaRouteSubscriber<THub>>();
+
             // 关掉时检查自己会短路成 Healthy，不必在注册期判 EnableHealthCheck。
             //
             // AddCheck 走的是 Configure 追加而不是 TryAdd，同一 Hub 重复 AddKinna 会多注册一条

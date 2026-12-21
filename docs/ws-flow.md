@@ -106,7 +106,7 @@ flowchart LR
 
 - 分流看 `KinnaWebSocketRegistry.IsLocal`（连接表），**不看 Id 前缀**（`ws:` 前缀仅排障约定）。
 - 一次投递同时命中两种传输：先 SignalR、后原生入队 —— SignalR 可能抛异常，反过来会导致原生连接收到重复消息。
-- 跨副本：业务事件按 `ConsumerTopology.PerInstance` 全量投递，每个副本查本机连接表；踢人走可选 `IKinnaKickBus`。
+- 跨副本：网关 `/ws/**` 按登录用户 `(SubjectId, UserId)` 亲和到同一实例；推送事件共享订阅（单副本消费），单聊按 `IKinnaRouteDirectory` 查所属实例定向投递（Redis 通道单播，本地直发），群消息广播后各实例推本地组员；未注入目录/通道或旧链路退回 `ConsumerTopology.PerInstance` 全量投递 + 本机过滤。踢人走可选 `IKinnaKickBus`。
 
 ## 7. 关闭
 

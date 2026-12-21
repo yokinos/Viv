@@ -19,9 +19,14 @@ namespace Viv.Kinna.Connections
         private readonly IKinnaDeliveryStore<THub> _delivery;
         private readonly KinnaUplinkLimiter<THub>? _limiter;
         private readonly IKinnaKickBus<THub>? _kickBus;
+        private readonly IKinnaRouteDirectory<THub>? _routeDirectory;
+        private readonly IKinnaRouteBus<THub>? _routeBus;
         private readonly KinnaRegistrationGate<THub> _gate;
         private readonly ILoggerContract _logger;
         private readonly TimeSpan _leaseTtl;
+
+        /// <summary>路由目录 TTL：比连接租约多一倍，心跳（Ping）会续期；实例崩溃靠 TTL 过期兜底</summary>
+        private readonly TimeSpan _routeTtl;
         private readonly TimeProvider _time;
 
         public KinnaConnectionCoordinator(
@@ -33,7 +38,9 @@ namespace Viv.Kinna.Connections
             KinnaUplinkLimiter<THub>? limiter = null,
             TimeProvider? timeProvider = null,
             IKinnaKickBus<THub>? kickBus = null,
-            KinnaRegistrationGate<THub>? registrationGate = null)
+            KinnaRegistrationGate<THub>? registrationGate = null,
+            IKinnaRouteDirectory<THub>? routeDirectory = null,
+            IKinnaRouteBus<THub>? routeBus = null)
         {
             _session = session;
             _logger = logger;
@@ -43,8 +50,11 @@ namespace Viv.Kinna.Connections
             _limiter = limiter;
             _time = timeProvider ?? TimeProvider.System;
             _kickBus = kickBus;
+            _routeDirectory = routeDirectory;
+            _routeBus = routeBus;
             _gate = registrationGate ?? new KinnaRegistrationGate<THub>();
             _leaseTtl = TimeSpan.FromSeconds(Math.Max(1, session.Options.EntryTtlSeconds));
+            _routeTtl = TimeSpan.FromTicks(_leaseTtl.Ticks * 2);
         }
 
         public async Task<KinnaConnected?> RegisterAsync(
@@ -87,6 +97,9 @@ namespace Viv.Kinna.Connections
             {
                 _gate.Release(key);
             }
+
+            // 路由目录先于其它收尾写：后面的 Terminate 要等超时，目录没写会让这段时间的推送找不到人
+            await SyncRouteOwnerAsync(identity, cancellationToken).ConfigureAwait(false);
 
             foreach (var info in replaced)
             {
@@ -189,6 +202,8 @@ namespace Viv.Kinna.Connections
             await PresenceSafelyAsync(
                     () => _presence.OfflineAsync(info.Value.SubjectId, info.Value.UserId), "offline", cancellationToken)
                 .ConfigureAwait(false);
+
+            await ReleaseRouteOwnerAsync(info.Value.SubjectId, info.Value.UserId, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -272,6 +287,7 @@ namespace Viv.Kinna.Connections
             await PresenceSafelyAsync(
                     () => _presence.RenewAsync(info.Value.SubjectId, info.Value.UserId), "renew", cancellationToken)
                 .ConfigureAwait(false);
+            await RenewRouteOwnerAsync(info.Value.SubjectId, info.Value.UserId, cancellationToken).ConfigureAwait(false);
 
             return new KinnaPong
             {
@@ -618,6 +634,98 @@ namespace Viv.Kinna.Connections
             }
 
             return _limiter.TryAcquire(connectionId, channel, out retryAfterMs);
+        }
+
+        /// <summary>
+        /// 登记用户 → 本实例的路由目录。失败只记 Warning，不阻断连接登记 ——
+        /// Redis 抖动不能变成「连不上」，代价只是指向该用户的定向推送暂时找不到人（等下次心跳重写或客户端 Resync）。
+        /// </summary>
+        private async Task SyncRouteOwnerAsync(VivContextContent identity, CancellationToken cancellationToken)
+        {
+            if (_routeDirectory == null || _routeBus == null)
+            {
+                return;
+            }
+
+            var key = _session.Keys.UserKey(identity.SubjectId, identity.UserId);
+            try
+            {
+                await _routeDirectory
+                    .SetOwnerAsync(key, _routeBus.InstanceId, _routeTtl, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.Warning(
+                    $"[{_session.Hub}] 写入路由目录失败（不阻断连接，定向推送可能暂不可达）: " +
+                    $"subject={identity.SubjectId} user={identity.UserId} {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 心跳续期：TTL 拉满，避免长连接还在、目录先过期。
+        ///
+        /// <para>必须走条件续期（<see cref="IKinnaRouteDirectory{THub}.RenewOwnerAsync"/>）而不是覆盖写：
+        /// 用户在别处重连后目录已指向新实例，旧连接若在这里无条件 Set 会把 owner 抢回来，
+        /// 之后旧连接注销还会因「值是自己」把新实例的目录删掉。续期被拒说明本机这条连接已过时，
+        /// 不再续期即可（推送会按目录去新实例）。</para>
+        /// </summary>
+        private async Task RenewRouteOwnerAsync(long subjectId, long userId, CancellationToken cancellationToken)
+        {
+            if (_routeDirectory == null || _routeBus == null)
+            {
+                return;
+            }
+
+            var key = _session.Keys.UserKey(subjectId, userId);
+            try
+            {
+                var renewed = await _routeDirectory
+                    .RenewOwnerAsync(key, _routeBus.InstanceId, _routeTtl, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (!renewed)
+                {
+                    // 目录已被其它实例接管：本机这条连接是旧连接，不抢回所有权。
+                    // 只记 Debug —— 旧连接还在 Ping 时会按心跳周期反复走到这里
+                    _logger.Debug(
+                        $"[{_session.Hub}] 路由目录已属于其它实例，本次不续期: subject={subjectId} user={userId}");
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // 每次 Ping 都可能走到这里，Redis 长时间不可用时只记 Debug 避免刷屏
+                _logger.Debug($"[{_session.Hub}] 路由目录续期失败: subject={subjectId} user={userId} {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 释放路由目录：仅当本机已经没有该用户的连接（同用户的其它 App 可能还连着）才删，
+        /// 且只删自己的那一条（宿主实现按值比对）。
+        /// </summary>
+        private async Task ReleaseRouteOwnerAsync(long subjectId, long userId, CancellationToken cancellationToken)
+        {
+            if (_routeDirectory == null || _routeBus == null)
+            {
+                return;
+            }
+
+            if (_session.Pool.GetConnectionIds(subjectId, userId).Count > 0)
+            {
+                return;
+            }
+
+            var key = _session.Keys.UserKey(subjectId, userId);
+            try
+            {
+                await _routeDirectory
+                    .RemoveOwnerAsync(key, _routeBus.InstanceId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.Debug($"[{_session.Hub}] 释放路由目录失败（靠 TTL 兜底）: subject={subjectId} user={userId} {ex.Message}");
+            }
         }
 
         /// <summary>
