@@ -38,5 +38,11 @@ namespace Viv.Engine.Options
         /// 配 &lt;= 0 用默认值；最小 10 秒（避免一次抖动就把规则清空）。
         /// </summary>
         public int RateLimitDiscoveryStaleSeconds { get; set; } = 300;
+
+        /// <summary>
+        /// 单个自定义放行判定（<c>IVivRateLimitGate</c>）的超时（毫秒），默认 1000。
+        /// 超时按放行处理并告警。配 &lt;= 0 用默认值。
+        /// </summary>
+        public int RateLimitGateTimeoutMilliseconds { get; set; } = 1000;
     }
 }

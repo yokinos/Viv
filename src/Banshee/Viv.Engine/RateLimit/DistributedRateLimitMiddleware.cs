@@ -7,8 +7,9 @@ using System.Security.Claims;
 using System.Threading;
 using System.Threading.RateLimiting;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
 using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 using Viv.Contracts.Models;
 using Viv.Engine.Options;
 using Viv.Log;
@@ -50,6 +51,9 @@ namespace Viv.Engine.RateLimit
         /// <summary>自定义维度取值器抛异常只告警一次（按维度名去重）</summary>
         private static readonly ConcurrentDictionary<string, byte> _customDimensionWarned = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>自定义放行判定失败只告警一次（按判定名去重）</summary>
+        private static readonly ConcurrentDictionary<string, byte> _gateWarned = new(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>本机兜底分区键的分隔符（单元分隔符，正常维度值不会出现）</summary>
         private const char FallbackSeparator = '\u001F';
 
@@ -58,6 +62,8 @@ namespace Viv.Engine.RateLimit
         private readonly IRateLimitCounter _counter;
         private readonly IServiceProvider _serviceProvider;
         private readonly RateLimitStage _stage;
+        private readonly IReadOnlyList<IVivRateLimitGate> _gates;
+        private readonly TimeSpan _gateTimeout;
 
         /// <summary>
         /// 本机兜底限流器。分区键里带规则名 + 维度 + 值 + 阈值参数：
@@ -71,13 +77,19 @@ namespace Viv.Engine.RateLimit
             RateLimitRuleSetProvider rules,
             IRateLimitCounter counter,
             IServiceProvider serviceProvider,
-            RateLimitStage stage)
+            RateLimitStage stage,
+            IEnumerable<IVivRateLimitGate>? gates = null,
+            IOptions<VivGatewayOptions>? gatewayOptions = null)
         {
             _next = next;
             _rules = rules;
             _counter = counter;
             _serviceProvider = serviceProvider;
             _stage = stage;
+            _gates = gates?.Where(gate => gate != null).ToList() ?? [];
+
+            var gateTimeoutMs = gatewayOptions?.Value.RateLimitGateTimeoutMilliseconds ?? 0;
+            _gateTimeout = TimeSpan.FromMilliseconds(gateTimeoutMs > 0 ? gateTimeoutMs : 1000);
 
             _fallback = PartitionedRateLimiter.Create<string, string>(partitionKey =>
             {
@@ -127,69 +139,78 @@ namespace Viv.Engine.RateLimit
                 checks.Add(CreateCheck(rule, value));
             }
 
-            if (checks.Count == 0)
-            {
-                await _next(context).ConfigureAwait(false);
-                return;
-            }
-
-            // 各规则并行计数：命中多条规则时只等最慢的那一次往返
-            var counts = await Task.WhenAll(checks.Select(check =>
-                _counter.TryIncrementAsync(check.Key, check.Ttl, context.RequestAborted))).ConfigureAwait(false);
-
             var leases = new List<IDisposable>();
-            var degraded = false;
-            TimeSpan? retryAfter = null;
 
-            for (var i = 0; i < checks.Count; i++)
+            if (checks.Count > 0)
             {
-                var check = checks[i];
+                // 各规则并行计数：命中多条规则时只等最慢的那一次往返
+                var counts = await Task.WhenAll(checks.Select(check =>
+                    _counter.TryIncrementAsync(check.Key, check.Ttl, context.RequestAborted))).ConfigureAwait(false);
 
-                if (counts[i] is { } count)
+                var degraded = false;
+                TimeSpan? retryAfter = null;
+
+                for (var i = 0; i < checks.Count; i++)
                 {
-                    // 超限的请求也已经记了数：防刷场景下「被拒的尝试」本来就该占配额
-                    if (count > check.Rule.PermitLimit)
+                    var check = checks[i];
+
+                    if (counts[i] is { } count)
                     {
-                        KeepLongerWindow(ref retryAfter, check.Window);
+                        // 超限的请求也已经记了数：防刷场景下「被拒的尝试」本来就该占配额
+                        if (count > check.Rule.PermitLimit)
+                        {
+                            KeepLongerWindow(ref retryAfter, check.Window);
+                        }
+
+                        continue;
                     }
 
-                    continue;
+                    // 计数器不可用 → 这条规则退回本机分区限流
+                    degraded = true;
+                    var lease = await _fallback.AcquireAsync(check.FallbackPartition, permitCount: 1, context.RequestAborted)
+                        .ConfigureAwait(false);
+
+                    if (lease.IsAcquired)
+                    {
+                        leases.Add(lease);
+                    }
+                    else
+                    {
+                        lease.Dispose();
+                        KeepLongerWindow(ref retryAfter, check.Window);
+                    }
                 }
 
-                // 计数器不可用 → 这条规则退回本机分区限流
-                degraded = true;
-                var lease = await _fallback.AcquireAsync(check.FallbackPartition, permitCount: 1, context.RequestAborted)
-                    .ConfigureAwait(false);
-
-                if (lease.IsAcquired)
+                if (degraded)
                 {
-                    leases.Add(lease);
+                    WarnDegradedOnce();
                 }
-                else
+
+                if (retryAfter is { } retry)
                 {
-                    lease.Dispose();
-                    KeepLongerWindow(ref retryAfter, check.Window);
+                    foreach (var lease in leases)
+                    {
+                        lease.Dispose();
+                    }
+
+                    await RejectAsync(context, retry).ConfigureAwait(false);
+                    return;
                 }
-            }
-
-            if (degraded)
-            {
-                WarnDegradedOnce();
-            }
-
-            if (retryAfter is { } retry)
-            {
-                foreach (var lease in leases)
-                {
-                    lease.Dispose();
-                }
-
-                await RejectAsync(context, retry).ConfigureAwait(false);
-                return;
             }
 
             try
             {
+                // 自定义放行判定（只做否决）：认证后、内置规则全通过之后跑，前面挡掉的不浪费自定义判定
+                if (_stage == RateLimitStage.PostAuth && _gates.Count > 0)
+                {
+                    var gateRetryAfter = await RunGatesAsync(context).ConfigureAwait(false);
+                    if (gateRetryAfter is { } gateRetry)
+                    {
+                        await RejectAsync(context, gateRetry).ConfigureAwait(false);
+                        return;
+                    }
+                }
+
                 await _next(context).ConfigureAwait(false);
             }
             finally
@@ -198,6 +219,62 @@ namespace Viv.Engine.RateLimit
                 {
                     lease.Dispose();
                 }
+            }
+        }
+
+        private async Task<TimeSpan?> RunGatesAsync(HttpContext context)
+        {
+            foreach (var gate in _gates)
+            {
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+                timeoutCts.CancelAfter(_gateTimeout);
+
+                try
+                {
+                    var verdict = await gate.CheckAsync(context, timeoutCts.Token).ConfigureAwait(false);
+                    if (!verdict.Allowed)
+                    {
+                        return TimeSpan.FromSeconds(Math.Max(1, verdict.RetryAfterSeconds));
+                    }
+                }
+                catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (OperationCanceledException)
+                {
+                    WarnGateFailedOnce(gate, $"超时（超过 {(int)_gateTimeout.TotalMilliseconds}ms）");
+                }
+                catch (Exception ex)
+                {
+                    // 插件自己炸了不该把请求变成 500：按放行处理并告警
+                    WarnGateFailedOnce(gate, ex.Message);
+                }
+            }
+
+            return null;
+        }
+
+        private void WarnGateFailedOnce(IVivRateLimitGate gate, string reason)
+        {
+            string name;
+            try
+            {
+                name = string.IsNullOrWhiteSpace(gate.Name) ? gate.GetType().Name : gate.Name;
+            }
+            catch (Exception)
+            {
+                name = gate.GetType().Name;
+            }
+
+            if (!_gateWarned.TryAdd(name, 0))
+            {
+                return;
+            }
+
+            if (_serviceProvider.GetService(typeof(ILoggerContract)) is ILoggerContract logger)
+            {
+                logger.Warning($"自定义限流判定 '{name}' 执行失败，本次按放行处理，后续同类失败不再重复告警：{reason}");
             }
         }
 

@@ -516,6 +516,80 @@ public class DistributedRateLimitMiddlewareTests
         Assert.False(ruleSet.IsWhitelisted(VivRateLimitDimension.Ip, "not-an-ip"));
     }
 
+    [Fact]
+    public async Task 自定义判定放行时继续转发_拒绝时429并短路后续实现()
+    {
+        var allowedGate = new StubGate("allow", (_, _) => ValueTask.FromResult(VivRateLimitVerdict.Allow));
+        var invoke = Build(Options(permitLimit: 100), new ScriptedCounter(_ => 1), RateLimitStage.PostAuth, gates: [allowedGate]);
+        var context = NewContext();
+
+        await invoke(context);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal(1, context.Items["next"]);
+        Assert.Equal(1, allowedGate.Calls);
+
+        // 拒绝：429 + Retry-After，后面的实现不再调用，也不转发
+        var firstGate = new StubGate("first", (_, _) => ValueTask.FromResult(VivRateLimitVerdict.Deny(7)));
+        var laterGate = new StubGate("later", (_, _) => ValueTask.FromResult(VivRateLimitVerdict.Allow));
+        var denyInvoke = Build(Options(permitLimit: 100), new ScriptedCounter(_ => 1), RateLimitStage.PostAuth,
+            gates: [firstGate, laterGate]);
+        var denyContext = NewContext();
+
+        await denyInvoke(denyContext);
+
+        Assert.Equal(StatusCodes.Status429TooManyRequests, denyContext.Response.StatusCode);
+        Assert.False(denyContext.Items.ContainsKey("next"));
+        Assert.Equal("7", denyContext.Response.Headers.RetryAfter.ToString());
+        Assert.Equal(1, firstGate.Calls);
+        Assert.Equal(0, laterGate.Calls);
+    }
+
+    [Fact]
+    public async Task 自定义判定只在认证后阶段调用()
+    {
+        var gate = new StubGate("deny", (_, _) => ValueTask.FromResult(VivRateLimitVerdict.Deny()));
+        var invoke = Build(Options(permitLimit: 100), new ScriptedCounter(_ => 1), RateLimitStage.PreAuth, gates: [gate]);
+        var context = NewContext();
+
+        await invoke(context);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal(0, gate.Calls);
+    }
+
+    [Fact]
+    public async Task 自定义判定抛异常或超时按放行处理()
+    {
+        var throwingGate = new StubGate("throwing", (_, _) => throw new InvalidOperationException("插件故障"));
+        var throwingInvoke = Build(Options(permitLimit: 100), new ScriptedCounter(_ => 1), RateLimitStage.PostAuth,
+            gates: [throwingGate]);
+        var throwingContext = NewContext();
+
+        await throwingInvoke(throwingContext);
+
+        Assert.Equal(StatusCodes.Status200OK, throwingContext.Response.StatusCode);
+        Assert.Equal(1, throwingContext.Items["next"]);
+
+        var slowGate = new StubGate("slow", async (_, cancellationToken) =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+            return VivRateLimitVerdict.Deny();
+        });
+        var gatewayOptions = Microsoft.Extensions.Options.Options.Create(new VivGatewayOptions
+        {
+            RateLimitGateTimeoutMilliseconds = 50
+        });
+        var slowInvoke = Build(Options(permitLimit: 100), new ScriptedCounter(_ => 1), RateLimitStage.PostAuth,
+            gates: [slowGate], gatewayOptions: gatewayOptions);
+        var slowContext = NewContext();
+
+        await slowInvoke(slowContext);
+
+        Assert.Equal(StatusCodes.Status200OK, slowContext.Response.StatusCode);
+        Assert.Equal(1, slowContext.Items["next"]);
+    }
+
     private static VivRateLimitOptions Options(int permitLimit, List<VivRateLimitRule>? rules = null, int window = 10)
         => new()
         {
@@ -534,7 +608,9 @@ public class DistributedRateLimitMiddlewareTests
         VivRateLimitOptions options,
         IRateLimitCounter counter,
         RateLimitStage stage = RateLimitStage.PreAuth,
-        IEnumerable<IVivRateLimitDimensionProvider>? customDimensions = null)
+        IEnumerable<IVivRateLimitDimensionProvider>? customDimensions = null,
+        IEnumerable<IVivRateLimitGate>? gates = null,
+        IOptions<VivGatewayOptions>? gatewayOptions = null)
     {
         var services = new ServiceCollection().BuildServiceProvider();
         var monitor = new StaticOptionsMonitor<VivRateLimitOptions>(options);
@@ -549,7 +625,9 @@ public class DistributedRateLimitMiddlewareTests
             ruleSetProvider,
             counter,
             services,
-            stage);
+            stage,
+            gates,
+            gatewayOptions);
 
         return middleware.InvokeAsync;
     }
@@ -661,5 +739,26 @@ public class DistributedRateLimitMiddlewareTests
 
         public string? ResolveDimensionValue(HttpContext context)
             => throw new InvalidOperationException("取值器故障");
+    }
+
+    private sealed class StubGate : IVivRateLimitGate
+    {
+        private readonly Func<HttpContext, CancellationToken, ValueTask<VivRateLimitVerdict>> _check;
+
+        public StubGate(string name, Func<HttpContext, CancellationToken, ValueTask<VivRateLimitVerdict>> check)
+        {
+            Name = name;
+            _check = check;
+        }
+
+        public string Name { get; }
+
+        public int Calls { get; private set; }
+
+        public ValueTask<VivRateLimitVerdict> CheckAsync(HttpContext context, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return _check(context, cancellationToken);
+        }
     }
 }

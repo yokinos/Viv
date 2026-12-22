@@ -643,7 +643,7 @@ app.MapKinnaWebSocket<ChatHub>();         // 小程序
 短名会拼进路由模板，因此启动时校验：只允许小写字母/数字/连字符，两个服务撞同一短名直接抛（报错点名双方），配成空串也报错。
 
 网关只解析 JWT 并回填上下文头，**不强制鉴权**；鉴权由下游 `[Authorize]` 自己控制。
-限流策略在 `viv.ratelimit.json` 的 `CustomRateLimit` 节里配，改文件后下一次请求即生效（热重载）。结构是
+限流策略在 `viv.ratelimit.json` 的 `CustomRateLimit` 节里配，改文件后下一次请求即生效（热重载）。完整设计、字段表、扩展点与排障见 [docs/ratelimit-flow.md](docs/ratelimit-flow.md)。结构是
 `DefaultRule`（对所有请求生效、无匹配条件）+ `Rules`（按服务短名 / 下游路径 / 方法匹配的具名规则）；一次请求命中多条就各记各的，
 任一条超限即 429，不会因为配了接口规则就把默认规则替换掉。维度支持 `ip` / `user` / `appId` / `tenant` / `global` / `custom`：
 `ip`、`global` 在认证前计（挡在 JWT 验签之前），`user`/`appId`/`tenant` 在认证后按 claims 计（匿名请求跳过这些规则）；
@@ -715,6 +715,25 @@ public Task<...> Send(...)
 
 - 命中白名单**只跳过同维度规则**：不计入次数、不写 Redis 计数键、不占本机配额；不跨维度生效（IP 白名单不豁免 user 规则，用户白名单也不豁免认证前的 IP 规则）——身份类白名单要等认证后才知道，认证前的防刷规则不能被未验签的 claim 绕过。想让某来源完全不受限就把涉及的维度都加白。
 - IP 匹配会把 IPv4-mapped IPv6（`::ffff:10.0.0.1`）还原成 IPv4；非法 IP/CIDR、空条目在编译期记告警并忽略，合法条目与其它规则照常生效；配置热重载后白名单一起生效。`Global` / `Custom` 维度没有白名单。
+
+**自定义放行判定**（极限场景兜底，框架只提供接口、无默认实现）：网关宿主注册 `IVivRateLimitGate`，认证后阶段在内置规则全通过之后、转发之前逐个调用；**只能否决**，返回 `Allow` 仍继续走内置规则与后续实现，第一个 `Deny` 短路回 429（带 `Retry-After`）：
+
+```csharp
+public sealed class MyGate : IVivRateLimitGate
+{
+    public string Name => "my-gate";
+
+    public async ValueTask<VivRateLimitVerdict> CheckAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        var blocked = await SomeCustomCheckAsync(context, cancellationToken);
+        return blocked ? VivRateLimitVerdict.Deny(retryAfterSeconds: 30) : VivRateLimitVerdict.Allow;
+    }
+}
+
+builder.Services.AddSingleton<IVivRateLimitGate, MyGate>();
+```
+
+实现抛异常或超时（`VivGateway:RateLimitGateTimeoutMilliseconds`，默认 1000）按放行处理并告警一次（按判定名去重），不会因为插件故障把请求变成 500 或卡死网关。想绕过内置配额用白名单 / `Custom` 维度，不要放在 gate 里。
 
 API 启动时框架自动扫描带特性的 Controller 端点（路径取端点路由模板、方法取 `[HttpPost]` 等），并由 `RunVivApi` 自动映射
 `GET /_viv/ratelimits` 输出清单（`/_viv/**` 不在网关路由模板里，外网透不出去，仅网关直连服务可取）。网关的

@@ -9,6 +9,7 @@
 | [sse-flow.md](./sse-flow.md) | SSE 流式响应（`text/event-stream`） |
 | [rpc-flow.md](./rpc-flow.md) | 服务间 RPC：gRPC 与 MagicOnion（Keke） |
 | [mq-flow.md](./mq-flow.md) | MQ 事件：发送、Outbox、消费、去重、本地事件（Nana / Outbox） |
+| [ratelimit-flow.md](./ratelimit-flow.md) | 限流：多规则匹配、维度/白名单/自定义扩展、Redis 计数与降级、子服务特性上报 `/_viv/ratelimits` |
 
 ## 共用约定（四篇都适用）
 
