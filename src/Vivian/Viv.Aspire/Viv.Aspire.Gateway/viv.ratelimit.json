@@ -6,6 +6,12 @@
       "Window": 10,
       "QueueLimit": 2
     },
-    "Rules": []
+    "Rules": [],
+    "Whitelist": {
+      "Ip": [],
+      "AppId": [],
+      "UserId": [],
+      "Tenant": []
+    }
   }
 }

@@ -116,6 +116,41 @@ public class RateLimitManifestTests
     }
 
     [Fact]
+    public void 自定义维度特性生成清单并透传CustomDimension()
+    {
+        var manifest = VivRateLimitManifestBuilder.Build(
+            [Endpoint<CustomController>(nameof(CustomController.Run), "api/Custom/run", "POST")],
+            DateTimeOffset.UtcNow);
+
+        var rule = Assert.Single(manifest.Rules);
+        Assert.Equal("chat-device", rule.Name);
+        Assert.Equal(VivRateLimitDimension.Custom, rule.Dimension);
+        Assert.Equal("device", rule.CustomDimension);
+    }
+
+    [Fact]
+    public void 启动校验_自定义维度配置错误直接抛()
+    {
+        var missingEx = Assert.Throws<InvalidOperationException>(() =>
+            VivRateLimitManifestBuilder.Build(
+                [Endpoint<BadCustomController>(nameof(BadCustomController.MissingDimension), "api/bad/custom1", "GET")],
+                DateTimeOffset.UtcNow));
+        Assert.Contains("必须指定 CustomDimension", missingEx.Message);
+
+        var extraEx = Assert.Throws<InvalidOperationException>(() =>
+            VivRateLimitManifestBuilder.Build(
+                [Endpoint<BadCustomController>(nameof(BadCustomController.NonCustomWithDimension), "api/bad/custom2", "GET")],
+                DateTimeOffset.UtcNow));
+        Assert.Contains("只有 Dimension 为 Custom 时才能指定 CustomDimension", extraEx.Message);
+
+        var badNameEx = Assert.Throws<InvalidOperationException>(() =>
+            VivRateLimitManifestBuilder.Build(
+                [Endpoint<BadCustomController>(nameof(BadCustomController.BadDimensionName), "api/bad/custom3", "GET")],
+                DateTimeOffset.UtcNow));
+        Assert.Contains("CustomDimension 不合法", badNameEx.Message);
+    }
+
+    [Fact]
     public void 规则名重复直接抛_启动期暴露()
     {
         var duplicateEndpoints = new[]
@@ -333,6 +368,32 @@ public class RateLimitManifestTests
 
         [VivRateLimit(PermitLimit = 1, Methods = ["GET", " "])]
         public void BadMethods()
+        {
+        }
+    }
+
+    private sealed class CustomController
+    {
+        [VivRateLimit("chat-device", Dimension = VivRateLimitDimension.Custom, CustomDimension = "device", PermitLimit = 10, Window = 60)]
+        public void Run()
+        {
+        }
+    }
+
+    private sealed class BadCustomController
+    {
+        [VivRateLimit("no-dim", Dimension = VivRateLimitDimension.Custom)]
+        public void MissingDimension()
+        {
+        }
+
+        [VivRateLimit("wrong-dim", Dimension = VivRateLimitDimension.Ip, CustomDimension = "device")]
+        public void NonCustomWithDimension()
+        {
+        }
+
+        [VivRateLimit("bad-dim", Dimension = VivRateLimitDimension.Custom, CustomDimension = "bad name!")]
+        public void BadDimensionName()
         {
         }
     }

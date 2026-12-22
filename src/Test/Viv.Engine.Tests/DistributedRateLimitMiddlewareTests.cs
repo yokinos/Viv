@@ -300,6 +300,222 @@ public class DistributedRateLimitMiddlewareTests
         Assert.Equal(["default", "ok-rule"], matched.Select(r => r.Name));
     }
 
+    [Fact]
+    public async Task 自定义维度由网关注册的取值器提供分区值()
+    {
+        var rule = new VivRateLimitRule
+        {
+            Name = "chat-device",
+            Service = "herta",
+            Path = "/api/chat/send",
+            Dimension = VivRateLimitDimension.Custom,
+            CustomDimension = "device",
+            PermitLimit = 1,
+            Window = 60
+        };
+        IVivRateLimitDimensionProvider[] providers = [new HeaderDimensionProvider("device", "X-Device-Id")];
+
+        // 带设备头：认证后段取出值并计数
+        var counter = new ScriptedCounter(_ => 2);
+        var invoke = Build(Options(permitLimit: 0, rules: [rule]), counter, RateLimitStage.PostAuth, providers);
+        var context = NewContext(path: "/herta/api/chat/send");
+        context.Request.Headers["X-Device-Id"] = "dev-42";
+        await invoke(context);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, context.Response.StatusCode);
+        var key = Assert.Single(counter.Keys);
+        Assert.StartsWith("viv:rl:chat-device:custom:dev-42:", key);
+
+        // 没带设备头：取值器返回 null → 跳过该规则，不计数也不拒绝
+        var skipCounter = new ScriptedCounter(_ => 99);
+        var skipInvoke = Build(Options(permitLimit: 0, rules: [rule]), skipCounter, RateLimitStage.PostAuth, providers);
+        var skipContext = NewContext(path: "/herta/api/chat/send");
+        await skipInvoke(skipContext);
+        Assert.Equal(StatusCodes.Status200OK, skipContext.Response.StatusCode);
+        Assert.Empty(skipCounter.Keys);
+
+        // 取值器抛异常：按取不到值处理，不把请求变成 500
+        var throwingCounter = new ScriptedCounter(_ => 99);
+        var throwingInvoke = Build(Options(permitLimit: 0, rules: [rule]), throwingCounter, RateLimitStage.PostAuth,
+            [new ThrowingDimensionProvider()]);
+        var throwingContext = NewContext(path: "/herta/api/chat/send");
+        await throwingInvoke(throwingContext);
+        Assert.Equal(StatusCodes.Status200OK, throwingContext.Response.StatusCode);
+        Assert.Empty(throwingCounter.Keys);
+    }
+
+    [Fact]
+    public void 自定义维度未注册实现或配置不完整时编译期报错并忽略规则()
+    {
+        var options = new VivRateLimitOptions
+        {
+            DefaultRule = new VivRateLimitRule { PermitLimit = 0 },
+            Rules =
+            [
+                new VivRateLimitRule
+                {
+                    Name = "missing-impl",
+                    Path = "/api/x",
+                    Dimension = VivRateLimitDimension.Custom,
+                    CustomDimension = "device",
+                    PermitLimit = 5
+                },
+                new VivRateLimitRule
+                {
+                    Name = "no-dim",
+                    Path = "/api/y",
+                    Dimension = VivRateLimitDimension.Custom,
+                    PermitLimit = 5
+                },
+                new VivRateLimitRule
+                {
+                    Name = "wrong-dim",
+                    Path = "/api/z",
+                    Dimension = VivRateLimitDimension.Ip,
+                    CustomDimension = "device",
+                    PermitLimit = 5
+                }
+            ]
+        };
+
+        var ruleSet = RateLimitRuleSet.Compile(
+            options,
+            discovered: null,
+            knownCustomDimensions: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+        Assert.Equal(3, ruleSet.Errors.Count);
+        Assert.Contains(ruleSet.Errors, e => e.Contains("未注册的自定义维度实现"));
+        Assert.Contains(ruleSet.Errors, e => e.Contains("没配 CustomDimension"));
+        Assert.Contains(ruleSet.Errors, e => e.Contains("不是 Custom"));
+
+        var target = new RateLimitTarget("herta", "/api/x", "GET");
+        var matched = ruleSet.Match(RateLimitStage.PostAuth, in target);
+        Assert.DoesNotContain(matched, r => r.Name == "missing-impl");
+    }
+
+    [Fact]
+    public async Task Ip白名单按精确和网段豁免且不计数()
+    {
+        var options = Options(permitLimit: 1);
+        options.Whitelist = new VivRateLimitWhitelist { Ip = ["10.1.0.0/16", "192.168.1.5"] };
+        var counter = new ScriptedCounter(_ => 99);
+        var invoke = Build(options, counter);
+
+        // 10.1.2.3 命中 10.1.0.0/16：豁免默认 ip 规则，不计数不拒绝
+        var whitelisted = NewContext();
+        await invoke(whitelisted);
+        Assert.Equal(StatusCodes.Status200OK, whitelisted.Response.StatusCode);
+        Assert.Empty(counter.Keys);
+
+        // 网段外：不豁免 → 超限 429
+        var outside = NewContext(ip: "10.2.0.1");
+        await invoke(outside);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, outside.Response.StatusCode);
+        Assert.Single(counter.Keys);
+
+        // IPv4-mapped IPv6 地址同样能匹配 IPv4 白名单
+        var mapped = NewContext(ip: "::ffff:192.168.1.5");
+        await invoke(mapped);
+        Assert.Equal(StatusCodes.Status200OK, mapped.Response.StatusCode);
+        Assert.Single(counter.Keys);
+    }
+
+    [Fact]
+    public async Task 白名单只豁免同维度规则_不跨维度生效()
+    {
+        var userRule = new VivRateLimitRule
+        {
+            Name = "chat-send-user",
+            Service = "herta",
+            Path = "/api/chat/send",
+            Dimension = VivRateLimitDimension.User,
+            PermitLimit = 1,
+            Window = 60
+        };
+
+        // 用户白名单豁免 user 规则，但认证前的默认 ip 规则照常计数（两段都要跑，模拟网关真实管道）
+        var userWhitelistOptions = Options(permitLimit: 100, rules: [userRule]);
+        userWhitelistOptions.Whitelist = new VivRateLimitWhitelist { UserId = ["u-100"] };
+        var userCounter = new ScriptedCounter(_ => 1);
+        var userPreInvoke = Build(userWhitelistOptions, userCounter, RateLimitStage.PreAuth);
+        var userPostInvoke = Build(userWhitelistOptions, userCounter, RateLimitStage.PostAuth);
+        var userContext = NewContext(path: "/herta/api/chat/send", authenticated: true, userId: "u-100");
+        await userPreInvoke(userContext);
+        await userPostInvoke(userContext);
+        Assert.Equal(StatusCodes.Status200OK, userContext.Response.StatusCode);
+        var defaultKey = Assert.Single(userCounter.Keys);
+        Assert.StartsWith("viv:rl:default:ip:", defaultKey);
+
+        // IP 白名单不豁免 user 规则：认证前 ip 规则被豁免，认证后 user 规则照常计数并拦下
+        var ipWhitelistOptions = Options(permitLimit: 100, rules: [userRule]);
+        ipWhitelistOptions.Whitelist = new VivRateLimitWhitelist { Ip = ["10.1.2.3"] };
+        var ipCounter = new ScriptedCounter(_ => 2);
+        var ipPreInvoke = Build(ipWhitelistOptions, ipCounter, RateLimitStage.PreAuth);
+        var ipPostInvoke = Build(ipWhitelistOptions, ipCounter, RateLimitStage.PostAuth);
+        var ipContext = NewContext(path: "/herta/api/chat/send", authenticated: true, userId: "u-200");
+        await ipPreInvoke(ipContext);
+        await ipPostInvoke(ipContext);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, ipContext.Response.StatusCode);
+        var ipKey = Assert.Single(ipCounter.Keys);
+        Assert.StartsWith("viv:rl:chat-send-user:user:u-200:", ipKey);
+    }
+
+    [Fact]
+    public async Task AppId与Tenant白名单豁免各自维度规则()
+    {
+        var extraRules = new List<VivRateLimitRule>
+        {
+            new()
+            {
+                Name = "chat-app",
+                Service = "herta",
+                Path = "/api/chat/send",
+                Dimension = VivRateLimitDimension.AppId,
+                PermitLimit = 1,
+                Window = 60
+            },
+            new()
+            {
+                Name = "chat-tenant",
+                Service = "herta",
+                Path = "/api/chat/send",
+                Dimension = VivRateLimitDimension.Tenant,
+                PermitLimit = 1,
+                Window = 60
+            }
+        };
+
+        var options = Options(permitLimit: 0, rules: extraRules);
+        options.Whitelist = new VivRateLimitWhitelist { AppId = ["app-9"], Tenant = ["tenant-3"] };
+        var counter = new ScriptedCounter(_ => 99);
+        var invoke = Build(options, counter, RateLimitStage.PostAuth);
+        var context = NewContext(path: "/herta/api/chat/send", authenticated: true);
+
+        await invoke(context);
+
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Empty(counter.Keys);
+    }
+
+    [Fact]
+    public void 白名单非法条目报错忽略_合法条目仍生效()
+    {
+        var options = Options(permitLimit: 1);
+        options.Whitelist = new VivRateLimitWhitelist
+        {
+            Ip = ["not-an-ip", "10.0.0.0/99", "10.0.0.1"],
+            AppId = [""]
+        };
+
+        var ruleSet = RateLimitRuleSet.Compile(options);
+
+        Assert.Contains(ruleSet.Errors, e => e.Contains("not-an-ip"));
+        Assert.Contains(ruleSet.Errors, e => e.Contains("10.0.0.0/99"));
+        Assert.Contains(ruleSet.Errors, e => e.Contains("AppId 白名单里有空条目"));
+        Assert.True(ruleSet.IsWhitelisted(VivRateLimitDimension.Ip, "10.0.0.1"));
+        Assert.False(ruleSet.IsWhitelisted(VivRateLimitDimension.Ip, "10.0.0.2"));
+        Assert.False(ruleSet.IsWhitelisted(VivRateLimitDimension.Ip, "not-an-ip"));
+    }
+
     private static VivRateLimitOptions Options(int permitLimit, List<VivRateLimitRule>? rules = null, int window = 10)
         => new()
         {
@@ -317,11 +533,12 @@ public class DistributedRateLimitMiddlewareTests
     private static Func<HttpContext, Task> Build(
         VivRateLimitOptions options,
         IRateLimitCounter counter,
-        RateLimitStage stage = RateLimitStage.PreAuth)
+        RateLimitStage stage = RateLimitStage.PreAuth,
+        IEnumerable<IVivRateLimitDimensionProvider>? customDimensions = null)
     {
         var services = new ServiceCollection().BuildServiceProvider();
         var monitor = new StaticOptionsMonitor<VivRateLimitOptions>(options);
-        var ruleSetProvider = new RateLimitRuleSetProvider(monitor, services);
+        var ruleSetProvider = new RateLimitRuleSetProvider(monitor, services, customDimensions);
 
         var middleware = new DistributedRateLimitMiddleware(
             next: ctx =>
@@ -341,7 +558,8 @@ public class DistributedRateLimitMiddlewareTests
         string path = DefaultPath,
         string method = "GET",
         bool authenticated = false,
-        string userId = "u-100")
+        string userId = "u-100",
+        string ip = "10.1.2.3")
     {
         var context = new DefaultHttpContext
         {
@@ -350,7 +568,7 @@ public class DistributedRateLimitMiddlewareTests
 
         context.Request.Path = path;
         context.Request.Method = method;
-        context.Connection.RemoteIpAddress = IPAddress.Parse("10.1.2.3");
+        context.Connection.RemoteIpAddress = IPAddress.Parse(ip);
         context.Response.Body = new MemoryStream();
 
         if (authenticated)
@@ -418,5 +636,30 @@ public class DistributedRateLimitMiddlewareTests
         public T Get(string? name) => CurrentValue;
 
         public IDisposable? OnChange(Action<T, string?> listener) => null;
+    }
+
+    /// <summary>从指定请求头取值的自定义维度（最简单的宿主实现示例）</summary>
+    private sealed class HeaderDimensionProvider : IVivRateLimitDimensionProvider
+    {
+        private readonly string _header;
+
+        public HeaderDimensionProvider(string name, string header)
+        {
+            Name = name;
+            _header = header;
+        }
+
+        public string Name { get; }
+
+        public string? ResolveDimensionValue(HttpContext context)
+            => context.Request.Headers.TryGetValue(_header, out var value) ? value.ToString() : null;
+    }
+
+    private sealed class ThrowingDimensionProvider : IVivRateLimitDimensionProvider
+    {
+        public string Name => "device";
+
+        public string? ResolveDimensionValue(HttpContext context)
+            => throw new InvalidOperationException("取值器故障");
     }
 }

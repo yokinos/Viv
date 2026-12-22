@@ -55,6 +55,13 @@ namespace Viv.Engine.RateLimit
         /// <summary>计数维度，默认按 IP。user / appId / tenant 在网关认证后按 claims 计数。</summary>
         public VivRateLimitDimension Dimension { get; set; } = VivRateLimitDimension.Ip;
 
+        /// <summary>
+        /// 自定义维度名，仅 <see cref="VivRateLimitDimension.Custom"/> 时必填，
+        /// 对应网关宿主注册的 <see cref="IVivRateLimitDimensionProvider.Name"/>（如 <c>device</c>）。
+        /// 非 Custom 时填写会在服务启动期报错。
+        /// </summary>
+        public string? CustomDimension { get; set; }
+
         /// <summary>窗口内允许的请求数；<c>&lt;= 0</c> 表示不限流。</summary>
         public int PermitLimit { get; set; } = 100;
 

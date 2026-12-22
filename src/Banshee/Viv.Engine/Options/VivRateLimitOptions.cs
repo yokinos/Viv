@@ -7,6 +7,8 @@ namespace Viv.Engine.Options
     /// <list type="bullet">
     /// <item><c>Ip</c> / <c>Global</c> —— 认证前就能算，挡在 JWT 验签之前</item>
     /// <item><c>User</c> / <c>AppId</c> / <c>Tenant</c> —— 取自 JWT claims，只在认证后的那一段生效</item>
+    /// <item><c>Custom</c> —— 取值交给网关宿主注册的 <see cref="RateLimit.IVivRateLimitDimensionProvider"/>，
+    /// 同样在认证后生效；规则必须指定 <see cref="VivRateLimitRule.CustomDimension"/></item>
     /// </list>
     /// </summary>
     public enum VivRateLimitDimension
@@ -24,7 +26,10 @@ namespace Viv.Engine.Options
         Tenant,
 
         /// <summary>全网关一个桶（不分客户端）</summary>
-        Global
+        Global,
+
+        /// <summary>自定义维度：由网关注册的 <see cref="RateLimit.IVivRateLimitDimensionProvider"/> 取值</summary>
+        Custom
     }
 
     /// <summary>
@@ -59,6 +64,13 @@ namespace Viv.Engine.Options
 
         /// <summary>计数维度，默认按 IP。</summary>
         public VivRateLimitDimension Dimension { get; set; } = VivRateLimitDimension.Ip;
+
+        /// <summary>
+        /// 自定义维度名，仅 <see cref="VivRateLimitDimension.Custom"/> 时必填，对应网关注册的
+        /// <see cref="RateLimit.IVivRateLimitDimensionProvider.Name"/>（如 <c>device</c>）；
+        /// 非 Custom 规则配置了它会当成配置错误忽略。
+        /// </summary>
+        public string? CustomDimension { get; set; }
 
         /// <summary>窗口内允许的请求数。<c>&lt;= 0</c> 表示该规则不限流。</summary>
         public int PermitLimit { get; set; } = 100;
@@ -98,5 +110,30 @@ namespace Viv.Engine.Options
 
         /// <summary>附加的具名规则（按 Service / Path / Methods 匹配），叠加在默认规则之上。</summary>
         public List<VivRateLimitRule> Rules { get; set; } = [];
+
+        /// <summary>
+        /// 按维度的白名单：命中只豁免对应维度的规则（不计数、不占配额），不跨维度生效。
+        /// 节点缺席 = 没有白名单。
+        /// </summary>
+        public VivRateLimitWhitelist Whitelist { get; set; } = new();
+    }
+
+    /// <summary>
+    /// 限流白名单（<c>viv.ratelimit.json</c> 的 <c>CustomRateLimit.Whitelist</c>）。
+    /// <list type="bullet">
+    /// <item><see cref="Ip"/> —— 单个 IP 或 CIDR（如 <c>10.0.0.0/8</c>），IPv4/IPv6 都可，匹配前会把 IPv4-mapped IPv6 还原</item>
+    /// <item><see cref="AppId"/> —— JWT 的 <c>AppId</c> 原始值，精确匹配</item>
+    /// <item><see cref="UserId"/> —— JWT 的 <c>sub</c> / NameIdentifier 原始值，精确匹配</item>
+    /// <item><see cref="Tenant"/> —— JWT 的 <c>SubjectId</c> 原始值，精确匹配</item>
+    /// </list>
+    /// 语义是「按维度豁免」：IP 白名单只放行 <c>Dimension = ip</c> 的规则，用户白名单只放行 <c>Dimension = user</c> 的规则；
+    /// 有些维度要等认证后才知道，跨维度的“一刀切全放行”在认证前的 IP 防刷段做不到也不安全。
+    /// </summary>
+    public class VivRateLimitWhitelist
+    {
+        public List<string> Ip { get; set; } = [];
+        public List<string> AppId { get; set; } = [];
+        public List<string> UserId { get; set; } = [];
+        public List<string> Tenant { get; set; } = [];
     }
 }

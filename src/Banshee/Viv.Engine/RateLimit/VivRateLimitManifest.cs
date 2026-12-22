@@ -145,6 +145,30 @@ namespace Viv.Engine.RateLimit
             {
                 throw new InvalidOperationException($"[VivRateLimit] Methods 不能包含空值：{origin}");
             }
+
+            var customDimension = string.IsNullOrWhiteSpace(attribute.CustomDimension)
+                ? null
+                : attribute.CustomDimension.Trim().ToLowerInvariant();
+
+            if (attribute.Dimension == VivRateLimitDimension.Custom)
+            {
+                if (customDimension == null)
+                {
+                    throw new InvalidOperationException(
+                        $"[VivRateLimit] Dimension 为 Custom 时必须指定 CustomDimension（如 device）：{origin}");
+                }
+
+                if (customDimension.Length > 64 || !customDimension.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-' or '_'))
+                {
+                    throw new InvalidOperationException(
+                        $"[VivRateLimit] CustomDimension 不合法：'{attribute.CustomDimension}'（{origin}）。只允许字母、数字、- 和 _");
+                }
+            }
+            else if (customDimension != null)
+            {
+                throw new InvalidOperationException(
+                    $"[VivRateLimit] 只有 Dimension 为 Custom 时才能指定 CustomDimension：{origin}");
+            }
         }
 
         private static bool IsApiPath(string path)
@@ -184,6 +208,7 @@ namespace Viv.Engine.RateLimit
                 Path = path,
                 Methods = methods,
                 Dimension = attribute.Dimension,
+                CustomDimension = string.IsNullOrWhiteSpace(attribute.CustomDimension) ? null : attribute.CustomDimension.Trim().ToLowerInvariant(),
                 PermitLimit = attribute.PermitLimit,
                 Window = attribute.Window,
                 QueueLimit = attribute.QueueLimit

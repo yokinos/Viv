@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -45,6 +46,9 @@ namespace Viv.Engine.RateLimit
 
         /// <summary>降级告警只打一次：Redis 挂掉期间每个请求都打一行会把日志淹掉</summary>
         private static int _degradedWarned;
+
+        /// <summary>自定义维度取值器抛异常只告警一次（按维度名去重）</summary>
+        private static readonly ConcurrentDictionary<string, byte> _customDimensionWarned = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>本机兜底分区键的分隔符（单元分隔符，正常维度值不会出现）</summary>
         private const char FallbackSeparator = '\u001F';
@@ -107,10 +111,16 @@ namespace Viv.Engine.RateLimit
                     continue;
                 }
 
-                var value = ResolveDimensionValue(rule.Dimension, context);
+                var value = ResolveDimensionValue(rule, context);
                 if (string.IsNullOrEmpty(value))
                 {
                     // 身份类维度拿不到值（匿名请求、缺 claim）→ 跳过这条规则，不是拒绝
+                    continue;
+                }
+
+                // 白名单按维度豁免：命中只跳过这条规则，不计入次数、不写 Redis 键、不占本机配额
+                if (ruleSet.IsWhitelisted(rule.Dimension, value))
+                {
                     continue;
                 }
 
@@ -211,9 +221,30 @@ namespace Viv.Engine.RateLimit
             return new PendingRule(rule, key, window * 2, fallbackPartition, window);
         }
 
-        private static string? ResolveDimensionValue(VivRateLimitDimension dimension, HttpContext context)
+        private string? ResolveDimensionValue(CompiledRateLimitRule rule, HttpContext context)
         {
-            return dimension switch
+            if (rule.Dimension == VivRateLimitDimension.Custom)
+            {
+                var provider = _rules.FindCustomDimension(rule.CustomDimension);
+                if (provider == null)
+                {
+                    return null;
+                }
+
+                try
+                {
+                    var customValue = provider.ResolveDimensionValue(context);
+                    return string.IsNullOrWhiteSpace(customValue) ? null : customValue;
+                }
+                catch (Exception ex)
+                {
+                    // 插件自己炸了不该把请求变成 500：按「取不到值」跳过这条规则并告警
+                    WarnCustomDimensionFailedOnce(rule, ex);
+                    return null;
+                }
+            }
+
+            return rule.Dimension switch
             {
                 VivRateLimitDimension.Global => "all",
                 // UseForwardedHeaders 已把 RemoteIpAddress 换成真实客户端 IP
@@ -224,6 +255,21 @@ namespace Viv.Engine.RateLimit
                 VivRateLimitDimension.Tenant => GetClaim(context, VivClaimTypes.SubjectId),
                 _ => null
             };
+        }
+
+        private void WarnCustomDimensionFailedOnce(CompiledRateLimitRule rule, Exception ex)
+        {
+            var dimension = rule.CustomDimension ?? string.Empty;
+            if (!_customDimensionWarned.TryAdd(dimension, 0))
+            {
+                return;
+            }
+
+            if (_serviceProvider.GetService(typeof(ILoggerContract)) is ILoggerContract logger)
+            {
+                logger.Warning(
+                    $"自定义限流维度 '{dimension}' 取值失败（规则 {rule.Name}），本次跳过该规则，后续同类失败不再重复告警：{ex.Message}");
+            }
         }
 
         private static string? GetClaim(HttpContext context, string claimType)

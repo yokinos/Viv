@@ -286,6 +286,7 @@ namespace Viv.Engine.RateLimit
                     Path = raw.Path,
                     Methods = raw.Methods?.ToList(),
                     Dimension = raw.Dimension,
+                    CustomDimension = raw.CustomDimension,
                     PermitLimit = raw.PermitLimit,
                     Window = raw.Window,
                     QueueLimit = raw.QueueLimit

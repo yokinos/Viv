@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Microsoft.Extensions.Options;
 using Viv.Engine.Options;
@@ -19,6 +20,7 @@ namespace Viv.Engine.RateLimit
     {
         private readonly IOptionsMonitor<VivRateLimitOptions> _options;
         private readonly IServiceProvider _serviceProvider;
+        private readonly Dictionary<string, IVivRateLimitDimensionProvider> _customDimensions;
 
         private sealed record Snapshot(
             VivRateLimitOptions Options,
@@ -29,13 +31,39 @@ namespace Viv.Engine.RateLimit
         private volatile Snapshot? _snapshot;
         private volatile RateLimitRuleSet? _builtInDefault;
 
-        private readonly object _optionErrorLock = new();
+        private readonly object _optionErrorLock = new object();
         private string? _lastOptionError;
 
-        public RateLimitRuleSetProvider(IOptionsMonitor<VivRateLimitOptions> options, IServiceProvider serviceProvider)
+        public RateLimitRuleSetProvider(
+            IOptionsMonitor<VivRateLimitOptions> options,
+            IServiceProvider serviceProvider,
+            IEnumerable<IVivRateLimitDimensionProvider>? customDimensions = null)
         {
             _options = options;
             _serviceProvider = serviceProvider;
+
+            _customDimensions = new Dictionary<string, IVivRateLimitDimensionProvider>(StringComparer.OrdinalIgnoreCase);
+            foreach (var provider in customDimensions ?? [])
+            {
+                var name = (provider?.Name ?? string.Empty).Trim();
+                if (name.Length == 0 || _customDimensions.ContainsKey(name))
+                {
+                    continue;
+                }
+
+                _customDimensions[name] = provider!;
+            }
+        }
+
+        /// <summary>按维度名找网关注册的自定义维度取值器；未注册返回 null</summary>
+        public IVivRateLimitDimensionProvider? FindCustomDimension(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return null;
+            }
+
+            return _customDimensions.TryGetValue(name.Trim(), out var provider) ? provider : null;
         }
 
         /// <summary>整份替换“子服务声明”的规则快照（调用方只在内容变化时调用，避免无谓重编译）</summary>
@@ -75,7 +103,7 @@ namespace Viv.Engine.RateLimit
                     return snapshot.RuleSet;
                 }
 
-                var ruleSet = RateLimitRuleSet.Compile(options, discovered);
+                var ruleSet = RateLimitRuleSet.Compile(options, discovered, _customDimensions.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
                 _snapshot = new Snapshot(options, discovered, ruleSet);
                 LogErrors(ruleSet);
                 return ruleSet;

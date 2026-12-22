@@ -645,8 +645,10 @@ app.MapKinnaWebSocket<ChatHub>();         // 小程序
 网关只解析 JWT 并回填上下文头，**不强制鉴权**；鉴权由下游 `[Authorize]` 自己控制。
 限流策略在 `viv.ratelimit.json` 的 `CustomRateLimit` 节里配，改文件后下一次请求即生效（热重载）。结构是
 `DefaultRule`（对所有请求生效、无匹配条件）+ `Rules`（按服务短名 / 下游路径 / 方法匹配的具名规则）；一次请求命中多条就各记各的，
-任一条超限即 429，不会因为配了接口规则就把默认规则替换掉。维度支持 `ip` / `user` / `appId` / `tenant` / `global`：
-`ip`、`global` 在认证前计（挡在 JWT 验签之前），`user`/`appId`/`tenant` 在认证后按 claims 计（匿名请求跳过这些规则）。
+任一条超限即 429，不会因为配了接口规则就把默认规则替换掉。维度支持 `ip` / `user` / `appId` / `tenant` / `global` / `custom`：
+`ip`、`global` 在认证前计（挡在 JWT 验签之前），`user`/`appId`/`tenant` 在认证后按 claims 计（匿名请求跳过这些规则）；
+`custom` 在认证后由网关宿主注册的 `IVivRateLimitDimensionProvider` 取值（规则须配 `CustomDimension`；只开放分区键取值，
+计数/叠加/降级仍由中间件统一处理）。
 `Rules[].Path` 按**下游视角**写（如 `/api/chat/send`，支持 `*` / `{param}` 单段与 `**` 剩余任意段），模式只参与匹配、不进计数键；
 `/docs/**` 与 `/ws/**` 不参与接口规则匹配，只受 `DefaultRule` 覆盖。`PermitLimit <= 0` 表示对应规则不限流。
 
@@ -673,7 +675,46 @@ app.MapKinnaWebSocket<ChatHub>();         // 小程序
 public Task<...> Send(...)
 ```
 
-规则名可以省略：自动生成 `{controller}-{action}-{序号}`（控制器名去掉 `Controller` 后缀、动作名、全小写；同一动作上多个自动命名特性按声明顺序从 1 递增，显式指定 `Name` 的不占序号），网关盖章后最终规则名是 `{短名}-{controller}-{action}-{序号}`（如 `herta-chat-send-1`）。动作重载、同一动作多路由会导致自动命名重名，这种情况请显式指定 `Name`。启动期会校验：只能标在 `/api` 路由的接口上，`Window > 0`、`QueueLimit >= 0`、`Methods` 不含空值、规则名合法且服务内唯一，违反直接启动失败。
+规则名可以省略：自动生成 `{controller}-{action}-{序号}`（控制器名去掉 `Controller` 后缀、动作名、全小写；同一动作上多个自动命名特性按声明顺序从 1 递增，显式指定 `Name` 的不占序号），网关盖章后最终规则名是 `{短名}-{controller}-{action}-{序号}`（如 `herta-chat-send-1`）。动作重载、同一动作多路由会导致自动命名重名，这种情况请显式指定 `Name`。启动期会校验：只能标在 `/api` 路由的接口上，`Window > 0`、`QueueLimit >= 0`、`Methods` 不含空值、`Dimension = Custom` 必须配 `CustomDimension`（非 Custom 不许配），规则名合法且服务内唯一，违反直接启动失败。
+
+**自定义维度**（`Dimension = custom`）：在网关宿主注册一个取值器，按 `Name` 与规则的 `CustomDimension` 对应：
+
+```csharp
+public sealed class DeviceDimensionProvider : IVivRateLimitDimensionProvider
+{
+    public string Name => "device";
+
+    // 返回计数键值；null/空白表示这次请求不适用该规则（跳过，不拒绝）
+    public string? ResolveDimensionValue(HttpContext context)
+        => context.Request.Headers.TryGetValue("X-Device-Id", out var value) ? value.ToString() : null;
+}
+
+// 网关宿主（AddVivGateway 之后）
+builder.Services.AddSingleton<IVivRateLimitDimensionProvider, DeviceDimensionProvider>();
+```
+
+```csharp
+[VivRateLimit("chat-device", Dimension = VivRateLimitDimension.Custom, CustomDimension = "device",
+              PermitLimit = 10, Window = 60)]
+[HttpPost("send")]
+public Task<...> Send(...)
+```
+
+规则引用了没注册实现的 `CustomDimension` 会在编译期报错并忽略该规则；取值器抛异常按“取不到值”处理并告警（按维度名去重只告警一次），不会把请求变成 500。
+
+**白名单**（`CustomRateLimit.Whitelist`，按维度豁免）：
+
+```jsonc
+"Whitelist": {
+  "Ip": ["127.0.0.1", "::1", "10.0.0.0/8"],   // 单 IP 或 CIDR，IPv4/IPv6 都可
+  "AppId": ["1001"],                          // JWT 的 AppId 原始值，精确匹配
+  "UserId": ["u-123"],                        // JWT 的 sub / NameIdentifier 原始值
+  "Tenant": ["501"]                           // JWT 的 SubjectId 原始值
+}
+```
+
+- 命中白名单**只跳过同维度规则**：不计入次数、不写 Redis 计数键、不占本机配额；不跨维度生效（IP 白名单不豁免 user 规则，用户白名单也不豁免认证前的 IP 规则）——身份类白名单要等认证后才知道，认证前的防刷规则不能被未验签的 claim 绕过。想让某来源完全不受限就把涉及的维度都加白。
+- IP 匹配会把 IPv4-mapped IPv6（`::ffff:10.0.0.1`）还原成 IPv4；非法 IP/CIDR、空条目在编译期记告警并忽略，合法条目与其它规则照常生效；配置热重载后白名单一起生效。`Global` / `Custom` 维度没有白名单。
 
 API 启动时框架自动扫描带特性的 Controller 端点（路径取端点路由模板、方法取 `[HttpPost]` 等），并由 `RunVivApi` 自动映射
 `GET /_viv/ratelimits` 输出清单（`/_viv/**` 不在网关路由模板里，外网透不出去，仅网关直连服务可取）。网关的

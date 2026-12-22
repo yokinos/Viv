@@ -69,6 +69,9 @@ namespace Viv.Engine.RateLimit
 
         public VivRateLimitDimension Dimension { get; init; }
 
+        /// <summary>自定义维度名（小写），仅 Dimension = Custom 时有值</summary>
+        public string? CustomDimension { get; init; }
+
         public int PermitLimit { get; init; }
 
         /// <summary>窗口秒数，已保证 ≥ 1</summary>
@@ -79,7 +82,7 @@ namespace Viv.Engine.RateLimit
         /// <summary>默认规则没有匹配条件，对所有请求生效</summary>
         public bool IsDefault { get; init; }
 
-        /// <summary>ip/global 在认证前就能算，其余维度要等认证后拿 claims</summary>
+        /// <summary>ip/global 在认证前就能算，其余维度（含 Custom）要等认证后拿 claims/HttpContext</summary>
         public RateLimitStage Stage => Dimension is VivRateLimitDimension.Ip or VivRateLimitDimension.Global
             ? RateLimitStage.PreAuth
             : RateLimitStage.PostAuth;
@@ -170,13 +173,19 @@ namespace Viv.Engine.RateLimit
 
         private readonly CompiledRateLimitRule? _defaultRule;
         private readonly CompiledRateLimitRule[] _rules;
+        private readonly RateLimitWhitelist _whitelist;
 
         public IReadOnlyList<string> Errors { get; }
 
-        private RateLimitRuleSet(CompiledRateLimitRule? defaultRule, CompiledRateLimitRule[] rules, IReadOnlyList<string> errors)
+        private RateLimitRuleSet(
+            CompiledRateLimitRule? defaultRule,
+            CompiledRateLimitRule[] rules,
+            RateLimitWhitelist whitelist,
+            IReadOnlyList<string> errors)
         {
             _defaultRule = defaultRule;
             _rules = rules;
+            _whitelist = whitelist;
             Errors = errors;
         }
 
@@ -188,7 +197,14 @@ namespace Viv.Engine.RateLimit
         /// 从子服务清单拉取并已命名空间化（<c>{短名}-{规则名}</c>、<c>Service = 短名</c>）的规则。
         /// 与本地规则同名时本地优先（可以覆盖阈值，也可以把 PermitLimit 改成 0 禁用），不报错。
         /// </param>
-        public static RateLimitRuleSet Compile(VivRateLimitOptions? options, IReadOnlyList<VivRateLimitRule>? discovered = null)
+        /// <param name="knownCustomDimensions">
+        /// 网关注册了实现的自定义维度名集合（不区分大小写）。null 表示不校验实现是否存在（单元测试直接编译时用）；
+        /// 网关运行时传实际集合：规则引用了没注册的 CustomDimension 会报错并忽略该规则。
+        /// </param>
+        public static RateLimitRuleSet Compile(
+            VivRateLimitOptions? options,
+            IReadOnlyList<VivRateLimitRule>? discovered = null,
+            IReadOnlySet<string>? knownCustomDimensions = null)
         {
             var errors = new List<string>();
 
@@ -220,6 +236,11 @@ namespace Viv.Engine.RateLimit
                     continue;
                 }
 
+                if (!ValidateCustomDimension(raw, name, knownCustomDimensions, errors))
+                {
+                    continue;
+                }
+
                 rules.Add(CompileRule(raw, name, isDefault: false));
             }
 
@@ -245,12 +266,72 @@ namespace Viv.Engine.RateLimit
                         continue;
                     }
 
+                    if (!ValidateCustomDimension(raw, name, knownCustomDimensions, errors))
+                    {
+                        continue;
+                    }
+
                     rules.Add(CompileRule(raw, name, isDefault: false));
                 }
             }
 
-            return new RateLimitRuleSet(defaultRule, rules.ToArray(), errors);
+            var whitelist = RateLimitWhitelist.Compile(options?.Whitelist);
+            errors.AddRange(whitelist.Errors);
+
+            return new RateLimitRuleSet(defaultRule, rules.ToArray(), whitelist, errors);
         }
+
+        /// <summary>
+        /// Custom 维度要求 CustomDimension 必填且已注册实现；非 Custom 规则配了 CustomDimension 视为配置错误。
+        /// </summary>
+        private static bool ValidateCustomDimension(
+            VivRateLimitRule raw,
+            string ruleName,
+            IReadOnlySet<string>? knownCustomDimensions,
+            List<string> errors)
+        {
+            var custom = string.IsNullOrWhiteSpace(raw.CustomDimension)
+                ? null
+                : raw.CustomDimension.Trim().ToLowerInvariant();
+
+            if (raw.Dimension != VivRateLimitDimension.Custom)
+            {
+                if (custom != null)
+                {
+                    errors.Add($"限流规则 '{ruleName}' 的 Dimension 不是 Custom，却配置了 CustomDimension '{custom}'，该规则已忽略");
+                    return false;
+                }
+
+                return true;
+            }
+
+            if (custom == null)
+            {
+                errors.Add($"限流规则 '{ruleName}' 的 Dimension 为 Custom，但没配 CustomDimension，该规则已忽略");
+                return false;
+            }
+
+            var validName = custom.Length <= MaxNameLength && custom.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-' or '_');
+            if (!validName)
+            {
+                errors.Add($"限流规则 '{ruleName}' 的 CustomDimension 不合法：'{raw.CustomDimension}'（只允许小写字母、数字、- 和 _）");
+                return false;
+            }
+
+            if (knownCustomDimensions != null && !knownCustomDimensions.Contains(custom))
+            {
+                errors.Add($"限流规则 '{ruleName}' 使用了未注册的自定义维度实现：'{custom}'，该规则已忽略");
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 该维度取值是否在白名单里。命中只豁免同维度规则（调用方跳过该条规则，不计数也不抛错）。
+        /// </summary>
+        public bool IsWhitelisted(VivRateLimitDimension dimension, string value)
+            => _whitelist.Contains(dimension, value);
 
         /// <summary>
         /// 找出本次请求命中的规则：默认规则（如果属于这个阶段）+ 所有匹配的具名规则。
@@ -311,6 +392,7 @@ namespace Viv.Engine.RateLimit
                 PathSegments = pathSegments,
                 Methods = methods,
                 Dimension = raw.Dimension,
+                CustomDimension = string.IsNullOrWhiteSpace(raw.CustomDimension) ? null : raw.CustomDimension.Trim().ToLowerInvariant(),
                 PermitLimit = raw.PermitLimit,
                 Window = Math.Max(1, raw.Window),
                 QueueLimit = Math.Max(0, raw.QueueLimit),
