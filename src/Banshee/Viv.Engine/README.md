@@ -151,16 +151,17 @@ Viv.Engine/
 
 - `AddVivApi`：`AddVivConfig()` → Autofac 根容器（`VivAutofacRegister`）→ `AddViv` → Serilog 挂载 → `AddHttpContextAccessor` → MVC（`VivExceptionFilterAttribute`、`VivApiResultFilterAttribute`、`LocalEventFlushFilterAttribute`、Newtonsoft 驼峰 + 时间规则）→ JwtBearer（`TokenOption` 可注册时；匿名服务跳过）→ CORS（只按宿主环境判断，不读 `EnvOption.Env`）→ OpenAPI/Scalar（开发环境）→ 按 `KekeOption.GrpcOption.Protocol` 配 Kestrel 与 gRPC/MagicOnion 服务端。
 - `RunVivApi` 管道顺序：
-  `UseForwardedHeaders` → `RequestTrackMiddleware` → `ApiStartedMiddleware` → `UseStaticFiles` → `UseRouting` → `UseCors` →（`hasAuth`）`UseAuthentication` → `VivContextMiddleware` → `LocalEventFlushMiddleware` →（`EnableHttpsRedirection`）`UseHttpsRedirection` →（`hasAuth`）`UseAuthorization` → `MapControllers` → gRPC / MagicOnion 映射 → `configure?`（`MapDefaultEndpoints`、`UseTickerQ`、`MapHub`…）。
+  `UseForwardedHeaders` → `RequestTrackMiddleware` → `ApiStartedMiddleware` → `UseStaticFiles` → `UseRouting` → `UseCors` →（`hasAuth`）`UseAuthentication` → `VivContextMiddleware` → `LocalEventFlushMiddleware` →（`EnableHttpsRedirection`）`UseHttpsRedirection` →（`hasAuth`）`UseAuthorization` → `MapControllers` → `GET /_viv/ratelimits`（`[VivRateLimit]` 规则清单，框架自动映射）→ gRPC / MagicOnion 映射 → `configure?`（`MapDefaultEndpoints`、`UseTickerQ`、`MapHub`…）。
 - 没有 `TokenOption` 的匿名服务**不调用** `UseAuthentication/UseAuthorization`（否则首请求解析 `IAuthenticationSchemeProvider` 失败）。
 - 默认 `EnableHttpsRedirection = false`：TLS 在网关/边缘终止，下游自跳会把浏览器甩出网关并丢掉 `/{短名}` 前缀。
 
 ### 5.2 Gateway（`AddVivGateway` / `RunVivGateway`）
 
-- 管道：`UseForwardedHeaders` → `RequestTrackMiddleware`（traceId/holderId 信任根）→ `ApiStartedMiddleware` → `UseWebSockets` → `UseCors` → `DistributedRateLimitMiddleware` → `UseAuthentication`（只解析不强制；`/ws/**` 允许 `access_token`）→ `UseAuthorization` → `UseOutputCache` → **上下文头注入中间件**（剥离客户端伪造头/敏感 query → 按 claims 回填 → HMAC 签名 `x-request-token`）→ `MapReverseProxy`（SessionAffinity / LoadBalancing / 健康检查）→ `configure?`。
+- 管道：`UseForwardedHeaders` → `RequestTrackMiddleware`（traceId/holderId 信任根）→ `ApiStartedMiddleware` → `UseWebSockets` → `UseCors` → `DistributedRateLimitMiddleware`（PreAuth：只跑 ip/global 规则）→ `UseAuthentication`（只解析不强制；`/ws/**` 允许 `access_token`）→ `UseAuthorization` → `DistributedRateLimitMiddleware`（PostAuth：跑 user/appId/tenant 规则，取 claims）→ `UseOutputCache` → **上下文头注入中间件**（剥离客户端伪造头/敏感 query → 按 claims 回填 → HMAC 签名 `x-request-token`）→ `MapReverseProxy`（SessionAffinity / LoadBalancing / 健康检查）→ `configure?`。
 - 路由由 `VivGatewayRouteBuilder.Build()` 从 Aspire `services__*` 生成，每个服务 5 类路由（`/{short}/api/**`、`/docs/{short}/scalar|openapi/**`、`/ws/{short}/**`）；短名优先读 `VivGateway:ShortNames`，否则按服务名推断（`viv-herta-link` → `hertalink`）。
 - YARP cluster 统一 `AllowResponseBuffering = false`、`ActivityTimeout` 默认 30 分钟（`VivGateway:StreamActivityTimeoutSeconds`）。
-- 限流配置来自 `viv.ratelimit.json` 的 `CustomRateLimit` 节（`VivRateLimitOptions`）。
+- 限流配置来自 `viv.ratelimit.json` 的 `CustomRateLimit` 节（`VivRateLimitOptions`）：`DefaultRule` 是默认规则，`Rules` 是按 服务短名 / 下游路径 / 方法 匹配的具名规则；规则模型与匹配见 `RateLimit/RateLimitRuleSet.cs`。
+- **子服务声明限流**：`[VivRateLimit]`（`RateLimit/VivRateLimitAttribute.cs`）贴 Controller/Action，`Name` 可省略（自动 `{controller}-{action}-{序号}`）；`RunVivApi` 启动时扫描 Controller 端点生成清单并自动映射 `GET /_viv/ratelimits`（`RateLimit/VivRateLimitManifest.cs`，路径取端点模板、方法取动作自身），同时做启动校验（仅 `/api` 路由、`Window > 0`、`QueueLimit >= 0`、`Methods` 无空值、规则名合法且唯一，违反直接抛）。网关 `RateLimitRuleDiscoveryService` 按 `VivGateway:RateLimitDiscoveryIntervalSeconds` 轮询各集群目标，按短名盖章（`Name = {短名}-{Name}`、`Service = 短名`）后交 `RateLimitRuleSetProvider.UpdateDiscovered` 与本地规则合并（本地同名优先；失败沿用上次、超过 `RateLimitDiscoveryStaleSeconds` 才丢弃）。
 
 ### 5.3 Worker 与桌面宿主
 
@@ -226,7 +227,7 @@ Viv.Engine/
 ## 10. SSE 与限流
 
 - **SSE**（`Sse/`）：`Response.RunVivSseAsync(handler, traceId?, options?, ct?)` 写 `text/event-stream` 响应，逐帧 `id/event/data`，支持 `delta/done/error/canceled`、`retry`、15s 空闲心跳 `: hb`、有界 Channel 背压（默认 256）、单写信号量、错误脱敏、断开宽限 5s。详见 [docs/sse-flow.md](../../../docs/sse-flow.md)。
-- **限流**（`RateLimit/`，网关管道内）：按客户端 IP 固定窗口，计数在 Redis（`IRateLimitCounter` / `RedisRateLimitCounter`），多网关副本共享配额；无 Redis 或 Redis 故障时退回本机分区限流（不会全放行），`PermitLimit <= 0` 表示不限流。配置 `VivRateLimitOptions`：`PermitLimit=100`、`Window=10`、`QueueLimit=2`（排队仅本机降级路径生效）；配置来自 `viv.ratelimit.json` 的 `CustomRateLimit` 节。
+- **限流**（`RateLimit/`，网关管道内，认证前后各挂一次）：固定窗口，计数在 Redis（`IRateLimitCounter` / `RedisRateLimitCounter`），多网关副本共享配额；无 Redis 或 Redis 故障时退回本机分区限流（不会全放行）。规则来自 `viv.ratelimit.json` 的 `CustomRateLimit`：`DefaultRule`（无匹配条件，对所有请求生效）+ `Rules`（按服务短名 / 下游路径 / 方法匹配，叠加在默认规则之上，命中多条各记各的、任一超限即 429），并合并子服务通过 `[VivRateLimit]` 自动上报的清单（见 5.2）。维度 `ip`/`global` 在认证前计，`user`/`appId`/`tenant` 认证后按 claims 计（匿名跳过）；计数键 `viv:rl:{规则名}:{维度}:{值}:{窗口片}`，路径模式不参与计数键；`PermitLimit <= 0` 表示对应规则不限流，`QueueLimit` 仅本机降级路径生效。
 
 ---
 
@@ -276,7 +277,7 @@ Viv.Engine/
 | `TrustedProxies` | null | 信任的代理 IP/CIDR；非 Development 容器部署必须配，否则转发头被丢弃 |
 | `EnableHttpsRedirection` | false | 下游不应自己跳 https |
 
-网关专属：`VivGateway`（`ShortNames`、`StreamActivityTimeoutSeconds=1800`）；限流：`viv.ratelimit.json` 的 `CustomRateLimit`。
+网关专属：`VivGateway`（`ShortNames`、`StreamActivityTimeoutSeconds=1800`）；限流：`viv.ratelimit.json` 的 `CustomRateLimit`（`DefaultRule` + `Rules`）。
 
 ---
 

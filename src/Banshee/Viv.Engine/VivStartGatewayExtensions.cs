@@ -130,14 +130,21 @@ namespace Viv.Engine
             // 这里不再注册 AddRateLimiter 的策略：框架的分区工厂是同步签名，没法等 Redis，
             // 只能在请求线程上阻塞 —— 换成自己写的中间件，见 DistributedRateLimitMiddleware。
             builder.Services.Configure<VivRateLimitOptions>(builder.Configuration.GetSection(VivRateLimitOptions.CustomRateLimit));
+            builder.Services.AddSingleton<RateLimitRuleSetProvider>();
             builder.Services.AddSingleton<IRateLimitCounter, RedisRateLimitCounter>();
+
+            // 子服务限流规则发现：定期拉取各服务自动映射的 GET /_viv/ratelimits，合并进本地规则
+            builder.Services.Configure<VivGatewayOptions>(builder.Configuration.GetSection(VivGatewayOptions.SectionName));
+            builder.Services.AddHttpClient();
+            builder.Services.AddSingleton<RateLimitRuleDiscoveryService>();
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<RateLimitRuleDiscoveryService>());
 
             serviceCollectionConfigure?.Invoke(builder.Services);
             return builder;
         }
 
         /// <summary>
-        /// Build → VivLocator → WebSocket → CORS → OutputCache → RateLimiter → 认证（只解析不强制）→ 上下文头注入 → YARP → configure → Run。
+        /// Build → VivLocator → WebSocket → CORS → 限流（ip/global，认证前）→ 认证（只解析不强制）→ 授权 → 限流（user/appId/tenant，认证后）→ OutputCache → 上下文头注入 → YARP → configure → Run。
         /// 网关不强制鉴权（路由无 AuthorizationPolicy）：token 有就解析透传 x-viv-* 上下文头，没有就不管，由下游服务自行鉴权。
         /// </summary>
         /// <param name="configure">末端回调，调用方在此调用 app.MapDefaultEndpoints()</param>
@@ -182,10 +189,14 @@ namespace Viv.Engine
             }
 
             app.UseCors(DefaultCorsPolicyName);
-            app.UseMiddleware<DistributedRateLimitMiddleware>();
+
+            // 限流挂两段：认证前只跑 ip/global 规则（不花 JWT 验签、挡洪峰）；
+            // 认证后跑 user/appId/tenant 规则（取自 claims，无身份的请求跳过这些规则）
+            app.UseMiddleware<DistributedRateLimitMiddleware>(RateLimitStage.PreAuth);
 
             app.UseAuthentication();
             app.UseAuthorization();
+            app.UseMiddleware<DistributedRateLimitMiddleware>(RateLimitStage.PostAuth);
 
             // OutputCache 放在认证之后：策略要按身份区分时（VaryByHeader / VaryByValue）才拿得到
             // 已认证的 User。放在认证前缓存键里没有身份，一旦真挂上策略就会跨用户串响应。

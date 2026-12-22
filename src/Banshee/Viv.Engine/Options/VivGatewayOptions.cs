@@ -26,5 +26,17 @@ namespace Viv.Engine.Options
         /// </para>
         /// </summary>
         public int StreamActivityTimeoutSeconds { get; set; } = 1800;
+
+        /// <summary>
+        /// 网关轮询子服务限流规则清单（<c>GET /_viv/ratelimits</c>）的间隔（秒），默认 30。
+        /// 配 &lt;= 0 用默认值。
+        /// </summary>
+        public int RateLimitDiscoveryIntervalSeconds { get; set; } = 30;
+
+        /// <summary>
+        /// 子服务规则清单连续拉取失败超过这个时长（秒）后，丢弃该服务上次拉到的规则，默认 300。
+        /// 配 &lt;= 0 用默认值；最小 10 秒（避免一次抖动就把规则清空）。
+        /// </summary>
+        public int RateLimitDiscoveryStaleSeconds { get; set; } = 300;
     }
 }

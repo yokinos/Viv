@@ -643,8 +643,47 @@ app.MapKinnaWebSocket<ChatHub>();         // 小程序
 短名会拼进路由模板，因此启动时校验：只允许小写字母/数字/连字符，两个服务撞同一短名直接抛（报错点名双方），配成空串也报错。
 
 网关只解析 JWT 并回填上下文头，**不强制鉴权**；鉴权由下游 `[Authorize]` 自己控制。
-限流策略在 `viv.ratelimit.json` 里配，按**客户端 IP 分区**计数（不是全网关共用一个桶），改文件后下一次请求即生效。
-`PermitLimit <= 0` 表示不限流；超限返回 429。
+限流策略在 `viv.ratelimit.json` 的 `CustomRateLimit` 节里配，改文件后下一次请求即生效（热重载）。结构是
+`DefaultRule`（对所有请求生效、无匹配条件）+ `Rules`（按服务短名 / 下游路径 / 方法匹配的具名规则）；一次请求命中多条就各记各的，
+任一条超限即 429，不会因为配了接口规则就把默认规则替换掉。维度支持 `ip` / `user` / `appId` / `tenant` / `global`：
+`ip`、`global` 在认证前计（挡在 JWT 验签之前），`user`/`appId`/`tenant` 在认证后按 claims 计（匿名请求跳过这些规则）。
+`Rules[].Path` 按**下游视角**写（如 `/api/chat/send`，支持 `*` / `{param}` 单段与 `**` 剩余任意段），模式只参与匹配、不进计数键；
+`/docs/**` 与 `/ws/**` 不参与接口规则匹配，只受 `DefaultRule` 覆盖。`PermitLimit <= 0` 表示对应规则不限流。
+
+```jsonc
+// Viv.Aspire.Gateway/viv.ratelimit.json
+{
+  "CustomRateLimit": {
+    "DefaultRule": { "Dimension": "ip", "PermitLimit": 100, "Window": 10, "QueueLimit": 2 },
+    "Rules": [
+      { "Name": "login-ip", "Path": "/api/account/apexLogin", "Methods": ["POST"],
+        "Dimension": "ip", "PermitLimit": 10, "Window": 60 },
+      { "Name": "chat-send-user", "Service": "herta", "Path": "/api/chat/send",
+        "Dimension": "user", "PermitLimit": 5, "Window": 60 }
+    ]
+  }
+}
+```
+
+**子服务声明限流**：控制器或 Action 上贴 `[VivRateLimit]` 即可，不必手写网关 JSON：
+
+```csharp
+[VivRateLimit("chat-send-user", Dimension = VivRateLimitDimension.User, PermitLimit = 5, Window = 60)]
+[HttpPost("send")]
+public Task<...> Send(...)
+```
+
+规则名可以省略：自动生成 `{controller}-{action}-{序号}`（控制器名去掉 `Controller` 后缀、动作名、全小写；同一动作上多个自动命名特性按声明顺序从 1 递增，显式指定 `Name` 的不占序号），网关盖章后最终规则名是 `{短名}-{controller}-{action}-{序号}`（如 `herta-chat-send-1`）。动作重载、同一动作多路由会导致自动命名重名，这种情况请显式指定 `Name`。启动期会校验：只能标在 `/api` 路由的接口上，`Window > 0`、`QueueLimit >= 0`、`Methods` 不含空值、规则名合法且服务内唯一，违反直接启动失败。
+
+API 启动时框架自动扫描带特性的 Controller 端点（路径取端点路由模板、方法取 `[HttpPost]` 等），并由 `RunVivApi` 自动映射
+`GET /_viv/ratelimits` 输出清单（`/_viv/**` 不在网关路由模板里，外网透不出去，仅网关直连服务可取）。网关的
+`RateLimitRuleDiscoveryService` 每 30 秒（`VivGateway:RateLimitDiscoveryIntervalSeconds`）拉取所有集群目标的清单，
+按来源集群短名盖章（`Service = 短名`、规则名变成 `{短名}-{Name}` 进计数键）后与本地 `Rules` 合并：
+
+- 多个副本（滚动发布新旧版本并存）取清单生成时刻最新的一份（`GeneratedAtUnixMs`）；
+- 某个服务拉不到：沿用上次拉到的规则，连续失败超过 `VivGateway:RateLimitDiscoveryStaleSeconds`（默认 300 秒）才丢弃该服务规则；
+- 本地 `Rules` 里的同名规则（如 `herta-chat-send-user`）优先，可覆盖阈值或把 `PermitLimit` 改成 0 禁用；
+- 控制器级特性会给每个 Action 各生成一条规则，规则名自动拼成 `{Name}-{action小写}`（没给 `Name` 则 `{controller}-{action}-{序号}`）。
 
 ### CLI
 

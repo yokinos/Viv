@@ -1,7 +1,9 @@
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
@@ -222,6 +224,13 @@ namespace Viv.Engine
                 app.UseAuthorization();
             }
             app.MapControllers();
+
+            // 限流规则清单：框架自动映射，供网关定期拉取（子服务控制器上标 [VivRateLimit] 即可，不用手写接口）。
+            // 路径 /_viv/** 不在网关路由模板（/{短名}/api/**、/docs/**、/ws/**）里，外网透不出去。
+            var rateLimitManifest = RateLimit.VivRateLimitManifestBuilder.Build(((IEndpointRouteBuilder)app).DataSources, DateTimeOffset.UtcNow);
+            app.MapGet(RateLimit.VivRateLimitManifest.EndpointPath,
+                    () => Results.Json(rateLimitManifest, RateLimit.VivRateLimitManifestJson.Options))
+                .AllowAnonymous();
 
             // gRPC / MagicOnion 端点映射：与 AddVivApi 里的注册调同一组判定函数，条件只有一份，
             // 不会出现「注册了却没 Map」或反过来。

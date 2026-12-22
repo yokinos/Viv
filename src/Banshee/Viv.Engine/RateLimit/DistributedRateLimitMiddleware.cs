@@ -1,15 +1,30 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Security.Claims;
+using System.Threading;
 using System.Threading.RateLimiting;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
+using System.IdentityModel.Tokens.Jwt;
+using Viv.Contracts.Models;
 using Viv.Engine.Options;
 using Viv.Log;
 
 namespace Viv.Engine.RateLimit
 {
     /// <summary>
-    /// 按客户端 IP 的固定窗口限流，计数放在 Redis（<see cref="IRateLimitCounter"/>），
+    /// 固定窗口限流中间件，计数放在 Redis（<see cref="IRateLimitCounter"/>），
     /// 所以多个网关副本共用一份配额。
+    ///
+    /// 规则来自 <c>viv.ratelimit.json</c>（<see cref="VivRateLimitOptions"/>）：
+    /// <see cref="VivRateLimitOptions.DefaultRule"/> 对所有请求生效，<see cref="VivRateLimitOptions.Rules"/>
+    /// 按 服务短名 / 下游路径 / 方法 匹配；一次请求命中多条就各记各的，任一条超限即 429。
+    ///
+    /// 同一个中间件挂两次（<see cref="RateLimitStage"/>）：
+    /// 认证前只跑 <c>ip</c> / <c>global</c> 规则（挡洪峰，不花 JWT 验签）；认证后跑
+    /// <c>user</c> / <c>appId</c> / <c>tenant</c> 规则（值取自已验签的 claims）。
     ///
     /// 用它替掉 <c>UseRateLimiter()</c> + <c>AddFixedWindowLimiter</c>：框架那套的分区工厂是同步签名
     /// （<c>Func&lt;TKey, RateLimitLease&gt;</c>），拿不到 Redis 的异步结果，只能在请求线程上阻塞等待，
@@ -18,8 +33,8 @@ namespace Viv.Engine.RateLimit
     /// 降级是分层的，不是全放或全拦：
     /// <list type="bullet">
     /// <item>有 Redis、Redis 正常 → 全副本共享计数</item>
-    /// <item>没配 Redis，或 Redis 这一刻不可用 → 退回本机分区计数（每副本各一份，和扩容前的行为一致）</item>
-    /// <item>PermitLimit &lt;= 0 → 完全不限流（配置语义，不是降级）</item>
+    /// <item>没配 Redis，或 Redis 这一刻不可用 → 退回本机分区计数（每副本各一份，按规则自己的阈值）</item>
+    /// <item>规则的 PermitLimit &lt;= 0 → 该规则完全不限流（配置语义，不是降级）</item>
     /// </list>
     /// 降级时不会放行全部请求：那等于「Redis 一抖，防刷就没了」，比多放几倍请求更糟。
     /// </summary>
@@ -31,105 +46,212 @@ namespace Viv.Engine.RateLimit
         /// <summary>降级告警只打一次：Redis 挂掉期间每个请求都打一行会把日志淹掉</summary>
         private static int _degradedWarned;
 
+        /// <summary>本机兜底分区键的分隔符（单元分隔符，正常维度值不会出现）</summary>
+        private const char FallbackSeparator = '\u001F';
+
         private readonly RequestDelegate _next;
-        private readonly IOptionsMonitor<VivRateLimitOptions> _options;
+        private readonly RateLimitRuleSetProvider _rules;
         private readonly IRateLimitCounter _counter;
         private readonly IServiceProvider _serviceProvider;
+        private readonly RateLimitStage _stage;
 
         /// <summary>
-        /// 本机兜底限流器。保留原实现的分区方式（IP + 当前配置值），
-        /// 配置热重载后按新配额重新分区，不需要重启。
+        /// 本机兜底限流器。分区键里带规则名 + 维度 + 值 + 阈值参数：
+        /// 配置改了阈值（编译出新的规则对象，分区键里的参数跟着变）自然落到新分区，
+        /// 不需要重启，也不会和旧阈值的计数混在一起。
         /// </summary>
         private readonly PartitionedRateLimiter<string> _fallback;
 
         public DistributedRateLimitMiddleware(
             RequestDelegate next,
-            IOptionsMonitor<VivRateLimitOptions> options,
+            RateLimitRuleSetProvider rules,
             IRateLimitCounter counter,
-            IServiceProvider serviceProvider)
+            IServiceProvider serviceProvider,
+            RateLimitStage stage)
         {
             _next = next;
-            _options = options;
+            _rules = rules;
             _counter = counter;
             _serviceProvider = serviceProvider;
+            _stage = stage;
 
-            _fallback = PartitionedRateLimiter.Create<string, string>(client =>
+            _fallback = PartitionedRateLimiter.Create<string, string>(partitionKey =>
             {
-                var current = _options.CurrentValue;
-                var partition = string.Create(CultureInfo.InvariantCulture,
-                    $"{client}|{current.PermitLimit}|{current.Window}|{current.QueueLimit}");
+                var parts = partitionKey.Split(FallbackSeparator, 6);
+                var permitLimit = int.Parse(parts[3], CultureInfo.InvariantCulture);
+                var windowSeconds = int.Parse(parts[4], CultureInfo.InvariantCulture);
+                var queueLimit = int.Parse(parts[5], CultureInfo.InvariantCulture);
 
-                return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
+                return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = current.PermitLimit,
-                    Window = TimeSpan.FromSeconds(Math.Max(1, current.Window)),
+                    PermitLimit = permitLimit,
+                    Window = TimeSpan.FromSeconds(Math.Max(1, windowSeconds)),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                    QueueLimit = Math.Max(0, current.QueueLimit)
+                    QueueLimit = Math.Max(0, queueLimit)
                 });
             });
         }
 
         public async Task InvokeAsync(HttpContext context)
         {
-            var options = _options.CurrentValue;
+            var ruleSet = _rules.Current;
+            var target = RateLimitTargetResolver.Resolve(context);
+            var matched = ruleSet.Match(_stage, in target);
 
-            // 约定：PermitLimit <= 0 表示不限流
-            if (options.PermitLimit <= 0)
+            var checks = new List<PendingRule>(matched.Count);
+            foreach (var rule in matched)
             {
-                await _next(context).ConfigureAwait(false);
-                return;
-            }
-
-            // UseForwardedHeaders 已把 RemoteIpAddress 换成真实客户端 IP
-            var client = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-            var window = TimeSpan.FromSeconds(Math.Max(1, options.Window));
-            var windowIndex = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / (long)window.TotalSeconds;
-            var key = string.Create(CultureInfo.InvariantCulture, $"{KeyPrefix}{client}:{windowIndex}");
-
-            // 键的存活时间取窗口两倍：留一个窗口的余量，避免请求恰好落在边界上时读到刚过期的键
-            var used = await _counter.TryIncrementAsync(key, window * 2, context.RequestAborted).ConfigureAwait(false);
-
-            if (used is { } count)
-            {
-                if (count > options.PermitLimit)
+                // 约定：PermitLimit <= 0 表示该规则不限流
+                if (rule.PermitLimit <= 0)
                 {
-                    await RejectAsync(context, window).ConfigureAwait(false);
-                    return;
+                    continue;
                 }
 
+                var value = ResolveDimensionValue(rule.Dimension, context);
+                if (string.IsNullOrEmpty(value))
+                {
+                    // 身份类维度拿不到值（匿名请求、缺 claim）→ 跳过这条规则，不是拒绝
+                    continue;
+                }
+
+                checks.Add(CreateCheck(rule, value));
+            }
+
+            if (checks.Count == 0)
+            {
                 await _next(context).ConfigureAwait(false);
                 return;
             }
 
-            WarnDegradedOnce();
-            await FallbackAsync(context, client, window).ConfigureAwait(false);
-        }
+            // 各规则并行计数：命中多条规则时只等最慢的那一次往返
+            var counts = await Task.WhenAll(checks.Select(check =>
+                _counter.TryIncrementAsync(check.Key, check.Ttl, context.RequestAborted))).ConfigureAwait(false);
 
-        /// <summary>
-        /// 计数器不可用时的本机限流。手里还有每个副本各自的配额，
-        /// 总比完全不拦好 —— 这批请求最多被放大 N 倍，而不是无限。
-        /// </summary>
-        private async Task FallbackAsync(HttpContext context, string client, TimeSpan window)
-        {
-            using var lease = await _fallback.AcquireAsync(client, permitCount: 1, context.RequestAborted)
-                .ConfigureAwait(false);
+            var leases = new List<IDisposable>();
+            var degraded = false;
+            TimeSpan? retryAfter = null;
 
-            if (!lease.IsAcquired)
+            for (var i = 0; i < checks.Count; i++)
             {
-                await RejectAsync(context, window).ConfigureAwait(false);
+                var check = checks[i];
+
+                if (counts[i] is { } count)
+                {
+                    // 超限的请求也已经记了数：防刷场景下「被拒的尝试」本来就该占配额
+                    if (count > check.Rule.PermitLimit)
+                    {
+                        KeepLongerWindow(ref retryAfter, check.Window);
+                    }
+
+                    continue;
+                }
+
+                // 计数器不可用 → 这条规则退回本机分区限流
+                degraded = true;
+                var lease = await _fallback.AcquireAsync(check.FallbackPartition, permitCount: 1, context.RequestAborted)
+                    .ConfigureAwait(false);
+
+                if (lease.IsAcquired)
+                {
+                    leases.Add(lease);
+                }
+                else
+                {
+                    lease.Dispose();
+                    KeepLongerWindow(ref retryAfter, check.Window);
+                }
+            }
+
+            if (degraded)
+            {
+                WarnDegradedOnce();
+            }
+
+            if (retryAfter is { } retry)
+            {
+                foreach (var lease in leases)
+                {
+                    lease.Dispose();
+                }
+
+                await RejectAsync(context, retry).ConfigureAwait(false);
                 return;
             }
 
-            await _next(context).ConfigureAwait(false);
+            try
+            {
+                await _next(context).ConfigureAwait(false);
+            }
+            finally
+            {
+                foreach (var lease in leases)
+                {
+                    lease.Dispose();
+                }
+            }
         }
 
-        private static Task RejectAsync(HttpContext context, TimeSpan window)
+        private static PendingRule CreateCheck(CompiledRateLimitRule rule, string value)
+        {
+            var window = TimeSpan.FromSeconds(rule.Window);
+            var windowIndex = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / (long)rule.Window;
+            var dimension = rule.Dimension.ToString().ToLowerInvariant();
+
+            var key = string.Create(CultureInfo.InvariantCulture,
+                $"{KeyPrefix}{rule.Name}:{dimension}:{value}:{windowIndex}");
+
+            var fallbackPartition = string.Join(FallbackSeparator,
+                rule.Name,
+                dimension,
+                value,
+                rule.PermitLimit.ToString(CultureInfo.InvariantCulture),
+                rule.Window.ToString(CultureInfo.InvariantCulture),
+                rule.QueueLimit.ToString(CultureInfo.InvariantCulture));
+
+            return new PendingRule(rule, key, window * 2, fallbackPartition, window);
+        }
+
+        private static string? ResolveDimensionValue(VivRateLimitDimension dimension, HttpContext context)
+        {
+            return dimension switch
+            {
+                VivRateLimitDimension.Global => "all",
+                // UseForwardedHeaders 已把 RemoteIpAddress 换成真实客户端 IP
+                VivRateLimitDimension.Ip => context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                VivRateLimitDimension.User => GetClaim(context, ClaimTypes.NameIdentifier)
+                    ?? GetClaim(context, JwtRegisteredClaimNames.Sub),
+                VivRateLimitDimension.AppId => GetClaim(context, VivClaimTypes.AppId),
+                VivRateLimitDimension.Tenant => GetClaim(context, VivClaimTypes.SubjectId),
+                _ => null
+            };
+        }
+
+        private static string? GetClaim(HttpContext context, string claimType)
+        {
+            if (context.User.Identity?.IsAuthenticated != true)
+            {
+                return null;
+            }
+
+            var value = context.User.FindFirst(claimType)?.Value;
+            return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        private static void KeepLongerWindow(ref TimeSpan? current, TimeSpan candidate)
+        {
+            if (current is null || candidate > current.Value)
+            {
+                current = candidate;
+            }
+        }
+
+        private static Task RejectAsync(HttpContext context, TimeSpan retryAfter)
         {
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
 
-            // 不排队的话客户端最早也要等一个窗口；带 QueueLimit 的兜底路径略保守，给整窗口是安全的
+            // 命中多条规则时取最长窗口：客户端等到所有规则都重置再重试才是安全的
             context.Response.Headers.RetryAfter =
-                ((int)Math.Ceiling(window.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
 
             return Task.CompletedTask;
         }
@@ -148,5 +270,13 @@ namespace Viv.Engine.RateLimit
                     "每个网关副本各算一份配额，实际阈值会随副本数放大");
             }
         }
+
+        /// <summary>一条待计数的规则检查项</summary>
+        private readonly record struct PendingRule(
+            CompiledRateLimitRule Rule,
+            string Key,
+            TimeSpan Ttl,
+            string FallbackPartition,
+            TimeSpan Window);
     }
 }

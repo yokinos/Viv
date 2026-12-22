@@ -1,7 +1,11 @@
 {
   "CustomRateLimit": {
-    "PermitLimit": 100,
-    "Window": 10,
-    "QueueLimit": 2
+    "DefaultRule": {
+      "Dimension": "ip",
+      "PermitLimit": 100,
+      "Window": 10,
+      "QueueLimit": 2
+    },
+    "Rules": []
   }
 }
