@@ -1,6 +1,6 @@
-using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using Viv.Engine.Options;
 
 namespace Viv.Engine.Power
@@ -20,9 +20,7 @@ namespace Viv.Engine.Power
         {
             var options = new ForwardedHeadersOptions
             {
-                ForwardedHeaders = ForwardedHeaders.XForwardedFor
-                                   | ForwardedHeaders.XForwardedProto
-                                   | ForwardedHeaders.XForwardedHost
+                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost
             };
 
             var trusted = env?.TrustedProxies;
