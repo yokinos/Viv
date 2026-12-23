@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- API 宿主直接使用 AddVivApi / RunVivApi / VivApiResult -->
+    <ProjectReference Include="..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
+    <!-- 业务核心库（名字由 template sourceName 自动推导为 Viv.<根名>.Core） -->
+    <ProjectReference Include="..\Viv.Template.Core\Viv.Template.Core.csproj" />
+    <!-- Aspire 服务发现 / 健康检查 / Telemetry -->
+    <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

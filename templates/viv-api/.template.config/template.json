@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Viv",
+  "classifications": [ "Viv", "Web", "API" ],
+  "identity": "Viv.Api.Template",
+  "name": "Viv API Service",
+  "description": "Viv 框架 API 宿主工程（AddServiceDefaults -> AddVivApi -> RunVivApi 最小骨架）",
+  "shortName": "viv-api",
+  "tags": { "language": "C#", "type": "project" },
+  "sourceName": "Viv.Template",
+  "preferNameDirectory": true,
+  "symbols": {
+    "serviceName": {
+      "type": "parameter",
+      "replaces": "{{serviceName}}",
+      "datatype": "text",
+      "description": "服务名（VivOptions:EnvOption:ServiceName）",
+      "defaultValue": "viv.demo.api"
+    },
+    "shortName": {
+      "type": "parameter",
+      "replaces": "{{shortName}}",
+      "datatype": "text",
+      "description": "网关路由短名（EnvOption.ShortName，仅小写字母/数字/连字符）",
+      "defaultValue": "demo"
+    },
+    "displayName": {
+      "type": "parameter",
+      "replaces": "{{displayName}}",
+      "datatype": "text",
+      "description": "展示名（EnvOption.DisplayName / Scalar 标题）",
+      "defaultValue": "Viv Demo API"
+    },
+    "machineId": {
+      "type": "parameter",
+      "replaces": "{{machineId}}",
+      "datatype": "integer",
+      "description": "EnvOption.MachineId（雪花 ID 机器号）",
+      "defaultValue": "0"
+    },
+    "port": {
+      "type": "parameter",
+      "replaces": "{{port}}",
+      "datatype": "integer",
+      "description": "launchSettings 本地 HTTP 端口",
+      "defaultValue": "5080"
+    },
+    "IncludeElysia": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "接入 Elysia 权限闸门与操作日志过滤器（AddVivApiGates / AddElysiaFilter）",
+      "defaultValue": "false"
+    }
+  },
+  "sources": [
+    {
+      "source": "./content/",
+      "target": "./"
+    }
+  ]
+}
