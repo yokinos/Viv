@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Yarp.ReverseProxy.Configuration;
 
-namespace Viv.Contracts.Interface
+namespace Viv.Engine
 {
     public interface IGatewayRouteProvider
     {

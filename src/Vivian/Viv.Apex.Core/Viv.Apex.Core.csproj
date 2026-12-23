@@ -14,6 +14,11 @@
 		<ProjectReference Include="..\Viv.SignGate.Proxy\Viv.SignGate.Proxy.csproj" />
 	</ItemGroup>
 
+	<!-- MenuService 用 Autofac.Features.Indexed（IIndex<,>），直接用就直引 -->
+	<ItemGroup>
+		<PackageReference Include="Autofac" />
+	</ItemGroup>
+
 	<ItemGroup>
 	  <Folder Include="Entity\Dto\Tenant\" />
 	  <Folder Include="Entity\Converters\" />

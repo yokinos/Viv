@@ -5,8 +5,14 @@
 	  
   </PropertyGroup>
 	<ItemGroup>
+		<!-- MiniExcelMagic 的 IFormFile/FileStreamResult 与 OpenApi 转换器直接使用 ASP.NET Core 类型 -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+	<ItemGroup>
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-		<PackageReference Include="Scalar.AspNetCore" />
+		<PackageReference Include="AWSSDK.S3" />
+		<!-- AiClientFactory 直接用 OpenAI SDK（OpenAIClient / ApiKeyCredential） -->
+		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
 		<PackageReference Include="MiniExcel" />
 		<PackageReference Include="SkiaSharp" />
 		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />

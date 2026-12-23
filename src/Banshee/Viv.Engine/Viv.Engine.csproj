@@ -34,8 +34,18 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- 工作单元（UnitOfWork）的接口代理拦截。Viv.Contracts 虽然也挂着这两个包，
-		     但拦截器与注册代码在本项目，直接依赖比吃传递引用稳。 -->
+		<!-- 以下包由 Code 直接使用，必须显式声明（不再靠 Viv.Contracts 的传递引用）：
+		     Autofac / DI 集成（宿主容器 + 扫描注册）、Newtonsoft（VivApiResult/JsonNetSetting）、
+		     Mvc.NewtonsoftJson（AddVivApi 的 AddNewtonsoftJson）、OpenApi（文档转换器）、
+		     Scalar（VivUseScalar）、Yarp（IGatewayRouteProvider 与负载均衡策略） -->
+		<PackageReference Include="Autofac" />
+		<PackageReference Include="Autofac.Extensions.DependencyInjection" />
+		<PackageReference Include="Newtonsoft.Json" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+		<PackageReference Include="Scalar.AspNetCore" />
+		<PackageReference Include="Yarp.ReverseProxy" />
+		<!-- 工作单元（UnitOfWork）的接口代理拦截 -->
 		<PackageReference Include="Autofac.Extras.DynamicProxy" />
 		<PackageReference Include="Castle.Core.AsyncInterceptor" />
 		<!-- .NET 10 已从共享框架移除 JwtBearer，需显式引用 -->
