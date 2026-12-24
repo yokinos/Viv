@@ -136,7 +136,7 @@ app.MapGet(VivRateLimitManifest.EndpointPath,   // "/_viv/ratelimits"
    .AllowAnonymous();
 ```
 
-- 路径 `/_viv/ratelimits` 不在网关路由模板（`/{短名}/api/**`、`/docs/**`、`/ws/**`）里，**外网透不出去**，只供网关直连服务拉取；不走 MVC 信封，直接输出 JSON。
+- 路径 `/_viv/ratelimits` 不在网关路由模板（`/{短名}/api/**`、`/docs/**`、`/ws/**`）里，**外网透不出去**，只供网关直连服务拉取；不走 MVC 信封，直接输出 JSON；端点标了 `ExcludeFromDescription()`，不会出现在 OpenAPI / Scalar 对外文档中。
 - 清单在**服务启动时生成一次**（`GeneratedAtUnixMs` = 启动时刻），改特性需要重启服务才更新。
 - 响应示例（camelCase，枚举按字符串）：
 

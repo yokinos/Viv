@@ -229,10 +229,12 @@ namespace Viv.Engine.Hosting
 
             // 限流规则清单：框架自动映射，供网关定期拉取（子服务控制器上标 [VivRateLimit] 即可，不用手写接口）。
             // 路径 /_viv/** 不在网关路由模板（/{短名}/api/**、/docs/**、/ws/**）里，外网透不出去。
+            // ExcludeFromDescription：这是内部发现端点，不能出现在 OpenAPI / Scalar 对外文档里。
             var rateLimitManifest = VivRateLimitManifestBuilder.Build(((IEndpointRouteBuilder)app).DataSources, DateTimeOffset.UtcNow);
             app.MapGet(VivRateLimitManifest.EndpointPath,
                     () => Results.Json(rateLimitManifest, VivRateLimitManifestJson.Options))
-                .AllowAnonymous();
+                .AllowAnonymous()
+                .ExcludeFromDescription();
 
             // gRPC / MagicOnion 端点映射：与 AddVivApi 里的注册调同一组判定函数，条件只有一份，
             // 不会出现「注册了却没 Map」或反过来。
