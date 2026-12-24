@@ -30,7 +30,8 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 
 | Project | Role |
 |---|---|
-| `Viv.Contracts` | 共享契约：上下文、依赖标记、本地事件、分布式锁、数据过滤器开关、指标读取 |
+| `Viv.Contracts` | 契约门面：引用 Abstractions，并保留特性 / 异常 / `VivCallContext` / `LockKeyMagic` / `VivTracing` / `VivHeaderContract` / `VivRequestToken` |
+| `Viv.Contracts.Abstractions` | 枚举、接口、签名模型 / Options / 本地事件 |
 | `Viv.Delusion` | 通用工具库：类型扫描、容错映射、加密、扩展方法 |
 | `Viv.Aoi` | DI 桥：`VivLocator` + 内置 IOC 容器 `Paradox` |
 | `Viv.Engine` | 核心装配中心：配置绑定、`AddViv`、Worker / 桌面宿主、本地事件总线、工作单元、指标读取 |
@@ -51,7 +52,7 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 | `Viv.Skirk.Inbox` | Inbox：消费幂等 |
 | `Viv.Skirk.AsyncTask` | 异步任务：入队、认领执行、进度、取消 |
 | `Viv.Redis` | 缓存、分布式锁、多库路由 |
-| `Viv.Sandrone` | 云集成：JWT、S3 |
+| `Viv.Sandrone` | 云集成：JWT、S3、AI；内部按 Jwt / S3 / Ai / Context / Cache 分目录，不拆项目 |
 | `Viv.Keke` | 服务间通信：HTTP 客户端与身份头 |
 | `Viv.Keke.Grpc` | 框架级 gRPC 宿主与客户端拦截器 |
 | `Viv.Keke.MagicOnion` | MagicOnion 服务端 / 客户端过滤器 |
@@ -62,6 +63,8 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 | `Viv.Kinna.WebSockets` | 原生 WebSocket 端点、连接表与分流发送器 |
 
 #### `Viv.Contracts` — 共享契约
+
+门面项目，引用 `Viv.Contracts.Abstractions`。枚举、接口和签名类型在 Abstractions；特性与异常在本项目。`IVivContextProvider` 在 `Viv.Engine.Hosting`（签名带 `HttpContext`）。`VivJwtKeys` 在 `Viv.Sandrone/Jwt/`。
 
 Base interfaces (`IVivContext`, `IDependency`) and shared enums；**本地事件契约** `IVivLocalEventBus` / `IVivLocalEventScope` / `LocalEvent`（空标记基类）/ `IVivLocalEventHandler<TEvent>` / `LocalEventHandler<TEvent>`（零 Nana 依赖，业务 Core 直接引它写处理器）；**分布式锁契约** `IDistributedLock` —— 6 个方法的锁标识**统一是 `object key`**（不再有 `string lockKey` / `object key` 之分）：传 `string` 原样作 Redis Key（前缀调用方自己拼），其余类型由 **`LockKeyMagic`（同项目根，全仓唯一的锁 Key 生成处）** 归一化成 `lock:{...}`；段数固定的 Key 走 `LockKeyMagic.Join(prefix, parts)`（消费锁的 `nana:a:b:42` 就是它拼的，不是匿名对象 —— 对象那条路按属性名字母序拼，改个属性名就换了把锁）；**数据过滤器开关** `IDataFilter` + `IDataFilterScope`（泛型，标识是**过滤器类本身**：`Disable<SoftDeletedFilter>()` 放行已软删除的行、`Disable<TenantDataFilter>()` 跨租户读；一次关多条用 `Scope()`；实现落在 `Viv.Momo`，见 `### 读过滤器`）；**指标读取契约** `IVivMeter` + `VivMeterSnapshot`（实现落在 `Viv.Engine/Metrics/`，见 `### 指标读取（IVivMeter）`）
 
@@ -120,7 +123,7 @@ Redis cache — `IRedisService` with pluggable DB allocation (`DbSelectorType`)�
 
 #### `Viv.Sandrone` — 云集成
 
-Cloud integrations — JWT `ITokenService`/`JwtTokenService`（TokenOption 对称密钥）、S3 `IS3Service`/`VivS3Service`
+Cloud integrations — JWT `ITokenService`/`JwtTokenService`（RS256）、S3 `IS3Service`/`VivS3Service`、AI `AiClientFactory`。不拆子项目，目录为 `Jwt/`、`S3/`、`Ai/`、`Context/`、`Cache/`，命名空间仍是 `Viv.Sandrone.Impl`。`VivJwtKeys` 也在 `Jwt/`。二维码与 Excel 已迁到 `Viv.Elysia/Magic/`。
 
 #### `Viv.Keke` — 服务间通信
 
@@ -179,7 +182,7 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 | Project | Role |
 |---|---|
 | `Viv.Entity` | EF entity classes organized by domain (e.g. `Database/Apex/`) |
-| `Viv.Elysia` | Request validation pipeline — `RequestFilterAttribute`（`RequestParameterValidator` 校验 `IApiRequest` 子类）+ `ApiRequestBase` 请求基类; **操作日志** — `OperationLogFilterAttribute` + `ElysiaLogContextAccessor`（AsyncLocal 预置容器，见下） |
+| `Viv.Elysia` | Request validation pipeline — `RequestFilterAttribute`（`RequestParameterValidator` 校验 `IApiRequest` 子类）+ `ApiRequestBase` 请求基类; **操作日志** — `OperationLogFilterAttribute` + `ElysiaLogContextAccessor`（AsyncLocal 预置容器，见下）；业务工具 `Magic/`：二维码、Excel 导入导出 |
 | `Viv.EventContracts` | Shared message/event class definitions for inter-service messaging |
 | `Viv.Generators` | 应用专用源生成器（netstandard2.0，继承 `Viv.Odette` 基类，字符串全名匹配特性） |
 | `Viv.Meta` | 生成代码宿主（net10.0，挂 Viv.Odette + Viv.Generators 两个 Analyzer，业务引它拿生成类型） |

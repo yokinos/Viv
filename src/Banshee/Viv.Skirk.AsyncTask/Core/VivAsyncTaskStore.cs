@@ -1,17 +1,16 @@
-﻿using System.Data;
+using System.Data;
 using System.Data.Common;
-
 using Dapper;
-
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Delusion.Generic;
 using Viv.Momo;
 using Viv.Momo.Core;
 using Viv.Momo.Dialect;
 using Viv.Momo.Enums;
+using Viv.Skirk.AsyncTask;
 
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 任务表读写。手写 SQL + Dapper，不经过 EF（模块独立、不参与实体扫描）。

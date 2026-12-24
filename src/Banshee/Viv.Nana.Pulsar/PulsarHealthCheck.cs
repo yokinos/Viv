@@ -7,7 +7,7 @@ using DotPulsar.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Viv.Nana.Options;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 连通性检查：建一个独立的 DotPulsar 客户端，在探针 topic 上创建一个 producer（一次真握手），

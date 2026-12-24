@@ -10,7 +10,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Delusion.Extension;
 using Viv.Elysia.Attributes;
 using Viv.Elysia.Logging;

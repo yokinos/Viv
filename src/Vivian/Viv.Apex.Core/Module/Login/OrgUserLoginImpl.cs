@@ -4,12 +4,9 @@ using System.Text;
 using Viv.Apex.Core.Entity.Dto.Account;
 using Viv.Apex.Core.Entity.Vo.Account;
 using Viv.Apex.Core.IRepository;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Interface;
 using Viv.Delusion;
-using Viv.Delusion.Extension;
-using Viv.Delusion.Magic;
-using Viv.Entity.Any;
 using Viv.Entity.Enums;
 using Viv.SignGate.Proxy.Clients;
 

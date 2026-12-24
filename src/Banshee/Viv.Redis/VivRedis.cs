@@ -1,4 +1,4 @@
-﻿using StackExchange.Redis;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Viv.Contracts;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Delusion.Extension;
 using Viv.Log;

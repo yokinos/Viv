@@ -1,4 +1,4 @@
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.Herta.Core.Entity.Model.Chat;

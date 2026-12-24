@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Log;
 using Viv.Momo.Interface;
 using Viv.Momo.Options;

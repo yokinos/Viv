@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 using Viv.SignGate.Core.Security;
 
 namespace Viv.SignGate.Api.Controllers

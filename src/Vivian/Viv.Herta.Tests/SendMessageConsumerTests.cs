@@ -1,4 +1,4 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Entity.Enums;
 using Viv.EventContracts.Herta;
 using Viv.Fakes;

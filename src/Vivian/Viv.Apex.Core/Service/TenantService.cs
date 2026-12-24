@@ -4,7 +4,6 @@ using System.Text;
 using Viv.Apex.Core.Entity.Vo.Tenant;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Contracts.Interface;
 using Viv.Elysia.Request;
 using Viv.Engine.Abstractions;
 

@@ -1,4 +1,4 @@
-namespace Viv.Skirk.Options
+namespace Viv.Skirk.AsyncTask.Options
 {
     /// <summary>
     /// 异步任务（Skirk）配置。绑在 <c>VivOptions.SkirkOption</c> 下。

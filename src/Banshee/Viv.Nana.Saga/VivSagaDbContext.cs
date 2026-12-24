@@ -5,7 +5,7 @@ using Viv.Delusion.Magic;
 using Viv.Momo;
 using Viv.Momo.Enums;
 using Wolverine.Persistence.Sagas;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Nana.Saga
 {

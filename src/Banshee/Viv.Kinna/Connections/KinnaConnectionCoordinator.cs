@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Kinna.Contracts;
 using Viv.Kinna.Metrics;
 using Viv.Kinna.Ports;

@@ -1,11 +1,11 @@
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Events;
-using Viv.Contracts.Exceptions;
+using Viv.Contracts.Abstractions.Events;
 using Viv.Fakes;
 using Viv.Nana;
 using Viv.Nana.Core;
 using Viv.Nana.Options;
 using Viv.Nana.Local;
+using Viv.Contracts.Exceptions;
 
 namespace Viv.Nana.Tests;
 

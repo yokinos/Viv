@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Mobius.Core.IService;
 
 namespace Viv.Mobius.Core.Service

@@ -1,10 +1,7 @@
-using Viv.Apex.Core.Entity.CacheBucket;
 using Viv.Apex.Core.Entity.Dto.Version;
 using Viv.Apex.Core.Entity.Vo.Version;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.Service;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
 using Viv.Delusion.Generic;
 using Viv.Elysia.Interface;
 using Viv.Engine.Abstractions;

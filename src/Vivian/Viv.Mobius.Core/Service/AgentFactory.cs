@@ -7,7 +7,7 @@ using System.Threading;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
 using Viv.Log;

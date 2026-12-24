@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Viv.Nana.Transport.RabbitMq</RootNamespace>
+    <RootNamespace>Viv.Nana.RabbitMq</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
-using System.Data;
 using Dapper;
-using Viv.Contracts.Enums;
+using System.Data;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Log;
 using Viv.Momo;

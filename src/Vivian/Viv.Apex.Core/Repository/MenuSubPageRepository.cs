@@ -1,5 +1,5 @@
 using Viv.Apex.Core.IRepository;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
 using Viv.Log;

@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Viv.Contracts;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Models;
 using Viv.Fakes;
 using Viv.Nana.Core;
 using Viv.Nana.Local;

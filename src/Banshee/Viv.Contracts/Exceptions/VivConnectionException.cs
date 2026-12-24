@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Runtime.Serialization;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Contracts.Exceptions
 {

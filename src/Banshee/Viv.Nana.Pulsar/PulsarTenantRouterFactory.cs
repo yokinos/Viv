@@ -1,7 +1,7 @@
 using System.Reflection;
 using Viv.Nana.Options;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// 按 <see cref="PulsarOptions.TenantRouter"/> 创建租户路由实例：

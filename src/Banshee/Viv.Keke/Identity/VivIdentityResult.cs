@@ -1,4 +1,4 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Keke.Identity
 {

@@ -1,8 +1,6 @@
 using System.Reflection;
-using Viv.Delusion;
 using Viv.Delusion.Magic;
-using Viv.Nana.Options;
-using Viv.Nana.Transport.Pulsar;
+using Viv.Nana.Pulsar;
 
 namespace Viv.Nana.Tests
 {

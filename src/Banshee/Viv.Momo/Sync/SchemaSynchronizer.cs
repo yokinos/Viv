@@ -5,13 +5,13 @@ using System.Reflection;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Viv.Contracts.Enums;
 using Viv.Delusion.Magic;
 using Viv.Delusion;
 using Viv.Momo.Dialect;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
 using Viv.Momo.Options;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Momo.Sync
 {

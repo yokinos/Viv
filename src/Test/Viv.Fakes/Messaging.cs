@@ -1,6 +1,6 @@
-using Viv.Contracts.Events;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Events;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Nana;
 using Viv.Nana.Local;
 

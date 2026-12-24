@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Threading.Tasks;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Interface;
 using Viv.Nana;
 using Viv.Nana.Local;
 

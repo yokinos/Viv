@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Extensions.AI;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 
 namespace Viv.Mobius.Core.IService
 {

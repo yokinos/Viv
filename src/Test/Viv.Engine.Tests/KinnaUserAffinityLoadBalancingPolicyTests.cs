@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Engine.Gateway.LoadBalancing;
 
 namespace Viv.Engine.Tests;

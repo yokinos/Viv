@@ -5,8 +5,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Interface;
 using Viv.Engine.Abstractions;
 using Viv.Log;
 

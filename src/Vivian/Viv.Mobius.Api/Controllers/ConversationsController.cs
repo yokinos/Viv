@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Hosting.Sse;
 using Viv.Mobius.Core.Entity.Dto.Agent;

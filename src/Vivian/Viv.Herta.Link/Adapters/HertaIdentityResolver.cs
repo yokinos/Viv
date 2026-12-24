@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Engine.Hosting.Power;
 using Viv.Kinna.Ports;
 

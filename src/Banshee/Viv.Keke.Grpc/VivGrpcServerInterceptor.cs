@@ -3,8 +3,8 @@ using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.Extensions.DependencyInjection;
 using Viv.Contracts;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Keke.Identity;
 
 namespace Viv.Keke.Grpc

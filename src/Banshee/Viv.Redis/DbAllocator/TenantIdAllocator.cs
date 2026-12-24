@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Viv.Aoi;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Redis.DbAllocator
 {

@@ -1,4 +1,4 @@
-﻿namespace Viv.Skirk
+﻿namespace Viv.Skirk.AsyncTask
 {
     /// <summary>
     /// 任务执行上下文，由 Worker 在每次执行时构造。

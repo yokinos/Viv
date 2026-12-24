@@ -1,6 +1,7 @@
-﻿using Viv.Contracts.Models;
-using Viv.Apex.Proxy.Entity.Vo;
+﻿using Viv.Apex.Proxy.Entity.Vo;
 using Viv.Apex.Proxy.Ports;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Herta.Link.Hubs
 {
@@ -9,7 +10,7 @@ namespace Viv.Herta.Link.Hubs
     /// 抽出来是为了能脱离 Hub.Context 单测。
     /// </summary>
     [Viv.Contracts.Attributes.VivDependency(AsSelf = true)]
-    public sealed class HertaLinkAdmission : Viv.Contracts.Interface.IVivDependency
+    public sealed class HertaLinkAdmission : IVivDependency
     {
         private readonly IProxyApexAppService _apps;
 

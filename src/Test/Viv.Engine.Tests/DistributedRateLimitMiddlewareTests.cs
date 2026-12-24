@@ -3,7 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Engine.Gateway.Options;
 using Viv.Engine.Gateway.RateLimit;
 using Viv.Engine.Hosting.Options;

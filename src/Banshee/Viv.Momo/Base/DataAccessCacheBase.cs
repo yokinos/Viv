@@ -1,7 +1,7 @@
 using Viv.Contracts;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Log;
 using Viv.Momo;
 using Viv.Momo.Interface;

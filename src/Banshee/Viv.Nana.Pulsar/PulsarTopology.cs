@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Viv.Nana.Options;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 命名与配置校验。tenant / namespace 名收口到 ASCII 字母数字与 <c>. _ -</c>：

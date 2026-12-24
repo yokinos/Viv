@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Viv.Clockwork.Options;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Delusion;
 using Viv.Delusion.Magic;
 using Viv.Keke;

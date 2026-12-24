@@ -1,5 +1,5 @@
 using Viv.Contracts;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Engine.Tests;
 

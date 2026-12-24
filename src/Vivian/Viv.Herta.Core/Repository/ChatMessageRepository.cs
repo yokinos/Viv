@@ -1,4 +1,3 @@
-using Viv.Contracts.Interface;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.Herta.Core.Entity.Model.Chat;
@@ -9,7 +8,8 @@ using Viv.Momo;
 using Viv.Momo.Base;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Herta.Core.Repository
 {

@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Data;
@@ -6,8 +6,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Generic;
 using Viv.Log;

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Options;
 using Viv.Contracts;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion;
 using Viv.Fakes;
 using Viv.Nana.Core;

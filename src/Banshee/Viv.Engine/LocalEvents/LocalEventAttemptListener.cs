@@ -1,4 +1,4 @@
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Engine.LocalEvents
 {

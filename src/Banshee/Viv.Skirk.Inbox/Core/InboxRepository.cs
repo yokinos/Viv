@@ -1,10 +1,9 @@
 using Microsoft.Data.SqlClient;
 using Npgsql;
-using Viv.Contracts.Exceptions;
 using Viv.Momo;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Skirk.Inbox.Core
 {

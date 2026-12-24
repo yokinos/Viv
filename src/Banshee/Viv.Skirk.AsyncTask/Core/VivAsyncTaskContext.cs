@@ -1,7 +1,8 @@
 using Viv.Log;
-using Viv.Skirk.Options;
+using Viv.Skirk.AsyncTask;
+using Viv.Skirk.AsyncTask.Options;
 
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 单个任务的执行上下文。

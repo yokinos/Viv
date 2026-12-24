@@ -1,9 +1,8 @@
-using Viv.Contracts.Models;
 using Viv.Nana.Transport;
 using Wolverine;
 using Wolverine.Pulsar;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 发布：按信封上下文解析物理命名空间，用 EndpointFor 指定目标端点。

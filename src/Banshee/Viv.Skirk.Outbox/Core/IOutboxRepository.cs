@@ -1,3 +1,5 @@
+using Viv.Skirk.Outbox.Options;
+
 namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
@@ -6,7 +8,7 @@ namespace Viv.Skirk.Outbox.Core
     internal interface IOutboxRepository
     {
         /// <summary>
-        /// 建表（幂等）。<see cref="Options.OutboxOptions.AutoCreateTable"/>  开时由投递器启动跑一次。
+        /// 建表（幂等）。<see cref="OutboxOptions.AutoCreateTable"/>  开时由投递器启动跑一次。
         /// </summary>
         Task EnsureTableAsync(CancellationToken cancellationToken = default);
 

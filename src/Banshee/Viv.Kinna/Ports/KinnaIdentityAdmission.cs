@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Kinna.Ports
 {

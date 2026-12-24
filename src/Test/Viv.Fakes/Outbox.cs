@@ -1,7 +1,7 @@
 using Viv.Nana;
+using Viv.Skirk.Inbox.Core;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Core;
-using Viv.Skirk.Inbox.Core;
 
 namespace Viv.Fakes;
 

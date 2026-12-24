@@ -2,7 +2,7 @@ using JasperFx.CodeGeneration.Model;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Reflection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Delusion.Magic;
 using Viv.Log;
 using Viv.Nana.Local;

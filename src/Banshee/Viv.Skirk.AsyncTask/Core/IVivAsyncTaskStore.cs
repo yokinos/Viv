@@ -1,6 +1,7 @@
 using Viv.Delusion.Generic;
+using Viv.Skirk.AsyncTask;
 
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 任务表读写。入队走业务事务，认领和回查打主库。

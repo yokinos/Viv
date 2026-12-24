@@ -59,7 +59,7 @@ public class OutboxEnvelopeSenderFactoryTests
         var payload = TestPayload.For(
             new OutboxTestEvent { Payload = "x" },
             messageId: 1,
-            context: new Viv.Contracts.Models.VivContextContent { SubjectId = 42, HolderId = "h-1" });
+            context: new Viv.Contracts.Abstractions.Models.VivContextContent { SubjectId = 42, HolderId = "h-1" });
 
         await sender!.SendAsync(publisher, payload, 1, CancellationToken.None);
 

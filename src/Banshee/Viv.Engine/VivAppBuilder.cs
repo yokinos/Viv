@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging.Console;
 using Serilog;
 using System.Text;
 using Viv.Aoi;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Engine.Options;
 
 namespace Viv.Engine

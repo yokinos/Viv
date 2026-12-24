@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.Text;
 using Viv.Apex.Core.IRepository;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Elysia.CacheBucket;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;

@@ -1,16 +1,13 @@
+using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-
-using Microsoft.Extensions.Options;
-
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Log;
-using Viv.SignGate.Proxy.Contracts;
 using Viv.SignGate.Core.Options;
 using Viv.SignGate.Core.Sessions;
+using Viv.SignGate.Proxy.Contracts;
 
 namespace Viv.SignGate.Core.Service
 {

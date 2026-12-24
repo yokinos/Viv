@@ -1,4 +1,4 @@
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 物理命名空间引用 —— <c>tenant/namespace</c> 二元组。

@@ -1,4 +1,4 @@
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 任务状态。

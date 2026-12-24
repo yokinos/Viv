@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Viv.Momo.Enums;
 using Viv.Skirk.Outbox.Core;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Skirk.Tests;
 

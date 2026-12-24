@@ -1,6 +1,6 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 路由上下文 —— 发布方发消息时能拿到的业务信息。

@@ -3,14 +3,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Attributes;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Magic;
 using Viv.Log;
 using Viv.Momo;
 using Viv.Mobius.Core.IRepository;
 using Viv.Mobius.Core.IService;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
+using Viv.Contracts.Attributes;
 
 namespace Viv.Mobius.Core.Service
 {

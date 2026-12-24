@@ -2,8 +2,7 @@ using System.Data.Common;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Fakes;
 using Viv.Momo.Core;

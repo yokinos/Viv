@@ -1,14 +1,12 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Options;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Engine.HealthChecks;
 using Viv.Fakes;
-using Viv.Momo.Enums;
 using Viv.Momo.Options;
-using Viv.Nana.Transport.Pulsar;
-using Viv.Nana.Transport.RabbitMq;
 using Viv.Nana.Options;
+using Viv.Nana.Pulsar;
+using Viv.Nana.RabbitMq;
 using Viv.Redis;
 
 namespace Viv.Engine.Tests;

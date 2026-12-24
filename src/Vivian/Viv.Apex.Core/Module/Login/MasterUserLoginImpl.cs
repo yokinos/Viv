@@ -1,18 +1,12 @@
 using System;
-using System.Numerics;
 using System.Threading.Tasks;
 using Viv.Apex.Core.Entity.Dto.Account;
 using Viv.Apex.Core.Entity.Vo.Account;
 using Viv.Apex.Core.IRepository;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion;
-using Viv.Delusion.Extension;
-using Viv.Delusion.Magic;
-using Viv.Elysia;
-using Viv.Entity.Any;
-using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
 using Viv.SignGate.Proxy.Clients;
 

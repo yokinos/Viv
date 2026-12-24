@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Viv.Contracts.Attributes;
 
 namespace Viv.Engine.Locking
 {
     /// <summary>
-    /// <see cref="Viv.Contracts.Attributes.VivDistributedLockAttribute.KeyTemplate"/> 的解析与启动期校验。
+    /// <see cref="VivDistributedLockAttribute.KeyTemplate"/> 的解析与启动期校验。
     ///
     /// <para><b>占位符三种来源</b></para>
     /// <list type="bullet">

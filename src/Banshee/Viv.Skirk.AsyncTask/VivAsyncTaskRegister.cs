@@ -1,11 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-
 using Viv.Delusion.Magic;
-using Viv.Skirk.Core;
-using Viv.Skirk.Options;
+using Viv.Skirk.AsyncTask.Core;
+using Viv.Skirk.AsyncTask.Options;
 
-namespace Viv.Skirk
+namespace Viv.Skirk.AsyncTask
 {
     /// <summary>
     /// 异步任务装配，由 <c>VivRegister</c> 在 <c>VivOptions.SkirkOption</c> 非空时调用。

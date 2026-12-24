@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Magic;
 using Viv.Fakes;
 using Viv.Momo.Core;
 using Viv.Momo.Enums;
 using Viv.Momo.Options;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Momo.Tests;
 

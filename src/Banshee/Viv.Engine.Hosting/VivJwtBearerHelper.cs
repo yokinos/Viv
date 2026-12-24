@@ -2,8 +2,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using System;
+using Viv.Contracts.Abstractions.Options;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Contracts.Models;
-using Viv.Contracts.Options;
 
 namespace Viv.Engine.Hosting
 {

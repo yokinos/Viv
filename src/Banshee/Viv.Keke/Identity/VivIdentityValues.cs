@@ -1,4 +1,4 @@
-using Viv.Contracts.Interface;
+using Viv.Contracts;
 
 namespace Viv.Keke.Identity
 {

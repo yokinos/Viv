@@ -1,7 +1,7 @@
 ﻿using Viv.Apex.Proxy.Entity.Dto;
 using Viv.Apex.Proxy.Entity.Vo;
 using Viv.Apex.Proxy.Ports;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Coser.Api.Core
 {

@@ -1,8 +1,7 @@
 ﻿using Viv.Delusion.Generic;
+using Viv.Skirk.AsyncTask.Core;
 
-using Viv.Skirk.Core;
-
-namespace Viv.Skirk
+namespace Viv.Skirk.AsyncTask
 {
     /// <summary>
     /// 异步任务端口：提交 / 查询 / 取消。

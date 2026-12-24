@@ -1,6 +1,6 @@
 using Viv.Nana.Options;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// 默认 Pulsar 租户路由：兜底 <see cref="PulsarOptions.Tenant"/>/<see cref="PulsarOptions.Namespace"/>，

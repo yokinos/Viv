@@ -4,7 +4,7 @@ using Viv.Apex.Core.Entity.Dto.Version;
 using Viv.Apex.Core.Entity.Vo.Org;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
 using Viv.Elysia.Request;

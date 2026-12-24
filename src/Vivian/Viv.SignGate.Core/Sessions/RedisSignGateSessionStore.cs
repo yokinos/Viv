@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Redis;
 using Viv.SignGate.Core.Sessions;
 

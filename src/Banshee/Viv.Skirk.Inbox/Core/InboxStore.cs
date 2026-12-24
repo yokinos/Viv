@@ -1,5 +1,5 @@
 using System.Reflection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Log;
 
 namespace Viv.Skirk.Inbox.Core

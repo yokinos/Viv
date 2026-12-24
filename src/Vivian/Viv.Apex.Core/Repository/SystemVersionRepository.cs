@@ -1,5 +1,5 @@
 using Viv.Apex.Core.IRepository;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
 using Viv.Elysia.Interface;

@@ -3,9 +3,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Log;
 using Viv.Mobius.Core.IService;
 

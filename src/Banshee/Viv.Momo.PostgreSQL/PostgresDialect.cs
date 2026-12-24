@@ -8,14 +8,12 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
-using Viv.Contracts.Interface;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Momo.Converter;
 using Viv.Momo.Dialect;
-using Viv.Momo.Enums;
 using Viv.Momo.Interface;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Momo.PostgreSQL
 {

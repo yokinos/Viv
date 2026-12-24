@@ -1,6 +1,6 @@
 using System.Reflection;
 using Viv.Momo.Enums;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Skirk.Outbox.Core
 {

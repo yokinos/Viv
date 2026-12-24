@@ -1,5 +1,5 @@
 using Viv.Delusion.Magic;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Nana.Options
 {

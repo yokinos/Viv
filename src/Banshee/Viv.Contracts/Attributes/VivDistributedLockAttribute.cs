@@ -1,5 +1,7 @@
 using System;
 
+using Viv.Contracts.Abstractions;
+
 namespace Viv.Contracts.Attributes
 {
     /// <summary>
@@ -13,7 +15,7 @@ namespace Viv.Contracts.Attributes
     /// 模板即完整业务 key，框架不再自动补租户 —— 要按租户隔离就显式写 <c>{tenantId}</c>。
     /// </description></item>
     /// <item><description>
-    /// 参数实现 <see cref="Interface.ILockKey"/>：由参数自己给出业务段，框架自动补租户，
+    /// 参数实现 <see cref="ILockKey"/>：由参数自己给出业务段，框架自动补租户，
     /// 最终 key 是 <c>lock:aop:{Prefix}:{租户}:{ToLockKey()}</c>。适合请求 DTO 直接带订单号/用户 Id 的写接口。
     /// </description></item>
     /// <item><description>
@@ -113,13 +115,13 @@ namespace Viv.Contracts.Attributes
         /// Key 模板，占位符形如 <c>{orderId}</c>、<c>{request.OrderId}</c>、<c>{tenantId}</c>。
         /// 模板即完整业务 key，框架不再自动补租户 —— 需要按租户隔离就显式写 <c>{tenantId}</c>。
         /// 占位符对不上参数名/属性路径会在启动期报错；运行期解析为空抛 <c>DistributedLockKeyException</c>。
-        /// 与 <see cref="Global"/>、<see cref="Interface.ILockKey"/> 参数互斥。
+        /// 与 <see cref="Global"/>、<see cref="ILockKey"/> 参数互斥。
         /// </summary>
         public string? KeyTemplate { get; set; }
 
         /// <summary>
         /// 整个方法一把锁（<c>lock:aop:{Prefix}:{实现类名}.{方法名}</c>）。
-        /// 与 <see cref="KeyTemplate"/>、<see cref="Interface.ILockKey"/> 参数互斥。
+        /// 与 <see cref="KeyTemplate"/>、<see cref="ILockKey"/> 参数互斥。
         /// 适合对账 / 全量刷新这类确定要全局串行的场景，不要用它给按业务 Id 隔离的方法兜底。
         /// </summary>
         public bool Global { get; set; }

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Momo.DataFilter
 {

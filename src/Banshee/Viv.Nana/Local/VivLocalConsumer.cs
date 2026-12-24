@@ -1,9 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Viv.Contracts;
-using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
-using Viv.Delusion;
+using Viv.Contracts.Abstractions;
 using Viv.Log;
 using Viv.Nana.Core;
 

@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System;
 using System.Data;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;

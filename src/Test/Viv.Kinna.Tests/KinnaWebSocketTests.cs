@@ -3,7 +3,7 @@ using System.Diagnostics.Metrics;
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Contracts;

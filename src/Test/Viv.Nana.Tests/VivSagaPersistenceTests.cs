@@ -9,7 +9,7 @@ using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Persistence;
 using Wolverine.Persistence.Sagas;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Nana.Tests;
 

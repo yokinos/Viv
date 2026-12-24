@@ -14,6 +14,7 @@ public class FrameworkArchitectureTests
         "Viv.Cli",
         "Viv.Clockwork",
         "Viv.Contracts",
+        "Viv.Contracts.Abstractions",
         "Viv.Delusion",
         "Viv.Engine",
         "Viv.Engine.Abstractions",
@@ -103,6 +104,7 @@ public class FrameworkArchitectureTests
     }
 
     [Theory]
+    [InlineData("Viv.Contracts", "Viv.Contracts.Abstractions")]
     [InlineData("Viv.Engine.Abstractions", "Viv.Contracts")]
     [InlineData("Viv.Engine.Hosting", "Viv.Engine")]
     [InlineData("Viv.Engine.Hosting", "Viv.Engine.Abstractions")]
@@ -150,6 +152,10 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Nana", "Viv.Engine")]
     [InlineData("Viv.Nana", "Viv.Skirk.Outbox")]
     [InlineData("Viv.Contracts", "Viv.Delusion")]
+    [InlineData("Viv.Contracts.Abstractions", "Viv.Contracts")]
+    [InlineData("Viv.Contracts.Abstractions", "Viv.Delusion")]
+    [InlineData("Viv.Contracts.Abstractions", "Viv.Engine")]
+    [InlineData("Viv.Contracts.Abstractions", "Viv.Sandrone")]
     [InlineData("Viv.Skirk.Inbox", "Viv.Skirk.Outbox")]
     [InlineData("Viv.Skirk.AsyncTask", "Viv.Skirk.Outbox")]
     [InlineData("Viv.Skirk.Outbox", "Viv.Skirk")]

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Viv.Log;
 using Viv.Nana.Options;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 启动期命名空间校验。

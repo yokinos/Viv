@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Viv.Contracts.Events;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Events;
 
 namespace Viv.Engine.LocalEvents
 {

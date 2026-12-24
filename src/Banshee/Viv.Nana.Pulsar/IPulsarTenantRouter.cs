@@ -1,4 +1,4 @@
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// 业务上下文 → Pulsar 物理命名空间（tenant + namespace）的映射抽象。

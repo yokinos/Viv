@@ -1,5 +1,4 @@
 using Viv.Contracts;
-using Viv.Contracts.Interface;
 
 namespace Viv.SignGate.Proxy.Security
 {

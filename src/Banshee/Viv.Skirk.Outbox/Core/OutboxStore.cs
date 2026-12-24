@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Viv.Contracts;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Magic;
 using Viv.Log;
 using Viv.Momo;

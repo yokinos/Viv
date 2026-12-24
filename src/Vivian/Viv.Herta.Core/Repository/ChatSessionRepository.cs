@@ -1,5 +1,4 @@
 ﻿using Viv.Contracts;
-using Viv.Contracts.Interface;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.Herta.Core.IRepository;
@@ -8,6 +7,7 @@ using Viv.Momo.Dialect;
 using Viv.Momo;
 using Viv.Momo.Base;
 using Viv.Momo.Interface;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Herta.Core.Repository
 {

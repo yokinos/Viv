@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Fakes;
 using Viv.SignGate.Proxy.Clients;
 using Viv.SignGate.Proxy.Contracts;

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Skirk.Inbox.Core;
 using Viv.Skirk.Inbox.Options;
 

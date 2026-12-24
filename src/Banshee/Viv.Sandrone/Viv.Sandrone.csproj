@@ -2,27 +2,23 @@
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-	  
   </PropertyGroup>
+
 	<ItemGroup>
-		<!-- MiniExcelMagic 的 IFormFile/FileStreamResult 直接使用 ASP.NET Core 类型 -->
+		<!-- MemoryCacheService 用 IMemoryCache，走共享框架，不另加 Caching.Memory 包。 -->
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="AWSSDK.S3" />
 		<!-- AiClientFactory 直接用 OpenAI SDK（OpenAIClient / ApiKeyCredential） -->
 		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
-		<PackageReference Include="MiniExcel" />
-		<PackageReference Include="SkiaSharp" />
-		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
-		<PackageReference Include="SkiaSharp.QrCode" />
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" />
 	</ItemGroup>
-	
+
   <ItemGroup>
-    <ProjectReference Include="..\Viv.Aoi\Viv.Aoi.csproj" />
     <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
     <ProjectReference Include="..\Viv.Delusion\Viv.Delusion.csproj" />
-    <ProjectReference Include="..\Viv.Keke\Viv.Keke.csproj" />
     <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
   </ItemGroup>
 

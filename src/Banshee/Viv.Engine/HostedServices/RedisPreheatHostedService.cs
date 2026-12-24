@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Log;
 using Viv.Redis;
 

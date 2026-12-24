@@ -3,9 +3,9 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Engine.Metrics
 {

@@ -1,5 +1,5 @@
 using Viv.Clockwork;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Log;
 using Viv.Nana;
 

@@ -1,6 +1,5 @@
 using Viv.Apex.Core.Entity.CacheBucket;
 using Viv.Apex.Core.IRepository;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
 using Viv.Delusion.Generic;
@@ -11,7 +10,8 @@ using Viv.Log;
 using Viv.Momo;
 using Viv.Momo.Base;
 using Viv.Redis;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Apex.Core.Repository
 {

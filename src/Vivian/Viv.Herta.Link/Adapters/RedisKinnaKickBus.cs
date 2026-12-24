@@ -1,7 +1,7 @@
 using System.Threading.Channels;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Interface;
 using Viv.Herta.Link.Hubs;
 using Viv.Kinna.Contracts;
 using Viv.Kinna.Metrics;

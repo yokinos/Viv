@@ -10,10 +10,10 @@ using System.Threading.Tasks;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
-using Viv.Contracts.Models;
 using Viv.Log;
 using Viv.Engine.Gateway.Options;
 using Viv.Engine.Hosting.Options;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Engine.Gateway.RateLimit
 {

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Viv.Contracts.Abstractions.Options;
 
 namespace Viv.SignGate.Core.Security
 {
@@ -29,7 +30,7 @@ namespace Viv.SignGate.Core.Security
     /// </summary>
     public static class SignGateJwks
     {
-        public static SignGateJwksDocument? Build(Viv.Contracts.Options.TokenOptions tokenOptions)
+        public static SignGateJwksDocument? Build(TokenOptions tokenOptions)
         {
             ArgumentNullException.ThrowIfNull(tokenOptions);
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Viv.Apex.Core.Module.Menu.Vue;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
-using Viv.Contracts.Interface;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
 

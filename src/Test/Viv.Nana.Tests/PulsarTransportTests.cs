@@ -1,7 +1,7 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Nana.Options;
+using Viv.Nana.Pulsar;
 using Viv.Nana.Transport;
-using Viv.Nana.Transport.Pulsar;
 
 namespace Viv.Nana.Tests
 {

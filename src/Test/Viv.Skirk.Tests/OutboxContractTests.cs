@@ -80,7 +80,7 @@ public class OutboxContractTests
             MessageId = 123456789,
             ReDeliverCount = 3,
             DelaySecond = 12.5,
-            Context = new Viv.Contracts.Models.VivContextContent
+            Context = new Viv.Contracts.Abstractions.Models.VivContextContent
             {
                 AppId = 1,
                 SubjectId = 42,

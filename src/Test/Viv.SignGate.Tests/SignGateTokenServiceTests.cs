@@ -2,9 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Cryptography;
 
 using Microsoft.Extensions.Options;
-
-using Viv.Contracts.Interface;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Fakes;
 using Viv.Sandrone.Impl;
 using Viv.SignGate.Proxy.Contracts;
@@ -13,6 +11,7 @@ using Viv.SignGate.Core.Security;
 using Viv.SignGate.Proxy.Security;
 using Viv.SignGate.Core.Service;
 using Viv.SignGate.Core.Sessions;
+using Viv.Contracts;
 
 namespace Viv.SignGate.Tests;
 

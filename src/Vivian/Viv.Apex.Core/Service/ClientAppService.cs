@@ -2,13 +2,11 @@ using Viv.Apex.Core.Entity.Dto.App;
 using Viv.Apex.Core.Entity.Vo.App;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
-using Viv.Contracts.Attributes;
 using Viv.Delusion.Generic;
 using Viv.Delusion.Magic;
 using Viv.Elysia.Request;
 using Viv.Engine.Abstractions;
 using Viv.Entity.Database.Apex;
-using Viv.Entity.Enums;
 
 namespace Viv.Apex.Core.Service
 {

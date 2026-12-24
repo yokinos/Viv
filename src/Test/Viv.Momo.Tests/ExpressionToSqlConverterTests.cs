@@ -1,6 +1,6 @@
 using Viv.Momo.Converter;
 using Viv.Momo.Enums;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Momo.Tests;
 

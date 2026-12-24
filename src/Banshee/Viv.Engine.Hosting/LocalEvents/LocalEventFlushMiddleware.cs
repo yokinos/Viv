@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.Abstractions;
 using Viv.Log;
 

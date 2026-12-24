@@ -3,8 +3,8 @@ using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Viv.Contracts;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Power;
 

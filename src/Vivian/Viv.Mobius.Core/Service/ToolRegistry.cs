@@ -7,13 +7,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Interface;
 using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
 using Viv.Log;
 using Viv.Mobius.Core.IService;
 
 using Viv.Mobius.Core.Entity.Model.Agent;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Mobius.Core.Service
 {

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Events;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Events;
 using Viv.Delusion.Magic;
 using Viv.Engine.LocalEvents;
 using Viv.Fakes;

@@ -1,9 +1,9 @@
 using Autofac;
 using Autofac.Extras.DynamicProxy;
 using Castle.DynamicProxy;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Engine.Abstractions;
 using Viv.Engine.UnitOfWork;
 using Viv.Fakes;

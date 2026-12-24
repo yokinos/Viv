@@ -5,6 +5,7 @@
     <Project Path="src/Banshee/Viv.Cli/Viv.Cli.csproj" />
     <Project Path="src/Banshee/Viv.Clockwork/Viv.Clockwork.csproj" Id="4c480410-df3f-44e5-b633-306470809d50" />
     <Project Path="src/Banshee/Viv.Contracts/Viv.Contracts.csproj" Id="144cfe27-7b72-44fc-84b5-75f5c445a624" />
+    <Project Path="src/Banshee/Viv.Contracts.Abstractions/Viv.Contracts.Abstractions.csproj" />
     <Project Path="src/Banshee/Viv.Delusion/Viv.Delusion.csproj" Id="84932db9-d330-40dc-bd2c-e3f02aee6070" />
     <Project Path="src/Banshee/Viv.Log/Viv.Log.csproj" Id="7d692cdd-d7df-4ad5-a468-c917fb419aef" />
     <Project Path="src/Banshee/Viv.Odette/Viv.Odette.csproj" />

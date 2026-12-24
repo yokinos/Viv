@@ -1,4 +1,3 @@
-using Viv.Contracts.Models;
 using Wolverine;
 
 namespace Viv.Nana.Transport

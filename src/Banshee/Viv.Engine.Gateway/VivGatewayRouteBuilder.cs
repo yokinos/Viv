@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.Gateway.LoadBalancing;
 using Viv.Engine.Hosting;
 using Yarp.ReverseProxy.Configuration;

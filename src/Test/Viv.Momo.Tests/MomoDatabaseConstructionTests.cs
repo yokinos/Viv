@@ -1,9 +1,9 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Momo.Core;
 using Viv.Momo.Enums;
 using Viv.Momo.Options;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Momo.Tests;
 

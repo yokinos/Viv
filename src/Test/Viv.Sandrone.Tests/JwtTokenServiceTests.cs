@@ -2,8 +2,10 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Cryptography;
 using Viv.Contracts;
+using Viv.Contracts.Exceptions;
+using Viv.Contracts.Abstractions.Models;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Contracts.Models;
-using Viv.Contracts.Options;
 using Viv.Delusion;
 using Viv.Fakes;
 using Viv.Sandrone.Impl;
@@ -224,7 +226,7 @@ public class JwtTokenServiceTests
     public void ParseToken垃圾Token抛InvalidTokenException()
     {
         var service = CreateService();
-        Assert.Throws<Viv.Contracts.Exceptions.InvalidTokenException>(() => service.ParseToken("garbage-token"));
+        Assert.Throws<InvalidTokenException>(() => service.ParseToken("garbage-token"));
     }
 
     [Fact]

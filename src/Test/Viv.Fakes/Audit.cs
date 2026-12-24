@@ -1,4 +1,4 @@
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Log;
 using Viv.Momo.Core;
 using Viv.Momo.Interface;

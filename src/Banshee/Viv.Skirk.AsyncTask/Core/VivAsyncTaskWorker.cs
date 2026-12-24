@@ -1,14 +1,13 @@
 using System.Text.Json;
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Log;
-using Viv.Skirk.Options;
+using Viv.Skirk.AsyncTask;
+using Viv.Skirk.AsyncTask.Options;
 
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 任务消费者。轮询 → 原子认领 → 每个任务独立 DI 作用域执行 → 心跳续租/查取消 → 收尾。

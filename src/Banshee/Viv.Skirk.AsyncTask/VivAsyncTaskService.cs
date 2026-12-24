@@ -1,13 +1,12 @@
 ﻿using Viv.Delusion.Generic;
 using System.Text.Json;
-
-using Viv.Contracts.Interface;
 using Viv.Delusion.Magic;
 using Viv.Log;
-using Viv.Skirk.Core;
-using Viv.Skirk.Options;
+using Viv.Contracts.Abstractions;
+using Viv.Skirk.AsyncTask.Core;
+using Viv.Skirk.AsyncTask.Options;
 
-namespace Viv.Skirk
+namespace Viv.Skirk.AsyncTask
 {
     /// <summary>
     /// <see cref="IVivAsyncTask"/> 的默认实现：提交 / 查询 / 取消。

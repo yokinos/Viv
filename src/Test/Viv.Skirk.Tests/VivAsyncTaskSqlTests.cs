@@ -1,8 +1,8 @@
 using Viv.Momo;
 using Viv.Momo.Dialect;
 using Viv.Momo.Enums;
-using Viv.Skirk.Core;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
+using Viv.Skirk.AsyncTask.Core;
 
 namespace Viv.Skirk.Tests;
 

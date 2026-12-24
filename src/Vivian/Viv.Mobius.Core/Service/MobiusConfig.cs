@@ -2,13 +2,13 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Attributes;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Interface;
 using Viv.Entity.Database.Mobius;
 using Viv.Log;
 using Viv.Momo;
 using Viv.Mobius.Core.IService;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
+using Viv.Contracts.Attributes;
 
 namespace Viv.Mobius.Core.Service
 {

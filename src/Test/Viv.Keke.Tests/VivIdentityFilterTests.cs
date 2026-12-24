@@ -1,7 +1,7 @@
 using Grpc.Core;
 using Viv.Contracts;
-using Viv.Contracts.Models;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Models;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Keke.Identity;
 using Viv.Keke.MagicOnion.Filters;
 

@@ -4,16 +4,9 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
 
-	<!-- 契约层只留源码真正用到的包：Microsoft.Extensions.AI（IAiClientFactory）+
-	     System.IdentityModel.Tokens.Jwt（VivJwtKeys）。
-	     IVivContextProvider 签名里的 HttpContext 走共享框架，不再经 MVC NuGet 包传递。 -->
+	<!-- 门面：现有项目继续只引 Viv.Contracts。Abstractions 透出枚举/接口/签名类型；本项目放特性、异常和跨层静态工具。 -->
 	<ItemGroup>
-		<FrameworkReference Include="Microsoft.AspNetCore.App" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.AI" />
-		<PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+		<ProjectReference Include="..\Viv.Contracts.Abstractions\Viv.Contracts.Abstractions.csproj" />
 	</ItemGroup>
 
 </Project>

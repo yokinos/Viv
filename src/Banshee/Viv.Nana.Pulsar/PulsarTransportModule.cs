@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using Viv.Nana.Options;
 using Viv.Nana.Transport;
 
-namespace Viv.Nana.Transport.Pulsar;
+namespace Viv.Nana.Pulsar;
 
 public static class PulsarTransportModule
 {

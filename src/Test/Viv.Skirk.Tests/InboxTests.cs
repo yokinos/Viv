@@ -1,14 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
-using Viv.Contracts.Interface;
 using Viv.Fakes;
 using Viv.Momo.Enums;
-using Viv.Skirk.Inbox;
-using Viv.Skirk.Outbox;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Skirk.Inbox.Core;
+using Viv.Skirk.Inbox;
 using Viv.Skirk.Inbox.Options;
-using Viv.Contracts.Enums;
+using Viv.Skirk.Outbox;
 
 namespace Viv.Skirk.Tests;
 

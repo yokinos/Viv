@@ -419,7 +419,7 @@ public class OutboxWorkerTests
         row.Payload = TestPayload.For(
             new OutboxTestEvent { Payload = "p-1" },
             row.MessageId,
-            new Viv.Contracts.Models.VivContextContent { HolderId = "holder-at-publish" });
+            new Viv.Contracts.Abstractions.Models.VivContextContent { HolderId = "holder-at-publish" });
         repo.ClaimScript.Enqueue(new List<VivOutboxMessage> { row });
 
         VivCallContext.SetHolderId("holder-now");

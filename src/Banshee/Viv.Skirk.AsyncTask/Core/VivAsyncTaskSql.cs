@@ -4,9 +4,9 @@ using Dapper;
 
 using Viv.Momo;
 using Viv.Momo.Dialect;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// Skirk 的全部 SQL —— **独立一份，不共享 Outbox 的能领 SQL，也不塞进 <see cref="ISqlDialect"/>**。
@@ -32,13 +32,13 @@ namespace Viv.Skirk.Core
         {
             var table = T(d);
             var bigint = "bigint";
-            var intType = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL ? "integer" : "int";
-            var text = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL ? "text" : "nvarchar(max)";
-            var smallText = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL ? "varchar(64)" : "nvarchar(64)";
-            var mediumText = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL ? "varchar(2000)" : "nvarchar(2000)";
-            var boolType = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL ? "boolean" : "bit";
+            var intType = d.Source == DatabaseSourceType.PostgreSQL ? "integer" : "int";
+            var text = d.Source == DatabaseSourceType.PostgreSQL ? "text" : "nvarchar(max)";
+            var smallText = d.Source == DatabaseSourceType.PostgreSQL ? "varchar(64)" : "nvarchar(64)";
+            var mediumText = d.Source == DatabaseSourceType.PostgreSQL ? "varchar(2000)" : "nvarchar(2000)";
+            var boolType = d.Source == DatabaseSourceType.PostgreSQL ? "boolean" : "bit";
             // PG 用 timestamptz：Npgsql 6+ 拒绝把 Kind=Local/Unspecified 写进 timestamp without time zone
-            var timeType = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL ? "timestamptz" : "datetime2";
+            var timeType = d.Source == DatabaseSourceType.PostgreSQL ? "timestamptz" : "datetime2";
 
             var create = $"""
                 CREATE TABLE {table} (
@@ -71,7 +71,7 @@ namespace Viv.Skirk.Core
                 )
                 """;
 
-            var createIdempotencyIndex = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL
+            var createIdempotencyIndex = d.Source == DatabaseSourceType.PostgreSQL
                 ? $"""
                   CREATE UNIQUE INDEX IF NOT EXISTS {C(d, "UX_VivAsyncTask_IdempotencyKey")} ON {table} ({C(d, "IdempotencyKey")}) WHERE {C(d, "IdempotencyKey")} IS NOT NULL
                   """
@@ -80,7 +80,7 @@ namespace Viv.Skirk.Core
                       CREATE UNIQUE INDEX {C(d, "UX_VivAsyncTask_IdempotencyKey")} ON {table} ({C(d, "IdempotencyKey")}) WHERE {C(d, "IdempotencyKey")} IS NOT NULL
                   """;
 
-            var createClaimIndex = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL
+            var createClaimIndex = d.Source == DatabaseSourceType.PostgreSQL
                 ? $"""
                   CREATE INDEX IF NOT EXISTS {C(d, "IX_VivAsyncTask_Claim")} ON {table} ({C(d, "Status")}, {C(d, "NextAttemptAt")})
                   """
@@ -89,7 +89,7 @@ namespace Viv.Skirk.Core
                       CREATE INDEX {C(d, "IX_VivAsyncTask_Claim")} ON {table} ({C(d, "Status")}, {C(d, "NextAttemptAt")})
                   """;
 
-            var createUserIndex = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL
+            var createUserIndex = d.Source == DatabaseSourceType.PostgreSQL
                 ? $"""
                   CREATE INDEX IF NOT EXISTS {C(d, "IX_VivAsyncTask_User")} ON {table} ({C(d, "SubjectId")}, {C(d, "UserId")}, {C(d, "CreatedAt")})
                   """
@@ -98,7 +98,7 @@ namespace Viv.Skirk.Core
                       CREATE INDEX {C(d, "IX_VivAsyncTask_User")} ON {table} ({C(d, "SubjectId")}, {C(d, "UserId")}, {C(d, "CreatedAt")})
                   """;
 
-            var body = d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL
+            var body = d.Source == DatabaseSourceType.PostgreSQL
                 ? create.Replace("CREATE TABLE", "CREATE TABLE IF NOT EXISTS", StringComparison.Ordinal)
                 : $"IF OBJECT_ID(N'{TableName}', N'U') IS NULL BEGIN {create} END";
 
@@ -129,7 +129,7 @@ namespace Viv.Skirk.Core
 
             // 部分唯一索引冲突时不要抛错：PostgreSQL 一抛就把当前事务打成 aborted，
             // 后面的回查会跟着失败。谓词必须和建索引那句一致，否则 ON CONFLICT 配不上索引。
-            if (d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL)
+            if (d.Source == DatabaseSourceType.PostgreSQL)
             {
                 sql += $"""
 
@@ -166,7 +166,7 @@ namespace Viv.Skirk.Core
             var table = T(d);
             var where = QueryWhere(d);
 
-            return d.Source == Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL
+            return d.Source == DatabaseSourceType.PostgreSQL
                 ? $"SELECT * FROM {table} {where} LIMIT @PageSize OFFSET @Offset"
                 : $"SELECT * FROM {table} {where} OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY";
         }
@@ -205,7 +205,7 @@ namespace Viv.Skirk.Core
 
             return d.Source switch
             {
-                Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL => $"""
+                DatabaseSourceType.PostgreSQL => $"""
                     UPDATE {table} SET
                         {C(d, "Status")} = @Running,
                         {C(d, "LeaseUntil")} = @LeaseUntil,
@@ -350,7 +350,7 @@ namespace Viv.Skirk.Core
             var table = T(d);
             return d.Source switch
             {
-                Viv.Contracts.Enums.DatabaseSourceType.PostgreSQL
+                DatabaseSourceType.PostgreSQL
                     => $"DELETE FROM {table} WHERE {C(d, "Id")} IN (SELECT {C(d, "Id")} FROM {table} WHERE {C(d, "ExpireAt")} < @Now LIMIT @BatchSize)",
                 _ => $"""
                     DELETE FROM {table} WHERE {C(d, "Id")} IN (

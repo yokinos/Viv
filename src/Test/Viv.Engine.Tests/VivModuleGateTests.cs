@@ -1,8 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Engine.Options;
 using Viv.Momo;
 using Viv.Momo.Options;
@@ -10,6 +8,8 @@ using Viv.Skirk.Inbox.Options;
 using Viv.Redis;
 using Viv.Redis.DbAllocator;
 using Viv.Sandrone.Impl;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Engine.Tests;
 

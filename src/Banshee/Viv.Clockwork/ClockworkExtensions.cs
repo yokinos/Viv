@@ -6,7 +6,7 @@ using TickerQ.EntityFrameworkCore.DbContextFactory;
 using TickerQ.EntityFrameworkCore.DependencyInjection;
 using Viv.Clockwork.Options;
 using Viv.Momo.Enums;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Clockwork
 {

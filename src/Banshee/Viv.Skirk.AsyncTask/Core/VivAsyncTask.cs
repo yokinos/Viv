@@ -1,4 +1,6 @@
-namespace Viv.Skirk.Core
+using Viv.Skirk.AsyncTask;
+
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 异步任务（表 <c>VivAsyncTask</c>）。

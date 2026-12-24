@@ -1,7 +1,7 @@
 using Viv.Nana.Options;
+using Viv.Nana.Pulsar;
+using Viv.Nana.RabbitMq;
 using Viv.Nana.Transport;
-using Viv.Nana.Transport.Pulsar;
-using Viv.Nana.Transport.RabbitMq;
 
 namespace Viv.Nana.Tests
 {

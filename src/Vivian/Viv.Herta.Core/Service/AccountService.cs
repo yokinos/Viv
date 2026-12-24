@@ -1,7 +1,7 @@
 using Viv.Apex.Proxy.Ports;
 using System.Collections.Generic;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Magic;
 using Viv.Delusion.Security;
 using Viv.Entity.Database.Herta;

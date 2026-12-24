@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Options;
-using Viv.Contracts.Events;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Fakes;
 using Viv.Nana.Core;
 using Viv.Nana.Options;
 using Viv.Nana.Local;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Events;
 
 namespace Viv.Nana.Tests
 {

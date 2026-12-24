@@ -1,7 +1,7 @@
 using Grpc.Core;
 using MagicOnion.Client;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Keke.Identity;
 
 namespace Viv.Keke.MagicOnion.Filters

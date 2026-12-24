@@ -6,14 +6,12 @@ using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Momo.Converter;
 using Viv.Momo.Dialect;
-using Viv.Momo.Enums;
 using Viv.Momo.Interface;
-using Viv.Contracts.Enums;
 
 namespace Viv.Momo.SqlServer
 {

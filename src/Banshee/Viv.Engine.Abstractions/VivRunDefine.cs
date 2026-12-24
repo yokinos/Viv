@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using System.Collections.Generic;
-using Viv.Contracts.Interface;
+using Viv.Contracts;
 
 namespace Viv.Engine.Abstractions
 {

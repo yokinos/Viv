@@ -1,4 +1,4 @@
-﻿using Viv.Contracts.Interface;
+﻿using Viv.Contracts.Abstractions;
 using Viv.Engine.Abstractions;
 using Viv.Herta.Core.Entity.Dto.User;
 using Viv.Herta.Core.Entity.Vo.User;

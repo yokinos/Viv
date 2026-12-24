@@ -10,7 +10,6 @@ using Microsoft.OpenApi;
 using System.Reflection;
 using System.Text;
 using Viv.Aoi;
-using Viv.Contracts.Interface;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Hosting.Filter;
 using Viv.Engine.Hosting.LocalEvents;

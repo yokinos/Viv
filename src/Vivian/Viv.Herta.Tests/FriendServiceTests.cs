@@ -1,4 +1,4 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Entity.Database.Herta;
 using Viv.Fakes;
 using Viv.Herta.Core.Entity.Dto.Friend;

@@ -1,6 +1,6 @@
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Engine.Locking;
 
 namespace Viv.Engine.Tests;

@@ -1,10 +1,8 @@
 using Viv.Apex.Core.Entity.Dto.Account;
 using Viv.Apex.Core.Entity.Vo.Account;
 using Viv.Apex.Core.IRepository;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion;
-using Viv.Delusion.Extension;
 using Viv.Delusion.Security;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;

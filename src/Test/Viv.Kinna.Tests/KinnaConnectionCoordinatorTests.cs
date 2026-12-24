@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Time.Testing;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Contracts;

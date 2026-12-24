@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using System.Diagnostics;
 using Viv.Contracts;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Delusion.Magic;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Hosting.Power;

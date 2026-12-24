@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.EventContracts.Mobius;
 using Viv.Log;
 using Viv.Nana;

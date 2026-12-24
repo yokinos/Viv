@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 
 using Microsoft.Extensions.DependencyInjection;
+using Viv.Skirk.AsyncTask;
 
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// TaskType → handler 类型的映射。启动后第一次解析时建好，之后只查字典。

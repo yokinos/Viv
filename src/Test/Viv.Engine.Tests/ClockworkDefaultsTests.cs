@@ -1,7 +1,7 @@
 using Viv.Clockwork;
 using Viv.Clockwork.Options;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 
 namespace Viv.Engine.Tests;

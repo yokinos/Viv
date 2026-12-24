@@ -1,12 +1,12 @@
 using System.Reflection;
-using Viv.Contracts.Enums;
-using Viv.Contracts.Exceptions;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Nana.Core;
 using Viv.Nana.Options;
 using Wolverine;
-using Viv.Nana.Transport.Pulsar;
+using Viv.Contracts.Abstractions.Enums;
+using Viv.Contracts.Exceptions;
+using Viv.Nana.Pulsar;
 
 namespace Viv.Nana.Tests
 {

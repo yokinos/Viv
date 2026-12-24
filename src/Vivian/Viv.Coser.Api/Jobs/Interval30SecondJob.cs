@@ -1,6 +1,6 @@
 using TickerQ.Utilities.Base;
 using TickerQ.Utilities.Interfaces;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Coser.Api.Core;
 using Viv.EventContracts.Apex;
 using Viv.Log;

@@ -8,7 +8,7 @@ namespace Viv.Contracts
     /// <summary>
     /// 分布式锁 Key 的唯一生成处。
     ///
-    /// <see cref="Interface.IDistributedLock"/> 各方法的 key 都是 object：string 原样作 Redis Key、
+    /// <see cref="Abstractions.IDistributedLock"/> 各方法的 key 都是 object：string 原样作 Redis Key、
     /// 前缀由调用方自己拼，其余类型在这里归一化。框架内凡是造锁 Key 的地方都从这儿走，
     /// 别在调用点各写各的前缀 —— 前缀写岔了就是两把锁，表现是「锁没生效」，而 Redis 里什么都看不出来。
     ///

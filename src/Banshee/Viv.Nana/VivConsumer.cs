@@ -1,7 +1,7 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Viv.Contracts;
+using Viv.Contracts.Abstractions;
 using Viv.Contracts.Exceptions;
-using Viv.Contracts.Interface;
 using Viv.Delusion;
 using Viv.Log;
 using Viv.Nana.Core;

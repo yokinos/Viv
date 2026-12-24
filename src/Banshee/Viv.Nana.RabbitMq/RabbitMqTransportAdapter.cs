@@ -6,7 +6,7 @@ using Wolverine;
 using Wolverine.RabbitMQ;
 using Wolverine.RabbitMQ.Internal;
 
-namespace Viv.Nana.Transport.RabbitMq
+namespace Viv.Nana.RabbitMq
 {
     /// <summary>
     /// RabbitMQ 传输适配器 —— 原 AddVivWolverine 里 RabbitMQ 专属逻辑原样搬入，行为逐字一致：

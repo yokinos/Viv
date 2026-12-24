@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.UnitOfWork;
 using Viv.Fakes;
 using Viv.Log;

@@ -6,7 +6,7 @@ using Viv.Momo.Enums;
 using Viv.Momo.Interface;
 using Viv.Momo.Options;
 using Viv.Momo.Sync;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 
 namespace Viv.Momo.Tests;
 

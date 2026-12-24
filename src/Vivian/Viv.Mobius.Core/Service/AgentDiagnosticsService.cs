@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
 using Viv.EventContracts.Mobius;
@@ -10,8 +9,9 @@ using Viv.Momo;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
-using Viv.Skirk.Outbox;
 using Viv.Engine.Abstractions;
+using Viv.Contracts.Abstractions;
+using Viv.Skirk.Outbox;
 
 namespace Viv.Mobius.Core.Service
 {

@@ -310,7 +310,8 @@ SignalR/WebSocket 升级带不了 Authorization 头，用 `?access_token=<JWT>`�
 Viv/
 ├── src/
 │   ├── Banshee/                              # 框架层
-│   │   ├── Viv.Contracts/                    # 基础契约（IVivContext、IDependency、IDistributedLock、JWT 密钥解析…）
+│   │   ├── Viv.Contracts/                    # 契约门面（特性 / 异常 / 静态工具 + 引用 Abstractions）
+│   │   ├── Viv.Contracts.Abstractions/       # 枚举、接口、签名模型
 │   │   ├── Viv.Delusion/                     # 工具：类型扫描、SafeMapper、加密、扩展
 │   │   ├── Viv.Aoi/                          # DI 桥接（VivLocator）+ 内置容器 Paradox
 │   │   ├── Viv.Engine/                       # 核心引擎：配置、AddViv、Worker / 桌面宿主、本地事件、自检
@@ -331,7 +332,7 @@ Viv/
 │   │   ├── Viv.Skirk.Inbox/                  # Inbox（消费幂等）
 │   │   ├── Viv.Skirk.AsyncTask/              # 异步任务：入队、认领执行、进度、取消
 │   │   ├── Viv.Redis/                        # 缓存 + 分布式锁（自动续期）
-│   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、二维码
+│   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、AI
 │   │   ├── Viv.Keke/                         # HTTP 客户端与身份头
 │   │   ├── Viv.Keke.Grpc/                    # gRPC 宿主与拦截器
 │   │   ├── Viv.Keke.MagicOnion/              # MagicOnion 过滤器
@@ -343,7 +344,7 @@ Viv/
 │   │
 │   ├── Vivian/                               # 应用层
 │   │   ├── Viv.Entity/                       # 数据库实体（按领域分目录）
-│   │   ├── Viv.Elysia/                       # 请求校验管线 + 操作日志
+│   │   ├── Viv.Elysia/                       # 请求校验管线 + 操作日志 + 二维码 / Excel
 │   │   ├── Viv.EventContracts/               # 跨服务事件定义
 │   │   ├── Viv.Apex.Proxy/                   # 业务侧 gRPC 代理层（Ports + Contracts）
 │   │   ├── Viv.Generators/、Viv.Meta/        # 应用源生成器与宿主

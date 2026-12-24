@@ -2,8 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 
 using Microsoft.Extensions.Options;
-
-using Viv.Contracts.Options;
+using Viv.Contracts.Abstractions.Options;
 using Viv.Log;
 using Viv.SignGate.Proxy.Contracts;
 using Viv.SignGate.Proxy.Options;

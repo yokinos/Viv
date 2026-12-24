@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Viv.Nana.Transport.Pulsar</RootNamespace>
+    <RootNamespace>Viv.Nana.Pulsar</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

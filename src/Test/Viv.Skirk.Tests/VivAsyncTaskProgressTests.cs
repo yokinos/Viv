@@ -1,7 +1,8 @@
 using Viv.Delusion.Generic;
 using Viv.Fakes;
-using Viv.Skirk.Core;
-using Viv.Skirk.Options;
+using Viv.Skirk.AsyncTask;
+using Viv.Skirk.AsyncTask.Core;
+using Viv.Skirk.AsyncTask.Options;
 
 namespace Viv.Skirk.Tests;
 

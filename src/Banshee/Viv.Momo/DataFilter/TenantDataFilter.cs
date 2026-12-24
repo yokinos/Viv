@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Momo.Core;
 using Viv.Momo.Dialect;
 using Viv.Momo.Enums;

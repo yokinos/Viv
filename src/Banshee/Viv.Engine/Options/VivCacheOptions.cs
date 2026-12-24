@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Redis;
 
 #nullable disable
@@ -30,7 +30,7 @@ namespace Viv.Engine.Options
 
         /// <summary>
         /// 是否启用内存缓存
-        /// <see cref="Contracts.Interface.IMemoryCacheService"/>
+        /// <see cref="Contracts.Abstractions.IMemoryCacheService"/>
         /// </summary>
         public bool IsEnableMemoryCache { get; set; } = true;
     }

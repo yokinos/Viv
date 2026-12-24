@@ -8,7 +8,7 @@ using Viv.Nana.Transport;
 using Wolverine;
 using Wolverine.Pulsar;
 
-namespace Viv.Nana.Transport.Pulsar
+namespace Viv.Nana.Pulsar
 {
     /// <summary>
     /// Pulsar 传输适配器 —— 把 Viv.Nana 的拓扑语义映射到 Pulsar 的 topic + subscription：

@@ -1,4 +1,4 @@
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.UnitOfWork;
 
 namespace Viv.Fakes;

@@ -6,7 +6,7 @@ using Viv.Apex.Core.Entity.Vo.Menu;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
 using Viv.Apex.Core.Module.Menu;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Delusion.Generic;
 using Viv.Elysia.Request;
 using Viv.Engine.Abstractions;

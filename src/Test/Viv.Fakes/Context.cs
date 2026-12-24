@@ -1,5 +1,5 @@
-using Viv.Contracts.Interface;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Fakes;
 

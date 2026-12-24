@@ -1,10 +1,12 @@
 using System;
 
+using Viv.Contracts.Abstractions;
+
 namespace Viv.Contracts.Attributes
 {
     /// <summary>
     /// 工作单元 —— 整个方法包成一个事务：进方法开，正常返回提交，抛异常或返回失败信封则回滚。
-    /// 想在业务代码里自己划边界、或要在事务中夹非数据库动作，改用窄事务 <see cref="Interface.IVivUnitOfWork"/>。
+    /// 想在业务代码里自己划边界、或要在事务中夹非数据库动作，改用窄事务 <see cref="IVivUnitOfWork"/>。
     ///
     /// 标在实现类的 public 方法上，不要标接口（接口上标了不生效，且类型级根本标不上）。
     /// 代理形态看类型有没有业务接口：

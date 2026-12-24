@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Core;
 using Viv.Skirk.Outbox.Options;

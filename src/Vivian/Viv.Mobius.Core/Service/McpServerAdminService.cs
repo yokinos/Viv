@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Viv.Contracts.Interface;
 using Viv.Delusion.Magic;
 using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
@@ -11,6 +10,7 @@ using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
 using Viv.Engine.Abstractions;
+using Viv.Contracts.Abstractions;
 
 namespace Viv.Mobius.Core.Service
 {

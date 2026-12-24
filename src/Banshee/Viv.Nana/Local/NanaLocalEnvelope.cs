@@ -1,5 +1,5 @@
 using System;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Magic;
 
 namespace Viv.Nana.Local

@@ -1,4 +1,4 @@
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Extension;
 using Viv.Engine.Abstractions;
 using Viv.Entity.Database.Herta;

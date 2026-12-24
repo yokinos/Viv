@@ -1,4 +1,4 @@
-namespace Viv.Skirk.Core
+namespace Viv.Skirk.AsyncTask.Core
 {
     /// <summary>
     /// 识别唯一索引冲突。不直接引用 SqlClient / Npgsql，避免 Skirk 再挂一条数据库驱动。

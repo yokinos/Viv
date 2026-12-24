@@ -5,7 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RabbitMQ.Client;
 using Viv.Nana.Options;
 
-namespace Viv.Nana.Transport.RabbitMq
+namespace Viv.Nana.RabbitMq
 {
     /// <summary>
     /// RabbitMQ 连通性检查：建一条真连接、握手成功才判健康，用完立刻关。

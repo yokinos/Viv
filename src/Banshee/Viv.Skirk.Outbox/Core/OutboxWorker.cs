@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Viv.Delusion.Magic;
 using Viv.Log;
 using Viv.Nana;
+using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Options;
 
 namespace Viv.Skirk.Outbox.Core

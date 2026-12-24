@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
 using Viv.Engine.Abstractions;
-using Viv.Skirk;
-using Viv.Skirk.Core;
+using Viv.Skirk.AsyncTask;
+using Viv.Skirk.AsyncTask.Core;
 
 namespace Viv.Engine.Hosting
 {

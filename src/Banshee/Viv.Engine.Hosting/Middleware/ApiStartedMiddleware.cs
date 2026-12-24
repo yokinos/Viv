@@ -7,7 +7,7 @@ using System.Net;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Viv.Contracts.Enums;
+using Viv.Contracts.Abstractions.Enums;
 using Viv.Delusion.Extension;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Hosting;

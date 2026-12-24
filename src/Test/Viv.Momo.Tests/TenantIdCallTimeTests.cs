@@ -1,5 +1,5 @@
 using Viv.Contracts;
-using Viv.Contracts.Models;
+using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Momo.Core;
 using Viv.Momo.Options;

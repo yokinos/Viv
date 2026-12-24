@@ -2,8 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Viv.Contracts.Events;
-using Viv.Contracts.Interface;
+using Viv.Contracts.Abstractions;
+using Viv.Contracts.Abstractions.Events;
 using Viv.Delusion.Magic;
 
 namespace Viv.Engine.LocalEvents

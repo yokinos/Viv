@@ -1,12 +1,8 @@
-using Microsoft.EntityFrameworkCore.Query;
 using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Text;
 using Viv.Momo.Dialect;
-using Viv.Momo.Enums;
-using Viv.Momo.Interface;
-using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Converter
 {
