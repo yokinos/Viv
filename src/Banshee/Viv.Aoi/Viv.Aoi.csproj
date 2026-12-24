@@ -5,7 +5,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- VivLocator 直接持有 IHttpContextAccessor。原先靠 Contracts 的 AspNetCore 传递，Contracts 拿掉共享框架后这里显式声明。 -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
@@ -15,10 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Paradox 容器直接实现 IServiceProviderIsService / ISupportRequiredService / IServiceScope 这几个接口。
-         它们经由 Viv.Contracts 传递过来也能编译，但那是别人的依赖链说了算，这里显式声明。 -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
-    <!-- VivLocator 直接持有 Autofac 的 ILifetimeScope 参数（Initialize），原靠 Contracts 传递 -->
     <PackageReference Include="Autofac" />
   </ItemGroup>
 

@@ -131,9 +131,9 @@ data: {"code":0,"message":"done","data":null,"traceId":"..."}
 
 | 角色 | 文件 |
 |---|---|
-| 会话与入口 | `src/Banshee/Viv.Engine/Sse/IVivSseSession.cs`、`VivSseSession.cs`、`VivSseExtensions.cs` |
-| 帧与写器 | `src/Banshee/Viv.Engine/Sse/VivSseFrame.cs`、`VivSseWriter.cs`、`VivSseEvents.cs` |
-| 配置 | `src/Banshee/Viv.Engine/Sse/VivSseOptions.cs` |
-| 网关流式配置 | `src/Banshee/Viv.Engine/VivGatewayRouteBuilder.cs`、`Options/VivGatewayOptions.cs` |
+| 会话与入口 | `src/Banshee/Viv.Engine.Hosting/Sse/IVivSseSession.cs`、`VivSseSession.cs`、`VivSseExtensions.cs` |
+| 帧与写器 | `src/Banshee/Viv.Engine.Hosting/Sse/VivSseFrame.cs`、`VivSseWriter.cs`、`VivSseEvents.cs` |
+| 配置 | `src/Banshee/Viv.Engine.Hosting/Sse/VivSseOptions.cs` |
+| 网关流式配置 | `src/Banshee/Viv.Engine.Gateway/VivGatewayRouteBuilder.cs`、`Options/VivGatewayOptions.cs` |
 | 使用示例 | `src/Vivian/Viv.Mobius.Api/Controllers/ConversationsController.cs` |
 | 测试 | `src/Test/Viv.Engine.Tests/VivSseStreamTests.cs` |

@@ -1,8 +1,11 @@
 # Viv.Redis
 
-缓存和分布式锁。面向 RESP 兼容服务端（Redis / Valkey / Garnet），客户端是 StackExchange.Redis；按键把命令送到对应的库，失败抛 `VivConnectionException`，不再吞成默认值。
+缓存和分布式锁的底层实现。面向 RESP 兼容服务端（Redis / Valkey / Garnet），客户端是 StackExchange.Redis；
+按键把命令送到对应的库，失败抛 `VivConnectionException`，不吞成默认值。
 
-业务注入 `IRedisService`（单接口全能力；接口签名不含 StackExchange.Redis 类型）。带重试的锁门面 `IDistributedLock`、`[VivDistributedLock]` 拦截器在 `Viv.Engine`，底层脚本和续期在这里。
+业务注入 `IRedisService`（单接口全能力；接口签名不含 StackExchange.Redis 类型）。
+`IDistributedLock` 接口在 `Viv.Contracts.Abstractions`，`[VivDistributedLock]` 特性在 `Viv.Contracts.Attributes`，
+带重试的锁门面与拦截器在 `Viv.Engine`（`Locking/`），本工程提供底层加解锁脚本、重入判定与自动续期。
 
 **目录**：[定位与边界](#1-定位与边界) · [代码结构](#2-代码结构) · [连接与分库](#3-连接与分库) ·
 [键值](#4-键值) · [分布式锁](#5-分布式锁) · [配置](#6-配置) · [接入](#7-接入) ·
@@ -32,6 +35,8 @@
 
 ## 2. 代码结构
 
+`Viv.Redis` 只依赖 `Viv.Contracts`、`Viv.Aoi`、`Viv.Log` 与 `StackExchange.Redis`（21 个文件）：
+
 ```
 Viv.Redis/
 ├── IRedisService.cs        业务唯一入口契约（55 成员：KV / Hash / List / 发布订阅 / 锁 / 脚本 / PING）
@@ -43,7 +48,8 @@ Viv.Redis/
 ├── RedisLockScripts.cs     加锁 / 释放 / 续期共用的 Lua
 ├── LockAutoRenewal.cs      按锁键登记续期循环
 ├── RedisMetrics.cs         Meter Viv.Redis
-└── DbAllocator/            None / KeyHash / TenantIdHash
+├── RedisMode.cs / RedisOptions.cs / DbSelectorType.cs
+└── DbAllocator/            IDbAllocator + None / KeyHash / TenantIdHash 三个实现
 ```
 
 | 类型 | 职责 | 生命周期 |
@@ -55,7 +61,7 @@ Viv.Redis/
 | `IDbAllocator` | 键到 DB 下标。批量调用先分组，每组一条命令 | 单例 |
 | `LockAutoRenewal` | 到期时间过半时续一次。续期失败就停，避免空转 | 进程内静态表 |
 
-`Record*` 是 public：分布式锁的埋点在 Engine，缓存回源的埋点在 Momo，`internal` 够不着。Meter 和仪表本身仍是 internal。
+`Record*` 是 public：分布式锁的埋点在 `Viv.Engine`、缓存回源的埋点在 `Viv.Momo`，`internal` 够不着。Meter 和仪表本身仍是 internal。
 
 ---
 
@@ -77,10 +83,10 @@ IRedisService
 | `Cluster` | 同一条连接串写多个节点。只用 DB 0 |
 | `Sentinel` | `SentinelEndPoints` + `SentinelMasterName`。密码走 `Password`，不写进连接串 |
 
-连接在第一次解析 `IRedisService` 时建立。`RedisPreheatHostedService` 在启动时解析一次，
+连接在第一次解析 `IRedisService` 时建立。`RedisPreheatHostedService`（在 `Viv.Engine/HostedServices`）在启动时解析一次，
 免得开机后还没人碰缓存，`/health` 的 redis 项报「配置未初始化」。
 
-分库由 `SelectorType` 决定。**上线之后不要改 `MaxDbIndex`**：改了，同一把键会落到别的库，看起来像缓存全部失效。
+分库由 `DbSelectorType`（`RedisOptions.SelectorType`）决定。**上线之后不要改 `MaxDbIndex`**：改了，同一把键会落到别的库，看起来像缓存全部失效。
 
 | `SelectorType` | 落点 |
 |---|---|
@@ -153,13 +159,14 @@ finally
 续期停了记 `viv.redis.lock.renewal.stopped`：这把锁不会再被续，业务跑到一半就会掉锁。
 释放失败记 `viv.redis.lock.release.failed`：锁要等到自然过期，这段时间别的实例进不来。
 
-带重试、和业务方法绑在一起的用法走 Engine 的 `IDistributedLock` / `[VivDistributedLock]`，不要在业务里自己写循环。
+带重试、和业务方法绑在一起的用法走 `Viv.Engine` 的 `IDistributedLock` / `[VivDistributedLock]`（`DistributedLockAccessor` 负责重试与异常包装），不要在业务里自己写循环。
 
 ---
 
 ## 6. 配置
 
-`VivOptions:CacheOption`。缓存只在 `IsEnabled` 且 `CacheProviderType = Redis` 或 `Garnet` 时装上（两者共用同一套实现与连接栈，响应同一条 RESP 契约）。
+`VivOptions:CacheOption`（`VivCacheOptions`，`Viv.Engine.Options`；嵌套 `RedisOptions` 在 `Viv.Redis`）。
+缓存只在 `IsEnabled` 且 `CacheProviderType` 为 `Redis` 或 `Garnet` 时装上（两者共用同一套实现与连接栈，响应同一条 RESP 契约）。
 
 > **接 Garnet 的硬前提**：Garnet 的 Lua 默认关闭，部署必须 `--lua`（否则分布式锁全挂）；没有 Sentinel 模式（`RedisMode` 只能 `Standalone` / `Cluster`，Cluster 控制面无自动故障转移）；多 DB 需 `--max-databases ≥ MaxDbIndex + 1`。会话/持久化默认仅内存，需要重启保留就开 `--aof` 或 `--checkpoint-freq` + 卷。
 
@@ -176,7 +183,7 @@ finally
 | `DefaultDatabase` | 0 | `SelectorType = None` 时全部进这里 |
 | `KeepAlive` | 60 秒 | |
 | `MaxDbIndex` | 12 | 可用范围 `0 … MaxDbIndex`。上线后不要改 |
-| `SelectorType` | `None` | `KeyHash = 1`，`TenantIdHash = 2` |
+| `SelectorType` | `None` | `KeyHash = 1`，`TenantIdHash = 2`（`DbSelectorType`） |
 
 凭据不入库。本地放 `appsettings.Development.json`，生产用 `VivOptions__CacheOption__RedisOptions__ConnectionString`。
 
@@ -184,7 +191,7 @@ finally
 
 ## 7. 接入
 
-`AddViv` 注册 `IRedisService`、`IDistributedLock` 和预热宿主，业务不用再注册。
+`AddViv` 注册 `IRedisService`、`IDistributedLock`（Engine 的 `DistributedLockAccessor`）和预热宿主，业务不用再注册。
 
 ```csharp
 public class StockCache
@@ -207,7 +214,7 @@ public class StockCache
 
 ## 8. 可观测性
 
-指标 Meter 名 **`Viv.Redis`**。命令 span 名固定 `redis.command`，操作名走 `op` 标签（`RedisService` 的方法名）。
+指标 Meter 名 **`Viv.Redis`**（`RedisMetrics`）。命令 span 名固定 `redis.command`，操作名走 `op` 标签（`RedisService` 的方法名）。
 
 | 指标 | 标签 | 读法 |
 |---|---|---|

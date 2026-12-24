@@ -9,7 +9,7 @@
 |---|---|---|---|
 | `NanaEvent` | `IVivEventPublisher` 或 `IVivOutbox` | 跨进程 MQ（fanout：每服务一份） | 跨进程异步；要跟写库原子就走 Outbox |
 | `NanaLocalEvent` | `IVivLocalEventPublisher` | Wolverine 本地队列（`{Name}LocalQueue`） | 进程内点对点、独立 DI 作用域，**与数据库事务无关** |
-| `LocalEvent`（`Viv.Contracts.Events`） | `IVivLocalEventBus`（`Viv.Contracts.Interface`） | 进程内内存队列（同作用域） | 同作用域同步语义，业务成功后才 `Flush` |
+| `LocalEvent`（`Viv.Contracts.Abstractions.Events`） | `IVivLocalEventBus`（`Viv.Contracts.Abstractions`） | 进程内内存队列（同作用域） | 同作用域同步语义，业务成功后才 `Flush` |
 
 > `NanaLocalEvent` 是 `NanaEvent` 的平行根，**绝不能继承 `NanaEvent`** —— 否则同一事件会双发（MQ + 本地队列）。
 

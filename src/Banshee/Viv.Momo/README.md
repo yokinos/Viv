@@ -1,9 +1,10 @@
-# Viv.Momo
+# Viv.Momo 家族
 
 数据访问层。EF Core 和 Dapper 走同一条连接、同一份方言、同一套读过滤器。
-业务侧注入 `IMomoDbContext`，不自己 new `DbContext`。
+业务侧注入 `IMomoDbContext`，不自己 new `DbContext`。方言与 EF provider 按数据库拆成两个子工程，
+父工程不引 EF 数据库提供程序（仍保留 `Npgsql` / `Microsoft.Data.SqlClient` 裸驱动，供 Dapper 与连接使用）。
 
-**目录**：[定位与边界](#1-定位与边界) · [代码结构](#2-代码结构) · [两条路径](#3-两条路径) ·
+**目录**：[定位与边界](#1-定位与边界) · [工程与代码结构](#2-工程与代码结构) · [两条路径](#3-两条路径) ·
 [读过滤器](#4-读过滤器) · [读写分离与事务](#5-读写分离与事务) · [表结构同步](#6-表结构同步) ·
 [配置](#7-配置) · [接入](#8-接入) · [可观测性](#9-可观测性) · [常见坑](#10-常见坑) · [测试](#11-测试)
 
@@ -31,19 +32,33 @@
 
 ---
 
-## 2. 代码结构
+## 2. 工程与代码结构
+
+| 工程 | 文件数 | 放什么 | 引用要点 |
+|---|---|---|---|
+| `Viv.Momo` | 40 | 上下文、CRUD/查询/批量/事务/过滤器/同步器、`ISqlDialect` 契约与登记处 | `Viv.Contracts`、`Viv.Delusion`、`Viv.Log`、`Viv.Redis`、EF Core、Dapper、Npgsql、SqlClient |
+| `Viv.Momo.SqlServer` | 7 | `SqlServerDialect`、`MomoSqlServerModule`、T-SQL 解析（分页/脚本） | `Viv.Momo`、`Microsoft.EntityFrameworkCore.SqlServer`、`ScriptDom` |
+| `Viv.Momo.PostgreSQL` | 2 | `PostgresDialect`、`MomoPostgreSqlModule` | `Viv.Momo`、`Npgsql.EntityFrameworkCore.PostgreSQL`、`EFCore.NamingConventions` |
 
 ```
-Viv.Momo/
-├── Core/            MomoDatabase / MomoDatabaseContext、EFAppContext、工厂
-├── Base/            DataAccessBase、DataAccessCacheBase（Cache-Aside，缓存走 Viv.Redis）
+Viv.Momo/（父工程）
+├── Core/            MomoDatabase / MomoDatabaseContext、EFAppContext、工厂、模型缓存键、查询拦截器
+├── Base/            DataAccessBase、DataAccessCacheBase（Cache-Aside，缓存走 Viv.Redis）、EntityBase
 ├── Dialect/         ISqlDialect 契约；实现分别在 Viv.Momo.PostgreSQL / Viv.Momo.SqlServer
 ├── MomoProviderCatalog.cs  方言与 EF provider 登记处（子模块加载时注册）
 ├── DataFilter/      租户、软删除，以及按调用关掉的开关
 ├── Sync/            SchemaSynchronizer：扫实体、对比、出 DDL
-├── Converter/       表达式转 SQL
+├── Converter/       表达式转 SQL（ExpressionToSqlConverter、SqlExpressionVisitor）
+├── Attributes/      HistoryTableAttribute
 ├── Interface/       IEntity、ITenant、ISoftDeleted、审计与缓存桶
-└── Options/         DatabaseOptions
+├── Enums/           DbReadWriteType
+├── Options/         DatabaseOptions
+├── IMomoDbContext.cs / MomoMetrics.cs / SqlMagic.cs / QueryTelemetry.cs
+└── DefaultDatabaseOptionsProvider 等（Core/）
+
+Viv.Momo.SqlServer/      MomoSqlServerModule（[ModuleInitializer] 登记方言 + EF 配置）、SqlServerDialect、
+                         MssqlSqlAnalyzer、MssqlSqlScriptGenerator、TSqlAnalysis、TSqlQueryParser、MomoExtension
+Viv.Momo.PostgreSQL/     MomoPostgreSqlModule（[ModuleInitializer] 登记方言 + EF 配置）、PostgresDialect
 ```
 
 | 类型 | 职责 | 生命周期 |
@@ -52,13 +67,24 @@ Viv.Momo/
 | `IMomoDbContextFactory` | 需要另开一个上下文时用 | Scoped |
 | `ISqlDialect` | 物理名、引用符、CRUD 与分页模板。连接的属性，不是调用参数 | 跟上下文走 |
 | `IDataFilter` | `Disable<TFilter>()`。状态在 `AsyncLocal`，实例无状态 | 单例 |
-| `ITransactionKernel` | `MomoTransactionAdapter`，把 Momo 的事务交给工作单元 | Scoped，必须和 `IMomoDbContext` 同一个实例 |
+| `ITransactionKernel` | `MomoTransactionAdapter`，把 Momo 的事务交给工作单元（类型与适配器在 `Viv.Engine/UnitOfWork`） | Scoped，必须和 `IMomoDbContext` 同一个实例 |
 | `DataAccessBase` | 仓储基类，只收上下文、`IVivContext`、日志 | Scoped |
 | `DataAccessCacheBase<T>` | 缓存优先，未命中加锁回源。Redis 挂了回源数据库 | Scoped |
 | `QueryTelemetry` | 慢查询阈值和 `db.query` span 的唯一判据 | 跟上下文走 |
 
 仓储继承 `DataAccessBase` 即可。要缓存的继承 `DataAccessCacheBase<T>`，实现 `GetDbAsync`，
 桶类型实现 `ICacheBucket`（键和过期时间）。
+
+### 2.1 方言子工程的登记与加载
+
+- 两个子模块各自在 `[ModuleInitializer]` 中调用 `MomoProviderCatalog.RegisterDialect(...)` 与 `RegisterEf(...)`：
+  SQL Server 注册 `UseSqlServer(...).UseQueryTrackingBehavior(...)`（保持 CLR PascalCase），PostgreSQL 注册
+  `UseNpgsql(...).UseQueryTrackingBehavior(...).UseSnakeCaseNamingConvention()`。
+- `MomoProviderCatalog.Dialect(source)` / `ConfigureEf(...)` 在未登记时按程序集名尝试 `Assembly.Load`，失败再在输出目录里加载
+  `Viv.Momo.SqlServer.dll` / `Viv.Momo.PostgreSQL.dll` 并主动运行模块构造器。测试/宿主把子模块 DLL 放输出目录即可；
+  `Viv.Engine` 已引用两个方言工程，正常宿主天然满足。
+- 新增数据库方言 = 新子工程实现 `ISqlDialect` + 模块登记，不改父工程的数据访问入口。
+- `DatabaseSourceType` 枚举在 `Viv.Contracts.Abstractions.Enums`（`SqlServer = 0`、`PostgreSQL = 1`），Contracts/Momo/Engine/Nana 共用。
 
 ---
 
@@ -73,7 +99,7 @@ IMomoDbContext
 批量写以 **200** 为界（`EFMaxCount`）：少于 200 走 EF，达到 200 走 Dapper。
 分流记在 `viv.momo.batch.path`，`path` 取 `ef` 或 `dapper`，`op` 取 `insert` / `update` / `delete`。
 
-方言在 `MomoDatabase` 构造时按 `DatabaseSource` 选定：
+方言在 `MomoDatabase` 构造时按 `DatabaseOptions.DatabaseSource` 经 `MomoProviderCatalog` 选定：
 
 | | SQL Server | PostgreSQL |
 |---|---|---|
@@ -168,12 +194,12 @@ await _db.SyncTableAsync(allowDrop: false, allowAlterColumn: false);
 
 ## 7. 配置
 
-`VivOptions:DatabaseOption`。节点写成 `null` 或 `IsEnabled: false` 都不装。
+`VivOptions:DatabaseOption`（`DatabaseOptions`，`Viv.Momo.Options`）。节点写成 `null` 或 `IsEnabled: false` 都不装。
 
 | 配置项 | 默认 | 说明 |
 |---|---|---|
 | `IsEnabled` | `true` | 关掉后 Outbox / Skirk / Inbox 一起停 |
-| `DatabaseSource` | `PostgreSQL`（1） | `SqlServer = 0`，`PostgreSQL = 1` |
+| `DatabaseSource` | `PostgreSQL`（1） | `DatabaseSourceType`：`SqlServer = 0`，`PostgreSQL = 1` |
 | `IsReadWriteSplit` | `false` | 从库只在打开后使用 |
 | `MasterConnectionString` | 空 | 无论是否分离，主库都要有。空串会在首次使用时报错 |
 | `SlaveConnectionStrings` | `[]` | 分离时的从库 |
@@ -187,7 +213,7 @@ await _db.SyncTableAsync(allowDrop: false, allowAlterColumn: false);
 
 ## 8. 接入
 
-`AddViv` 在 `DatabaseOption` 启用时注册，业务不用再调一次。
+`AddViv` 在 `DatabaseOption` 启用时注册，业务不用再调一次。方言子工程由 `MomoProviderCatalog` 按需加载（见 §2.1）。
 
 ```csharp
 public class UserRepository : DataAccessBase
@@ -205,7 +231,7 @@ public class UserRepository : DataAccessBase
 
 ## 9. 可观测性
 
-指标 Meter 名 **`Viv.Momo`**。span 名固定 `db.query`，命令种类走 `op` 标签。
+指标 Meter 名 **`Viv.Momo`**（`MomoMetrics`）。span 名固定 `db.query`，命令种类走 `op` 标签。
 
 | 指标 | 标签 | 读法 |
 |---|---|---|
@@ -238,6 +264,10 @@ Dapper 批量写另有 `insert` / `update` / `delete`。一次 `PageAsync` 是�
 
 **「批量更新后审计字段是空的」**
 达到 200 条就改走 Dapper。那条路不把库里的原行载入内存，盖章要在入参上自己准备好。
+
+**「方言子模块找不到」**
+`Viv.Momo.SqlServer` / `Viv.Momo.PostgreSQL` 的 DLL 必须在输出目录（`Viv.Engine` 引用两者，正常宿主满足）；
+异常消息会点名未支持的 `DatabaseSourceType`。
 
 ---
 

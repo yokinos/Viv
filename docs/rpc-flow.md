@@ -124,9 +124,9 @@ sequenceDiagram
 | 角色 | 文件 |
 |---|---|
 | 头与签名工具 | `src/Banshee/Viv.Keke/Identity/VivIdentityHeaders.cs`、`VivIdentityValues.cs`、`VivIdentityValidator.cs`、`VivIdentityException.cs` |
-| gRPC 客户端/服务端 | `src/Banshee/Viv.Keke/Grpc/VivGrpcInterceptor.cs`、`VivGrpcServerInterceptor.cs`、`VivGrpcExtensions.cs`、`VivGrpcServerExtensions.cs`、`VivGrpcDiscovery.cs` |
-| MagicOnion | `src/Banshee/Viv.Keke/MagicOnion/Filters/VivIdentityClientFilter.cs`、`VivIdentityFilter.cs`、`VivMagicOnionClientExtensions.cs`、`VivMagicOnionServerExtensions.cs` |
+| gRPC 客户端/服务端 | `src/Banshee/Viv.Keke.Grpc/VivGrpcInterceptor.cs`、`VivGrpcServerInterceptor.cs`、`VivGrpcExtensions.cs`、`VivGrpcServerExtensions.cs`、`VivGrpcDiscovery.cs` |
+| MagicOnion | `src/Banshee/Viv.Keke.MagicOnion/Filters/VivIdentityClientFilter.cs`、`VivIdentityFilter.cs`、`src/Banshee/Viv.Keke.MagicOnion/VivMagicOnionClientExtensions.cs`、`VivMagicOnionServerExtensions.cs` |
 | 配置与代理 | `src/Banshee/Viv.Keke/KekeOptions.cs`、`KekeRegister.cs`、`Proxies/*` |
-| 宿主接线 | `src/Banshee/Viv.Engine/VivStartApiExtensions.cs` |
+| 宿主接线 | `src/Banshee/Viv.Engine.Hosting/VivStartApiExtensions.cs` |
 | 内部 HTTP 例外 | `src/Vivian/Viv.SignGate.Proxy/Security/SignGateInternalAuth.cs`、`Clients/SignGateClient.cs`、`src/Vivian/Viv.SignGate.Api/Controllers/TokenController.cs` |
 | 测试 | `src/Test/Viv.Keke.Tests/VivGrpcInterceptorTests.cs`、`VivIdentityClientFilterTests.cs`、`VivIdentityFilterTests.cs`、`VivIdentityValuesTests.cs`、`VivIdentityValidatorTests.cs` |

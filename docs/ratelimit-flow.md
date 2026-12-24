@@ -2,7 +2,7 @@
 
 网关层的**多规则、多维度、可热更新**限流组件：规则既可以写在网关的 `viv.ratelimit.json`，也可以由各子服务在控制器上贴 `[VivRateLimit]` 自动上报；网关把两个来源合并后，在认证前后两段执行固定窗口计数，计数落在 Redis 里，多网关副本共用一份配额。
 
-涉及代码集中在 `src/Banshee/Viv.Engine/RateLimit/` 与 `Viv.Engine/Options/VivRateLimitOptions.cs`、`VivStartGatewayExtensions.cs`、`VivStartApiExtensions.cs`。
+涉及代码集中在 `src/Banshee/Viv.Engine.Hosting/RateLimit/`、`Viv.Engine.Gateway/RateLimit/` 与 `Viv.Engine.Hosting/Options/VivRateLimitOptions.cs`、`Viv.Engine.Gateway/VivStartGatewayExtensions.cs`、`Viv.Engine.Hosting/VivStartApiExtensions.cs`。
 
 ## 1. 总览
 

@@ -121,11 +121,11 @@ YARP cluster 统一配 `AllowResponseBuffering = false`、`ActivityTimeout` 默�
 
 | 角色 | 文件 |
 |---|---|
-| 头契约 | `src/Banshee/Viv.Contracts/Interface/VivHeaderContract.cs` |
+| 头契约 | `src/Banshee/Viv.Contracts/VivHeaderContract.cs` |
 | 签名 | `src/Banshee/Viv.Contracts/VivRequestToken.cs` |
-| 网关管道 | `src/Banshee/Viv.Engine/VivStartGatewayExtensions.cs`、`VivGatewayRouteBuilder.cs` |
-| 请求追踪 | `src/Banshee/Viv.Engine/Middleware/RequestTrackMiddleware.cs` |
-| 上下文水合 | `src/Banshee/Viv.Engine/Middleware/VivContextMiddleware.cs`、`DefaultVivContextProvider.cs`、`Power/RequestTokenResolver.cs` |
+| 网关管道 | `src/Banshee/Viv.Engine.Gateway/VivStartGatewayExtensions.cs`、`VivGatewayRouteBuilder.cs` |
+| 请求追踪 | `src/Banshee/Viv.Engine.Hosting/Middleware/RequestTrackMiddleware.cs` |
+| 上下文水合 | `src/Banshee/Viv.Engine.Hosting/Middleware/VivContextMiddleware.cs`、`DefaultVivContextProvider.cs`、`Power/RequestTokenResolver.cs` |
 | 启动守卫 | `src/Banshee/Viv.Engine/Power/InternalTrustGuard.cs` |
-| API 管道 | `src/Banshee/Viv.Engine/VivStartApiExtensions.cs` |
+| API 管道 | `src/Banshee/Viv.Engine.Hosting/VivStartApiExtensions.cs` |
 | 测试 | `src/Test/Viv.Engine.Tests/VivRunDefineTests.cs` |

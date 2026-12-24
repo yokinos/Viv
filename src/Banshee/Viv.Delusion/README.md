@@ -1,7 +1,7 @@
 # Viv.Delusion
 
 通用工具库。类型扫描、容错映射、雪花 ID、加密/哈希、字符串与日期工具、扩展方法、结果模型与若干基础设施小工具。
-不依赖任何 Viv 模块。`Viv.Contracts` 已不再引用它。
+不依赖任何 Viv 模块；`Viv.Contracts` 与 `Viv.Contracts.Abstractions` 都不引用它（契约层已拆成零引用，工具不反向绑契约）。
 
 **目录**：[定位与边界](#1-定位与边界) · [代码结构](#2-代码结构) · [Magic 工具集](#3-magic-工具集) ·
 [映射 Mapper](#4-映射-mapper) · [扩展方法](#5-扩展方法) · [Snowflake ID](#6-snowflake-id) ·
@@ -29,7 +29,7 @@
 ```
 Viv.Delusion/
 ├── Magic/          IdMagic、TypeScanMagic、EncryptMagic、HashMagic、StringMagic、
-│                   DateTimeMagic、BitIndexMaskMagic、EnumMagic、RandomMagic(+Secure)、DataTableMagic
+│                   DateTimeMagic、BitIndexMaskMagic、EnumMagic、RandomMagic（含 SecureRandomMagic）、DataTableMagic
 ├── Mapper/         SafeMapper（容错入口）、EmitMapper（动态委托）、ExpressionMapper（表达式树，默认关）
 ├── Extension/      Extensions（JSON / 转换 / 集合 / 表达式树，按 partial 拆分）
 ├── Snowflake/      IIdGenerator、DefaultIdGenerator、LeafSnowflakeIdGenerator、
@@ -42,7 +42,7 @@ Viv.Delusion/
 ├── QpsRateLimiter.cs          按间隔节流的 QPS 限速
 ├── EmbeddedConfigExtractor.cs 提取嵌入资源到文件
 ├── FuncResult(.T).cs          通用结果模型（实现 IBooleanResult）
-├── IBooleanResult.cs          「成败」契约（Viv.Engine 的 FailDetector 认它）
+├── IBooleanResult.cs          「成败」契约（`Viv.Engine.Abstractions` 的 FailDetector 认它）
 ├── DateFormat.cs              日期格式枚举
 └── EncrypOptions.cs / EncrypType.cs  对称加密参数与算法枚举
 ```
@@ -61,7 +61,7 @@ Viv.Delusion/
 | `DateTimeMagic` | `GetAge(DateTime?)` → `AgeView` | |
 | `BitIndexMaskMagic` | `BigInteger` 位掩码：`Has/Add/Remove/Combine/CreateMask/ToBytes/FromBytes/ToText/FromText` | 位序号从 0 计；文本/字节进出成对使用 |
 | `EnumMagic` | `EnumToList(Type)` → `List<KeyValueItem<string,int>>`、`GetDescription(Enum)`、`Parse<T>(object)` | 描述取 `[Description]` |
-| `RandomMagic` | 线程安全的随机：`Next*` / `NextBytes` / `NextDouble` / `NextSingle` | 非加密场景使用 |
+| `RandomMagic` | 线程安全的随机：`Next*` / `NextBytes` / `NextDouble` / `NextSingle` / `NextInt64` | 非加密场景使用 |
 | `SecureRandomMagic` | 密码学安全随机字节：`NextBytes(Span<byte>)` / `NextBytes(int)` | 包装 `RandomNumberGenerator`；**不提供 `Next(max)`**（取模有分布偏差） |
 | `DataTableMagic` | `ToList<T>(DataTable)`、`ToDataTable<T>(IList<T>)`、`GetColumnNames` | 按属性名做列映射 |
 
@@ -118,7 +118,7 @@ Viv.Delusion/
 
 | 类型 | 说明 |
 |---|---|
-| `IBooleanResult` | 只有 `bool IsSuccess`；`Viv.Engine` 的 `FailDetector` 据此判断业务成败（直接返回 `FuncResult` 的服务方法也算数） |
+| `IBooleanResult` | 只有 `bool IsSuccess`；`Viv.Engine.Abstractions` 的 `FailDetector` 据此判断业务成败（直接返回 `FuncResult` 的服务方法也算数） |
 | `FuncResult` / `FuncResult<T>` | `IsSuccess` / `Message` / `Data`；静态工厂 `Success(...)` / `Failed(...)`；泛型版提供强类型 `Data` |
 | `PagedList<T>` | `PageIndex`（默认 1）、`PageSize`（默认 20）、`TotalPages`、`TotalCount`（long）、`IsHaveFrontPage` / `IsHaveNextPage`、`Items` |
 | `TreeItem<T>` | `Node` + `Children` 无限层级；配合 `Extensions.GenerateTree` 由扁平集合建树 |
@@ -147,6 +147,7 @@ Viv.Delusion/
 - **`KeyValueItem` 可变**：适合 DTO / 配置绑定，不适合做字典键；需要不可变语义用 `KeyValuePair` 或 record。
 - **`ExpressionMapper` 默认禁用**：`IsEnabled = false`，不要随手启用；对象映射请优先 Mapperly 或 `SafeMapper`。
 - **`SecureRandomMagic` 没有 `Next(max)`**：取模有偏差；需要均匀整数用拒绝采样。
+- **Delusion 不引任何 Viv 工程**：新增工具仍然只放纯静态逻辑/模型；需要 DI、HTTP、数据库、MQ 语义的工具放到对应模块，不要把 `Viv.Delusion` 当第二仓库。
 
 ---
 

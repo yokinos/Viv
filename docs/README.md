@@ -17,7 +17,7 @@
 
 | 载体 | 装什么 | 生命周期 | 实现 |
 |---|---|---|---|
-| `IVivContext` / `IVivContextAccessor` | 身份快照 `VivContextContent`：`AppId`、`SubjectId`（=TenantId）、`UserId`、`TraceId`、`HolderId` | Scoped + AsyncLocal | `Viv.Sandrone/Impl/VivContext.cs` |
+| `IVivContext` / `IVivContextAccessor` | 身份快照 `VivContextContent`：`AppId`、`SubjectId`（=TenantId）、`UserId`、`TraceId`、`HolderId` | Scoped + AsyncLocal | `Viv.Sandrone/Context/VivContext.cs` |
 | `VivCallContext` | 瞬态标识：`TraceId`、`HolderId` | 静态 AsyncLocal | `Viv.Contracts/VivCallContext.cs` |
 
 - `IVivContext` 是业务读租户/用户的地方（Momo 的租户过滤也从这里取），请求/消息结束必须 `Clear()`。
@@ -25,7 +25,7 @@
 
 ### 2. 头契约（单一来源）
 
-定义在 `src/Banshee/Viv.Contracts/Interface/VivHeaderContract.cs`，`VivRunDefine` 仅作别名：
+定义在 `src/Banshee/Viv.Contracts/VivHeaderContract.cs`，`VivRunDefine` 仅作别名：
 
 | 头名 | 含义 | 备注 |
 |---|---|---|

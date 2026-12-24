@@ -127,11 +127,11 @@ flowchart LR
 | 角色 | 文件 |
 |---|---|
 | Hub 基类 | `src/Banshee/Viv.Kinna/Hubs/KinnaHubBase.cs` |
-| 原生 WS 端点 | `src/Banshee/Viv.Kinna/WebSockets/KinnaWebSocketEndpoint.cs` |
-| 注册与挂载 | `src/Banshee/Viv.Kinna/Extensions/KinnaServiceCollectionExtensions.cs`、`KinnaWebSocketApplicationExtensions.cs` |
+| 原生 WS 端点 | `src/Banshee/Viv.Kinna.WebSockets/KinnaWebSocketEndpoint.cs` |
+| 注册与挂载 | `src/Banshee/Viv.Kinna/Extensions/KinnaServiceCollectionExtensions.cs`、`src/Banshee/Viv.Kinna.WebSockets/KinnaWebSocketApplicationExtensions.cs` |
 | 连接/协调/清扫 | `src/Banshee/Viv.Kinna/Connections/*` |
-| 下行分发 | `src/Banshee/Viv.Kinna/Dispatch/*`、`WebSockets/CompositeKinnaClientSender.cs` |
+| 下行分发 | `src/Banshee/Viv.Kinna/Dispatch/*`、`src/Banshee/Viv.Kinna.WebSockets/CompositeKinnaClientSender.cs` |
 | 协议契约 | `src/Banshee/Viv.Kinna/Contracts/*` |
 | Herta 入口 | `src/Vivian/Viv.Herta.Link/Program.cs`、`Hubs/ChatHub.cs`、`Hubs/LineHub.cs`、`Adapters/HertaIdentityResolver.cs`、`Adapters/HertaKinnaAdmission.cs`、`Hubs/HertaLinkAdmission.cs` |
-| 网关 WS 路由 | `src/Banshee/Viv.Engine/VivStartGatewayExtensions.cs`、`VivGatewayRouteBuilder.cs` |
+| 网关 WS 路由 | `src/Banshee/Viv.Engine.Gateway/VivStartGatewayExtensions.cs`、`VivGatewayRouteBuilder.cs` |
 | 详细语义 | `src/Banshee/Viv.Kinna/README.md` |
