@@ -1,4 +1,4 @@
-namespace Viv.Outbox.Options
+namespace Viv.Skirk.Outbox.Options
 {
     /// <summary>
     /// 发件箱配置。绑定自 appsettings.json 的 <c>VivOptions.OutboxOption</c> 节点。

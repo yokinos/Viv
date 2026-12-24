@@ -19,7 +19,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
     <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
-    <ProjectReference Include="..\Viv.Momo\Viv.Momo.csproj" />
   </ItemGroup>
 
 </Project>

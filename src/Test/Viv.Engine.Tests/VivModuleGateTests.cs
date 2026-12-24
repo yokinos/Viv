@@ -6,7 +6,7 @@ using Viv.Contracts.Options;
 using Viv.Engine.Options;
 using Viv.Momo;
 using Viv.Momo.Options;
-using Viv.Outbox.Options;
+using Viv.Skirk.Inbox.Options;
 using Viv.Redis;
 using Viv.Redis.DbAllocator;
 using Viv.Sandrone.Impl;

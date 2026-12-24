@@ -6,8 +6,8 @@ using Viv.Contracts.Models;
 using Viv.Fakes;
 using Viv.Momo;
 using Viv.Nana;
-using Viv.Outbox;
-using Viv.Outbox.Core;
+using Viv.Skirk.Outbox;
+using Viv.Skirk.Outbox.Core;
 
 namespace Viv.Skirk.Tests;
 

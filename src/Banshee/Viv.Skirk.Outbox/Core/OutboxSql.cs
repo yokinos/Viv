@@ -1,7 +1,8 @@
 using System.Reflection;
 using Viv.Momo.Enums;
+using Viv.Contracts.Enums;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 发件箱的全部 SQL —— 手写，一次都不经过 EF。

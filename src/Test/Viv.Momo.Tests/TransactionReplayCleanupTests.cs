@@ -5,6 +5,7 @@ using Viv.Fakes;
 using Viv.Momo.Core;
 using Viv.Momo.Enums;
 using Viv.Momo.Options;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Tests;
 

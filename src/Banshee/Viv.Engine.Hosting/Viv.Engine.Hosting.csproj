@@ -20,7 +20,7 @@
     <ProjectReference Include="..\Viv.Keke\Viv.Keke.csproj" />
     <ProjectReference Include="..\Viv.Keke.Grpc\Viv.Keke.Grpc.csproj" />
     <ProjectReference Include="..\Viv.Keke.MagicOnion\Viv.Keke.MagicOnion.csproj" />
-    <ProjectReference Include="..\Viv.Sandrone\Viv.Sandrone.csproj" />
+    <ProjectReference Include="..\Viv.Skirk\Viv.Skirk.csproj" />
   </ItemGroup>
 
   <ItemGroup>

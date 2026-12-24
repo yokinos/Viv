@@ -1,6 +1,6 @@
 using Viv.Nana;
 
-namespace Viv.Outbox
+namespace Viv.Skirk.Outbox
 {
     /// <summary>
     /// 发件箱 —— 事务性消息投递。把待发消息与业务写放进同一个本地事务，一个提交两个都成立；

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Viv.Log;
-using Viv.Outbox.Options;
+using Viv.Skirk.Inbox.Options;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Inbox.Core
 {
     /// <summary>
     /// Inbox 清理器的后台宿主：删一轮、睡一会儿、再来一轮。

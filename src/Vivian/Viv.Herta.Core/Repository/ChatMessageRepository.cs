@@ -9,6 +9,7 @@ using Viv.Momo;
 using Viv.Momo.Base;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
+using Viv.Contracts.Enums;
 
 namespace Viv.Herta.Core.Repository
 {

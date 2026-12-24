@@ -1,4 +1,4 @@
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 发件箱表 <c>VivOutboxMessage</c> 的实体行。

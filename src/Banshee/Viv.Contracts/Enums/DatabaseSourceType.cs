@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 
-namespace Viv.Momo.Enums
+namespace Viv.Contracts.Enums
 {
     /// <summary>
     /// 数据库类型

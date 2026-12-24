@@ -1,7 +1,7 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using System;
-using Viv.Sandrone.Conveter;
+using Viv.Engine.Abstractions.Json;
 
 namespace Viv.Engine.Abstractions
 {

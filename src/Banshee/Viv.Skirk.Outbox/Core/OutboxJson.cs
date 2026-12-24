@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 发件箱 payload 的序列化选项，自产自销，与 Wolverine 的序列化器无关。

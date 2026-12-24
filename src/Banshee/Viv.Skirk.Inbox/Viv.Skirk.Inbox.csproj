@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- 嵌入 SQL 资源名必须保持 Viv.Outbox.Sql.*，与既有测试和运行时读取一致 -->
+    <!-- RootNamespace 固定 Viv.Outbox 只为让嵌入 SQL 资源名保持 Viv.Outbox.Sql.*（运行时按资源名读取，不随 C# 命名空间变）；C# 命名空间已对齐 Viv.Skirk.Inbox -->
     <RootNamespace>Viv.Outbox</RootNamespace>
   </PropertyGroup>
 

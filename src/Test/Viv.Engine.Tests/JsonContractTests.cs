@@ -1,7 +1,7 @@
 using Newtonsoft.Json;
-using Viv.Sandrone.Conveter;
+using Viv.Engine.Abstractions.Json;
 
-namespace Viv.Sandrone.Tests;
+namespace Viv.Engine.Tests;
 
 /// <summary>
 /// Sandrone 序列化契约：JsonConverterLong（long→字符串防前端精度丢失）、

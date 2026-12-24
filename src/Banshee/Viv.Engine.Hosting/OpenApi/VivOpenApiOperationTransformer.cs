@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Xml.Linq;
 
-namespace Viv.Sandrone.OpenApi
+namespace Viv.Engine.Hosting.OpenApi
 {
     public sealed class VivOpenApiOperationTransformer : IOpenApiOperationTransformer
     {

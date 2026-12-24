@@ -2,9 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Viv.Log;
-using Viv.Outbox.Options;
+using Viv.Skirk.Outbox.Options;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 发件箱投递器的后台宿主：起一轮、等一会儿、再来一轮。

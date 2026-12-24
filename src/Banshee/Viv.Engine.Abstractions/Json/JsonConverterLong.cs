@@ -1,7 +1,7 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System;
 
-namespace Viv.Sandrone.Conveter
+namespace Viv.Engine.Abstractions.Json
 {
     public class JsonConverterLong : JsonConverter
     {

@@ -1,6 +1,7 @@
-﻿using Viv.Momo.DataFilter;
+using Viv.Momo.DataFilter;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Tests;
 

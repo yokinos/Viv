@@ -1,9 +1,9 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Xml.Linq;
 
-namespace Viv.Sandrone.OpenApi;
+namespace Viv.Engine.Hosting.OpenApi;
 
 internal static class VivOpenApiXmlDocHelper
 {

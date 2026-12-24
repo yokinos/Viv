@@ -7,7 +7,7 @@ using Viv.Herta.Core.Entity.Dto.Chat;
 using Viv.Herta.Core.Entity.Vo.Chat;
 using Viv.Herta.Core.IRepository;
 using Viv.Herta.Core.IService;
-using Viv.Outbox;
+using Viv.Skirk.Outbox;
 
 namespace Viv.Herta.Core.Service
 {

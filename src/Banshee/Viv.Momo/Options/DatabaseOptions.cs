@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Viv.Delusion.Magic;
 using Viv.Momo.Enums;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Options
 {

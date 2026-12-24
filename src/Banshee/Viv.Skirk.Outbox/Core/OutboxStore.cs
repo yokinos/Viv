@@ -8,7 +8,7 @@ using Viv.Log;
 using Viv.Momo;
 using Viv.Nana;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// <see cref="IVivOutbox"/> 的实现：把事件写进发件箱，不发任何东西。

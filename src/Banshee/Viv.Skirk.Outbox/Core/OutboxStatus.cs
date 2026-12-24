@@ -1,4 +1,4 @@
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 发件箱行的状态。数值即库里的值（TINYINT / SMALLINT），改动等于改表数据。

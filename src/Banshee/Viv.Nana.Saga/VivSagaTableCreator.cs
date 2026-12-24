@@ -11,6 +11,7 @@ using Viv.Momo.Enums;
 using Viv.Momo.Options;
 using Viv.Momo.Sync;
 using Wolverine.Persistence.Sagas;
+using Viv.Contracts.Enums;
 
 namespace Viv.Nana.Saga
 {

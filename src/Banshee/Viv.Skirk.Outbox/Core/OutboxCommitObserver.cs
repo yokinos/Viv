@@ -1,6 +1,6 @@
 using Viv.Contracts.Interface;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 把「事务提交」接到投递器的唤醒信号上：本作用域入过队、且事务真的提交了，才叫醒投递器。

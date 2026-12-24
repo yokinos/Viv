@@ -4,9 +4,11 @@ using Microsoft.Extensions.Time.Testing;
 using Viv.Contracts.Interface;
 using Viv.Fakes;
 using Viv.Momo.Enums;
-using Viv.Outbox;
-using Viv.Outbox.Core;
-using Viv.Outbox.Options;
+using Viv.Skirk.Inbox;
+using Viv.Skirk.Outbox;
+using Viv.Skirk.Inbox.Core;
+using Viv.Skirk.Inbox.Options;
+using Viv.Contracts.Enums;
 
 namespace Viv.Skirk.Tests;
 

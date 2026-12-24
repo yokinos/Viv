@@ -1,6 +1,7 @@
 using Viv.Momo.Enums;
+using Viv.Contracts.Enums;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Inbox.Core
 {
     /// <summary>
     /// Inbox 手写 SQL。与发件箱同一口径：列名不带引号，DDL 按 provider 分叉。

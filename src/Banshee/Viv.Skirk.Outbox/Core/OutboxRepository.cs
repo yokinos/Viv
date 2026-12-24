@@ -7,7 +7,7 @@ using Viv.Momo;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// <see cref="IOutboxRepository"/> 的手写SQL实现。

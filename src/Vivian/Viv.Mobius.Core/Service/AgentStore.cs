@@ -11,6 +11,7 @@ using Viv.Momo.Enums;
 using Viv.Mobius.Core.IService;
 
 using Viv.Mobius.Core.Entity.Model.Agent;
+using Viv.Contracts.Enums;
 
 namespace Viv.Mobius.Core.Service
 {

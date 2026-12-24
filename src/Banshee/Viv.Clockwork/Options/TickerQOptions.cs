@@ -1,4 +1,5 @@
-﻿using Viv.Momo.Enums;
+using Viv.Momo.Enums;
+using Viv.Contracts.Enums;
 
 namespace Viv.Clockwork.Options
 {

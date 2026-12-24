@@ -6,6 +6,7 @@ using System.Text;
 using Viv.Momo.Dialect;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Converter
 {

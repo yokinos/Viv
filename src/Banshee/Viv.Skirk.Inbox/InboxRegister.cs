@@ -1,10 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Viv.Contracts.Interface;
-using Viv.Outbox.Core;
-using Viv.Outbox.Options;
+using Viv.Skirk.Inbox.Core;
+using Viv.Skirk.Inbox.Options;
 
-namespace Viv.Outbox
+namespace Viv.Skirk.Inbox
 {
     /// <summary>
     /// 可选 Inbox。配了数据库就注册，不强迫消费者使用。

@@ -11,7 +11,8 @@ using Viv.Log;
 using Viv.Momo.Options;
 using Viv.Nana.Mqtt;
 using Viv.Nana.Options;
-using Viv.Outbox.Options;
+using Viv.Skirk.Outbox.Options;
+using Viv.Skirk.Inbox.Options;
 using Viv.Sandrone.Impl;
 using Viv.Skirk.Options;
 

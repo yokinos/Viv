@@ -1,6 +1,6 @@
 using Viv.Nana;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 一条已持久化消息的「重建 + 重发」。

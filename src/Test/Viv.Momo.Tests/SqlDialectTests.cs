@@ -1,5 +1,6 @@
-﻿using Viv.Momo.Dialect;
+using Viv.Momo.Dialect;
 using Viv.Momo.Enums;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Tests;
 

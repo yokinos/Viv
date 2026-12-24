@@ -1,4 +1,4 @@
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Inbox.Core
 {
     internal interface IInboxRepository
     {

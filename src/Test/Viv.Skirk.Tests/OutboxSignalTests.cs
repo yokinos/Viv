@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Viv.Outbox.Core;
+using Viv.Skirk.Outbox.Core;
 
 namespace Viv.Skirk.Tests;
 

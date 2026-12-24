@@ -135,6 +135,8 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Engine", "Viv.Kinna.WebSockets")]
     [InlineData("Viv.Engine.Hosting", "Viv.Keke.Grpc")]
     [InlineData("Viv.Engine.Hosting", "Viv.Keke.MagicOnion")]
+    [InlineData("Viv.Engine.Hosting", "Viv.Skirk")]
+    [InlineData("Viv.Engine.Gateway", "Viv.Engine.Abstractions")]
     public void Skeleton_HasPlannedReference(string project, string dependency)
     {
         Assert.Contains(dependency, ReferencesOf(project));
@@ -172,6 +174,9 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Nana", "Viv.Nana.Pulsar")]
     [InlineData("Viv.Nana", "Viv.Nana.Mqtt")]
     [InlineData("Viv.Nana", "Viv.Nana.Saga")]
+    [InlineData("Viv.Engine.Abstractions", "Viv.Sandrone")]
+    [InlineData("Viv.Engine.Hosting", "Viv.Sandrone")]
+    [InlineData("Viv.Nana", "Viv.Momo")]
     [InlineData("Viv.Keke", "Viv.Keke.Grpc")]
     [InlineData("Viv.Keke", "Viv.Keke.MagicOnion")]
     [InlineData("Viv.Momo", "Viv.Momo.SqlServer")]
@@ -218,6 +223,23 @@ public class FrameworkArchitectureTests
             visiting.Remove(project);
             visited.Add(project);
         }
+    }
+
+    [Fact]
+    public void Slnx_ListsEveryBansheeProject()
+    {
+        var slnx = File.ReadAllText(Path.Combine(RepoRoot, "Viv.slnx"));
+        foreach (var name in ExpectedBansheeProjects)
+        {
+            Assert.Contains($"src/Banshee/{name}/{name}.csproj", slnx);
+        }
+    }
+
+    [Fact]
+    public void Keke_DoesNotUseAspNetCoreSharedFramework()
+    {
+        var csproj = File.ReadAllText(Path.Combine(RepoRoot, "src", "Banshee", "Viv.Keke", "Viv.Keke.csproj"));
+        Assert.DoesNotContain("Microsoft.AspNetCore.App", csproj);
     }
 
     private static string RepoRoot { get; } = FindRepoRoot();

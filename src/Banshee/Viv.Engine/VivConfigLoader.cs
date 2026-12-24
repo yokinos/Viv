@@ -14,7 +14,6 @@ using Viv.Engine.Options;
 using Viv.Log;
 using Viv.Momo.Options;
 using Viv.Nana.Options;
-using Viv.Outbox.Options;
 using Viv.Redis;
 using Viv.Engine.Abstractions;
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 
@@ -7,6 +7,7 @@ using Dapper;
 using Viv.Contracts.Interface;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Dialect
 {

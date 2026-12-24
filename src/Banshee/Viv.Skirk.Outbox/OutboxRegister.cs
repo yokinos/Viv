@@ -2,10 +2,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Magic;
-using Viv.Outbox.Core;
-using Viv.Outbox.Options;
+using Viv.Skirk.Outbox.Core;
+using Viv.Skirk.Outbox.Options;
 
-namespace Viv.Outbox
+namespace Viv.Skirk.Outbox
 {
     /// <summary>
     /// 发件箱装配，由 <c>VivRegister.RegisterOutbox</c> 调用。

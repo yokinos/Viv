@@ -9,6 +9,7 @@ using Npgsql;
 using Viv.Delusion.Extension;
 using Viv.Momo.Enums;
 using Viv.Momo.Options;
+using Viv.Contracts.Enums;
 
 namespace Viv.Engine.HealthChecks
 {

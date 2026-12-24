@@ -2,7 +2,7 @@ using System.Reflection;
 using Viv.Contracts.Interface;
 using Viv.Log;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Inbox.Core
 {
     /// <summary>
     /// <see cref="IVivInbox"/>：可选的消费端幂等。Scoped，与 <c>IMomoDbContext</c> 同作用域才能并入业务事务。

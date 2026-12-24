@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
+    <ProjectReference Include="..\Viv.Engine.Abstractions\Viv.Engine.Abstractions.csproj" />
     <ProjectReference Include="..\Viv.Redis\Viv.Redis.csproj" />
   </ItemGroup>
 

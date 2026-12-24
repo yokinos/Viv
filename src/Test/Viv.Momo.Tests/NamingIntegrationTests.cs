@@ -1,5 +1,6 @@
-﻿using Viv.Momo.Enums;
+using Viv.Momo.Enums;
 using Viv.Momo.Sync;
+using Viv.Contracts.Enums;
 
 namespace Viv.Momo.Tests;
 

@@ -1,15 +1,14 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
 	  
   </PropertyGroup>
 	<ItemGroup>
-		<!-- MiniExcelMagic 的 IFormFile/FileStreamResult 与 OpenApi 转换器直接使用 ASP.NET Core 类型 -->
+		<!-- MiniExcelMagic 的 IFormFile/FileStreamResult 直接使用 ASP.NET Core 类型 -->
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
 		<PackageReference Include="AWSSDK.S3" />
 		<!-- AiClientFactory 直接用 OpenAI SDK（OpenAIClient / ApiKeyCredential） -->
 		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" />

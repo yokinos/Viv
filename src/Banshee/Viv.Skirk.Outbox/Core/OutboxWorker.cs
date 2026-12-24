@@ -3,9 +3,9 @@ using System.Diagnostics;
 using Viv.Delusion.Magic;
 using Viv.Log;
 using Viv.Nana;
-using Viv.Outbox.Options;
+using Viv.Skirk.Outbox.Options;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 发件箱投递的一轮工作：起表 → 释放过期租约 → 排空认领并投递 → 清理。

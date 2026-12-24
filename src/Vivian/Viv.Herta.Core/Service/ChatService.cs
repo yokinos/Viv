@@ -11,7 +11,7 @@ using Viv.Herta.Core.IRepository;
 using Viv.Herta.Core.IService;
 using Viv.Herta.Core.Magic;
 using Viv.Herta.Core.Mapping;
-using Viv.Outbox;
+using Viv.Skirk.Outbox;
 
 namespace Viv.Herta.Core.Service
 {

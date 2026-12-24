@@ -3,6 +3,7 @@ using Viv.Momo.Enums;
 using Viv.Nana;
 using Viv.Nana.Core;
 using Viv.Nana.Options;
+using Viv.Contracts.Enums;
 
 namespace Viv.Nana.Tests
 {

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Viv.Contracts.Interface;
-using Viv.Outbox;
-using Viv.Outbox.Core;
-using Viv.Outbox.Options;
+using Viv.Skirk.Outbox;
+using Viv.Skirk.Outbox.Core;
+using Viv.Skirk.Outbox.Options;
 
 namespace Viv.Skirk.Tests;
 

@@ -1,4 +1,4 @@
-namespace Viv.Outbox.Options
+namespace Viv.Skirk.Inbox.Options
 {
     /// <summary>
     /// Inbox 清理配置。绑定自 appsettings.json 的 <c>VivOptions.InboxOption</c> 节点。

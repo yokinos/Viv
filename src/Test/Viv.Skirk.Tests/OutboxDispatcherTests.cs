@@ -3,8 +3,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Viv.Fakes;
 using Viv.Nana;
-using Viv.Outbox.Core;
-using Viv.Outbox.Options;
+using Viv.Skirk.Outbox.Core;
+using Viv.Skirk.Outbox.Options;
 
 namespace Viv.Skirk.Tests;
 

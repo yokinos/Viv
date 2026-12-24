@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi;
 using System.Collections.Concurrent;
@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using System.Xml.Linq;
 
-namespace Viv.Sandrone.OpenApi
+namespace Viv.Engine.Hosting.OpenApi
 {
     public sealed class VivOpenApiSchemaTransformer : IOpenApiSchemaTransformer
     {

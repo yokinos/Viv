@@ -4,8 +4,9 @@ using Viv.Contracts.Exceptions;
 using Viv.Momo;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
+using Viv.Contracts.Enums;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Inbox.Core
 {
     /// <summary>
     /// Inbox 写入走 <c>ExecuteSqlAsync</c>，与业务写同事务。唯一约束冲突解读成「已经处理过」。

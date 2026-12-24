@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Viv.Nana;
-using Viv.Outbox;
-using Viv.Outbox.Core;
+using Viv.Skirk.Outbox;
+using Viv.Skirk.Outbox.Core;
 
 namespace Viv.Skirk.Tests;
 

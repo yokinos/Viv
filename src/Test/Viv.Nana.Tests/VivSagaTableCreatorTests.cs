@@ -6,6 +6,7 @@ using Viv.Momo.Options;
 using Viv.Momo.Sync;
 using Viv.Nana.Saga;
 using Wolverine.Persistence.Sagas;
+using Viv.Contracts.Enums;
 
 namespace Viv.Nana.Tests;
 

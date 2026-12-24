@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>
     /// 投递器的唤醒信号 —— 入队提交之后把"睡着的投递器"叫起来，让它立刻去认领，

@@ -21,7 +21,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
     <ProjectReference Include="..\Viv.Delusion\Viv.Delusion.csproj" />
-    <ProjectReference Include="..\Viv.Sandrone\Viv.Sandrone.csproj" />
   </ItemGroup>
 
 </Project>

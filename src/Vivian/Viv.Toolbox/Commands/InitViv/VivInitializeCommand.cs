@@ -10,6 +10,7 @@ using Viv.Momo.Enums;
 using Viv.Momo.Interface;
 using Viv.Momo.Options;
 using Viv.Momo.Sync;
+using Viv.Contracts.Enums;
 
 namespace Viv.Toolbox.Commands.InitViv
 {

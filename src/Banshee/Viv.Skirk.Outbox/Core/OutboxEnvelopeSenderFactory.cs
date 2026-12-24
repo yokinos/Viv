@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Viv.Delusion.Magic;
 using Viv.Nana;
 
-namespace Viv.Outbox.Core
+namespace Viv.Skirk.Outbox.Core
 {
     /// <summary>事件类型名 → 闭合发送器。解析不出来返回 null，调用方负责置 Failed 并记 Error。</summary>
     internal interface IOutboxEnvelopeSenderFactory

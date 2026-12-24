@@ -14,7 +14,7 @@ using Viv.EventContracts.Mobius;
 using Viv.Log;
 using Viv.Momo;
 using Viv.Nana;
-using Viv.Outbox;
+using Viv.Skirk.Outbox;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Model.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;

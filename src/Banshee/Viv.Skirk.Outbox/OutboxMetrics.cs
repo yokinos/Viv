@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-namespace Viv.Outbox
+namespace Viv.Skirk.Outbox
 {
     /// <summary>
     /// 发件箱运行指标。Meter 名 <c>Viv.Outbox</c>：入队计数、投递时延、待投深度、失败条数。

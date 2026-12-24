@@ -10,7 +10,7 @@ using Viv.Momo;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
-using Viv.Outbox;
+using Viv.Skirk.Outbox;
 using Viv.Engine.Abstractions;
 
 namespace Viv.Mobius.Core.Service

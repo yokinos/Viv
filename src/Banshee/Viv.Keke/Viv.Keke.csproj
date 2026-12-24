@@ -5,17 +5,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="Viv.Keke.Tests" />
     <InternalsVisibleTo Include="Viv.Keke.Grpc" />
     <InternalsVisibleTo Include="Viv.Keke.MagicOnion" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
+    <!-- 内核只做 HTTP 客户端 + 身份 + 代理抽象：不再挂 ASP.NET Core 共享框架；
+         ServiceDiscovery 只在 Viv.Keke.Grpc，gRPC / MagicOnion 协议实现各自独立 -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
   </ItemGroup>
 
   <ItemGroup>
