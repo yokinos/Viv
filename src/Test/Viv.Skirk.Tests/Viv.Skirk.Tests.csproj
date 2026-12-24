@@ -23,6 +23,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Banshee\Viv.Skirk\Viv.Skirk.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Skirk.Outbox\Viv.Skirk.Outbox.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Skirk.Inbox\Viv.Skirk.Inbox.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Skirk.AsyncTask\Viv.Skirk.AsyncTask.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Nana\Viv.Nana.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Momo\Viv.Momo.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Momo.SqlServer\Viv.Momo.SqlServer.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Momo.PostgreSQL\Viv.Momo.PostgreSQL.csproj" />
     <ProjectReference Include="..\Viv.Fakes\Viv.Fakes.csproj" />
   </ItemGroup>
 

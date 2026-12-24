@@ -8,7 +8,7 @@ using Viv.Apex.Core.IService;
 using Viv.Apex.Core.Module.Login;
 using Viv.Contracts.Interface;
 using Viv.Elysia.Logging;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 using Viv.Entity.Enums;
 
 namespace Viv.Apex.Core.Service

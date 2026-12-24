@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 清单 JSON 与 SSE 会话是 internal，网关拉取清单与 Engine.Tests 要直接用 -->
+    <InternalsVisibleTo Include="Viv.Engine.Gateway" />
+    <InternalsVisibleTo Include="Viv.Engine.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Viv.Engine\Viv.Engine.csproj" />
+    <ProjectReference Include="..\Viv.Engine.Abstractions\Viv.Engine.Abstractions.csproj" />
+    <ProjectReference Include="..\Viv.Keke\Viv.Keke.csproj" />
+    <ProjectReference Include="..\Viv.Keke.Grpc\Viv.Keke.Grpc.csproj" />
+    <ProjectReference Include="..\Viv.Keke.MagicOnion\Viv.Keke.MagicOnion.csproj" />
+    <ProjectReference Include="..\Viv.Sandrone\Viv.Sandrone.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Autofac" />
+    <PackageReference Include="Autofac.Extensions.DependencyInjection" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Web\app.css">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Web\app.js">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Web\notfound.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="Web\welcome.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

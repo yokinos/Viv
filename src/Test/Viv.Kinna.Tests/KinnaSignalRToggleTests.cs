@@ -10,6 +10,7 @@ using Viv.Fakes;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Extensions;
 using Viv.Kinna.Ports;
+using Viv.Kinna.WebSockets;
 using Viv.Log;
 
 namespace Viv.Kinna.Tests

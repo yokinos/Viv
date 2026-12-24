@@ -1,6 +1,6 @@
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Interface;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.EventContracts.Herta;

@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Linq;
-using Viv.Engine;
+using Viv.Engine.Hosting;
 
 namespace Viv.Engine.Tests;
 

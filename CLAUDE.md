@@ -33,18 +33,33 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 | `Viv.Contracts` | 共享契约：上下文、依赖标记、本地事件、分布式锁、数据过滤器开关、指标读取 |
 | `Viv.Delusion` | 通用工具库：类型扫描、容错映射、加密、扩展方法 |
 | `Viv.Aoi` | DI 桥：`VivLocator` + 内置 IOC 容器 `Paradox` |
-| `Viv.Engine` | 核心装配中心：配置绑定、`AddViv`、四种宿主启动、本地事件总线、指标读取 |
+| `Viv.Engine` | 核心装配中心：配置绑定、`AddViv`、Worker / 桌面宿主、本地事件总线、工作单元、指标读取 |
+| `Viv.Engine.Abstractions` | 响应信封、`FailDetector`、`VivRunDefine`、`EnvOptions`；Core / Elysia 只引这一层 |
+| `Viv.Engine.Hosting` | API 宿主：`AddVivApi` / 中间件 / 过滤器 / SSE / JWT / 限流特性 |
+| `Viv.Engine.Gateway` | 网关宿主：YARP 路由、网关限流运行时 |
 | `Viv.Log` | 日志后端：Serilog / no-op，Seq 集成 |
 | `Viv.Momo` | 数据库访问层：EF Core + Dapper 混合、读写分离、审计、建表、读过滤器、缓存基类、指标 |
-| `Viv.Nana` | 消息：跨进程事件 + 进程内本地队列两条线 |
-| `Viv.Outbox` | 发件箱 + Inbox：事务性投递与消费幂等 |
+| `Viv.Momo.SqlServer` | SQL Server 方言、EF provider、T-SQL 分页解析 |
+| `Viv.Momo.PostgreSQL` | PostgreSQL 方言与 EF provider |
+| `Viv.Nana` | 消息：跨进程事件 + 进程内本地队列两条线；传输目录 `NanaTransportCatalog` |
+| `Viv.Nana.RabbitMq` | RabbitMQ 传输适配器与健康检查 |
+| `Viv.Nana.Pulsar` | Pulsar 传输适配器、租户路由、命名空间校验 |
+| `Viv.Nana.Mqtt` | MQTT 设备接入（不引用 `Viv.Nana`） |
+| `Viv.Nana.Saga` | Saga 状态、EF 映射、建表与 Wolverine EF 接线 |
+| `Viv.Skirk` | 发件箱 / Inbox / 异步任务门面，引用下面三个子模块 |
+| `Viv.Skirk.Outbox` | 发件箱：事务性投递（命名空间仍为 `Viv.Outbox`） |
+| `Viv.Skirk.Inbox` | Inbox：消费幂等 |
+| `Viv.Skirk.AsyncTask` | 异步任务：入队、认领执行、进度、取消 |
 | `Viv.Redis` | 缓存、分布式锁、多库路由 |
 | `Viv.Sandrone` | 云集成：JWT、S3 |
-| `Viv.Keke` | 服务间通信：HTTP + 框架级 gRPC 宿主 |
+| `Viv.Keke` | 服务间通信：HTTP 客户端与身份头 |
+| `Viv.Keke.Grpc` | 框架级 gRPC 宿主与客户端拦截器 |
+| `Viv.Keke.MagicOnion` | MagicOnion 服务端 / 客户端过滤器 |
 | `Viv.Clockwork` | 后台调度：TickerQ 集成 |
 | `Viv.Cli` | CLI 框架：REPL + 命令发现 + 输出工具 |
 | `Viv.Odette` | 源生成器基类库 |
 | `Viv.Kinna` | 长连接推送框架（IM 通用能力） |
+| `Viv.Kinna.WebSockets` | 原生 WebSocket 端点、连接表与分流发送器 |
 
 #### `Viv.Contracts` — 共享契约
 
@@ -63,7 +78,7 @@ DI bridge — `VivLocator` wraps both MS DI and Autofac `ILifetimeScope`; static
 
 #### `Viv.Engine` — 核心装配中心
 
-**Core wiring hub** — `VivConfigLoader` 是 `VivOptions` 的全进程唯一绑定入口（`Load` 绑 IConfiguration 并写静态快照，`AddVivConfig` 再注册进 DI 并返回那份 `VivOptions`）；`VivRegister` wires every Banshee subsystem into DI via `AddViv()`; provides `VivApiExtensions` / `VivWorkerExtensions` / `VivStartGatewayExtensions` for one-liner startup，加**第四种宿主** `VivAppBuilder`（实例门面，控制台 / WinForms / WPF，见 `### Startup: one-liner API & Worker & Gateway`）；**本地事件总线实现** `LocalEvents/`（`LocalEventBus` / `LocalEventHandlerInvoker<T>` / `LocalEventRegistration` / `LocalEventScope`）+ 两个触发点 `LocalEventFlushFilterAttribute`、`LocalEventFlushMiddleware`（**同目录**，本地事件一个文件夹全包）。
+**Core wiring hub** — `VivConfigLoader` 是 `VivOptions` 的全进程唯一绑定入口（`Load` 绑 IConfiguration 并写静态快照，`AddVivConfig` 再注册进 DI 并返回那份 `VivOptions`）；`VivRegister` wires every Banshee subsystem into DI via `AddViv()`; Worker / 桌面宿主仍从本项目启动（`AddVivWorker` / `VivAppBuilder`）。API 一行启动在 `Viv.Engine.Hosting`（`AddVivApi` / `RunVivApi`），网关在 `Viv.Engine.Gateway`（`AddVivGateway` / `RunVivGateway`）。响应信封与 `FailDetector` 在 `Viv.Engine.Abstractions`，命名空间仍是 `Viv.Engine`。**本地事件总线实现** `LocalEvents/`（`LocalEventBus` / `LocalEventHandlerInvoker<T>` / `LocalEventRegistration` / `LocalEventScope`）+ 两个触发点 `LocalEventFlushFilterAttribute`、`LocalEventFlushMiddleware`（触发点在 Hosting，总线在 Engine）。
 ⚠️ **目录／命名空间是复数 `LocalEvents`**：事件基类叫 `LocalEvent`，若目录同名，`Viv.Engine.LocalEvent` 这个命名空间会在 `Viv.Engine` 里把类型 `LocalEvent` 遮住，`LocalEvent` 一律解析成命名空间（CS0118，实测踩过）；**指标读取** `Metrics/VivMeter.cs`（常驻 `MeterListener` 收账，见 `### 指标读取（IVivMeter）`）
 
 #### `Viv.Log` — 日志后端
@@ -85,7 +100,9 @@ Messaging — **两条平行的线**：① 跨进程 `NanaEvent` + `IVivEventPub
 1. `AddVivWolverine` 只配了 `UseEntityFrameworkCoreTransactions(Lightweight)` + `Discovery.IncludeType`，**没有 `AddDbContextWithWolverineIntegration<VivSagaDbContext>`** —— 按 Wolverine 的机制这会让 saga 存储退化到内存，重启丢状态且不报警。
 2. `OrderSaga` 是示例骨架：全仓没有任何地方发布 `OrderSubmitted` / `StockReserved` / `PaymentCompleted` / `CancelOrder`；`Handle(StockReserved)` 是空实现，没有超时、没有乱序与阶段守卫。
 
-#### `Viv.Outbox` — 发件箱与 Inbox
+#### `Viv.Skirk` — 发件箱、Inbox 与异步任务
+
+门面项目 `Viv.Skirk` 引用 `Viv.Skirk.Outbox` / `Viv.Skirk.Inbox` / `Viv.Skirk.AsyncTask`。Engine 只引门面。实现命名空间仍是 `Viv.Outbox` / `Viv.Skirk`，嵌入 SQL 资源名保持 `Viv.Outbox.Sql.*`。
 
 **发件箱（事务性消息投递）+ Inbox（消费端幂等）** — `IVivOutbox` / `OutboxStore`（Scoped，入队走 `ExecuteSqlAsync` 并入业务事务）+ `OutboxDispatcher`/`OutboxWorker`（后台投递，原子认领）+ 手写 SQL（**一次都不经过 EF**，表 `VivOutboxMessage`）。
 解决「写库 + 发消息」不原子：**写和待发消息进同一个本地事务**，投递交给后台。
@@ -205,7 +222,7 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 - **上行应答要带状态，不能只回一个数**：`Ack` 返回 `KinnaAckResult`（`Accepted` / `Throttled` / `UnknownConnection` / `Failed`），不许退回裸水位 `long`。以前四种情况都回 `0`，客户端分不清「记下了但没新水位」和「根本没记下」——前者不用重报，后者必须重报，混在一起只能一律重报或一律不管。落库失败降级成 `Failed` 而不是抛异常：抛出去在 SignalR 里只是一次调用异常，客户端看不到「该重报」这个信号。`Resync` 同理共用同一份上行配额，被挡时回 `Throttled = true` 且 `NeedBackfill = false` —— 限流期间给补拉信号，等于把压力从长连接搬到数据库。读投递水位失败同样降级而不是抛：退化成 `NeedBackfill = true`（增量拉取幂等，多拉一次比漏消息便宜），计 `kinna.resync.failed`。
 - **群推送只给「租户 + 业务群 Id」，组名由投递流程生成**：`KinnaPushTarget.ToGroup(subjectId, groupId)`，不接受现成的组名字符串。组名带租户前缀（`IKinnaKeys.GroupName`），业务自己拼一旦漏了租户，跨租户串组不会报错，只会把消息发给不该看的人；前缀只有 `IKinnaKeys` 知道，拼错了同样静默。同理 `IKinnaPushTarget` 的字段别再加回 `GroupName`。
 - **时间只能从 `TimeProvider` 取，不许直接读墙钟**：`KinnaConnectionPool` / `KinnaConnectionCoordinator` / `KinnaConnectionLeaseSweeper` / `KinnaConnectionHealthCheck` / `OutboxWorker` / `OutboxStore` / `OutboxDispatcher` / `InboxStore` / `InboxDispatcher` / `VivAsyncTaskWorker` / `VivAsyncTaskContext` / `VivAsyncTaskService` 的构造函数都带 `TimeProvider? timeProvider = null`（不传回落 `TimeProvider.System`，老的 `new KinnaConnectionPool()` / `new InboxStore(repo, logger)` 不用改）。
-  **已迁移的模块**：`Viv.Kinna`、`Viv.Outbox`、`Viv.Skirk`，都挂了 `BannedApiAnalyzers` + `BannedSymbols.txt`，本项目内出现 `DateTimeOffset.UtcNow` 直接编译报错（`RS0030`）；`.editorconfig` 只在各自目录生效 —— 其他模块还有一百多处没迁（其中一半是日志时间戳、展示字段，本来就不该改），规则提到根目录只会把构建刷满然后被人关掉。
+  **已迁移的模块**：`Viv.Kinna`、`Viv.Skirk.Outbox`、`Viv.Skirk.Inbox`、`Viv.Skirk.AsyncTask`，都挂了 `BannedApiAnalyzers` + `BannedSymbols.txt`，本项目内出现 `DateTimeOffset.UtcNow` 直接编译报错（`RS0030`）；`.editorconfig` 只在各自目录生效 —— 其他模块还有一百多处没迁（其中一半是日志时间戳、展示字段，本来就不该改），规则提到根目录只会把构建刷满然后被人关掉。
   新增一个模块时按同样的三件套走：csproj 加分析器、目录内放 `BannedSymbols.txt` + `.editorconfig`、构造函数加可选 `TimeProvider`。
   测试用 `FakeTimeProvider.Advance` 推时间，不再有 `Backdate` 那种往时间戳上打洞的后门（`Backdate` 已删）。
   定时等待用 `Task.Delay(delay, timeProvider, ct)`，否则清扫 / 轮询 / 清理循环只能真等一个 interval 才测得动（两个 `Dispatcher`、`LeaseSweeper`、Skirk 的主轮询与心跳都已改成这种写法）。
@@ -244,7 +261,7 @@ Background scheduling — `TickerQ` integration for cron/interval job execution 
 
 ### Test (`src/Test/`)
 
-Unit test suites, one per framework project — `Viv.Aoi.Tests`、`Viv.Delusion.Tests`、`Viv.Engine.Tests`、`Viv.Momo.Tests`、`Viv.Nana.Tests`、`Viv.Outbox.Tests`、`Viv.Redis.Tests`、`Viv.Sandrone.Tests`。CI（`.github/workflows/dotnet.yml`）会跑全量测试并上报覆盖率。业务层的测试项目（`Viv.Elysia.Tests`、`Viv.Herta.Tests`）在 `src/Vivian/` 各自项目旁。
+Unit test suites, one per framework project — `Viv.Aoi.Tests`、`Viv.Delusion.Tests`、`Viv.Engine.Tests`、`Viv.Momo.Tests`、`Viv.Nana.Tests`、`Viv.Skirk.Tests`（含原发件箱 / Inbox 用例）、`Viv.Redis.Tests`、`Viv.Sandrone.Tests`。CI（`.github/workflows/dotnet.yml`）会跑全量测试并上报覆盖率。业务层的测试项目（`Viv.Elysia.Tests`、`Viv.Herta.Tests`）在 `src/Vivian/` 各自项目旁。
 
 #### `Viv.Fakes` —— 测试替身集中在此，**不得散落到各测试项目**
 
@@ -253,7 +270,7 @@ Unit test suites, one per framework project — `Viv.Aoi.Tests`、`Viv.Delusion.
 - **不是测试项目**：csproj 写死 `<IsTestProject>false</IsTestProject>` 且**刻意不带** `Microsoft.NET.Test.Sdk` / `xunit` / `coverlet.collector`（替身没有一个用到 xUnit 类型）→ `dotnet test Viv.slnx` 静默跳过它，不会报「没有可用测试」。带测试 SDK 反而会被当测试宿主去跑。
 - **不参与覆盖率**：程序集级 `ExcludeFromCodeCoverage`（实测 coverlet 遵守，cobertura 里 `Viv.Fakes` 类数 = 0）+ CI 侧 reportgenerator `-assemblyfilters:"-Viv.*.Tests*;-Viv.Fakes*"` 双保险，覆盖率汇总脚本里另有 `SKIP_PREFIXES = ('Viv.Fakes',)`。
 - **文件组织按接口族**：`Logging.cs`（`RecordingLogger : ILoggerContract`）、`Context.cs`（`TestContext : IVivContext` + `TestContextAccessor : IVivContextAccessor`）、`Messaging.cs`（`RecordingEventPublisher` / `RecordingLocalEventPublisher` / `RecordingDistributedLock`）、`Caching.cs`（`TestBucket` + `CacheSut : DataAccessCacheBase<TestBucket>` + `CacheDoubles`）、`Audit.cs`（`MomoAuditSut : MomoDatabase`，暴露 `protected` 的审计填充方法）、`Transactions.cs`（`KernelStub : ITransactionKernel`）、`Outbox.cs`（`StubOutboxRepository : IOutboxRepository`）、`Hosting.cs`（`StubHost` / `FakeRequest : IApiRequest` / 泛型 SignalR 替身 `FakeHubContext<THub>`）、`Kinna.cs`（`RecordingKinnaClientSender` / `StubKinnaConnectionPool` / `StubKinnaGroupSource` / `StubKinnaPresenceSink`）、`Grpc.cs`（三个流替身）、`Proxies.cs`（`TestProxy : DispatchProxy` + `NopProxy`）、`XUnitTestMagic.cs`（`CreateOptions<T>`）、`Containers.cs`（`ContainerTests` —— Testcontainers 集成测试的开关判据，环境变量名与跳过文案只此一份；各测试项目的 `[DockerFact]` 只是它的薄壳，因为特性必须继承 xUnit 的 `FactAttribute`，而本项目刻意不带 xunit）。
-- **只有两个替身是 `internal`**：`KernelStub` / `StubOutboxRepository` 要桩的接口（`ITransactionKernel` / `IOutboxRepository`）本身是 internal，而 **public 类实现 internal 接口是 CS0061**，故替身只能 internal，靠 `InternalsVisibleTo` 放给 `Viv.Engine.Tests` / `Viv.Outbox.Tests`（`Viv.Fakes.csproj` 里那两条 IVT 就是为它俩开的，**不要为了让替身「哪都能用」而全开**）。生产侧 `Viv.Engine` / `Viv.Outbox` 各反向加了一条 `InternalsVisibleTo Include="Viv.Fakes"`。
+- **只有两个替身是 `internal`**：`KernelStub` / `StubOutboxRepository` 要桩的接口（`ITransactionKernel` / `IOutboxRepository`）本身是 internal，而 **public 类实现 internal 接口是 CS0061**，故替身只能 internal，靠 `InternalsVisibleTo` 放给 `Viv.Engine.Tests` / `Viv.Skirk.Tests`（`Viv.Fakes.csproj` 里那两条 IVT 就是为它俩开的，**不要为了让替身「哪都能用」而全开**）。生产侧 `Viv.Engine` / `Viv.Skirk.Outbox` 各反向加了一条 `InternalsVisibleTo Include="Viv.Fakes"`。
 - **⚠️ `TestProxy` / `NopProxy` 不能加 `sealed`**：`DispatchProxy.Create<T, TProxy>()` 要**派生**动态类型，`TProxy` 必须可跨程序集继承。这两个类是全仓唯一不能用 `sealed` 的替身。
 - **`XUnitTestMagic.CreateOptions<T>` 原来住在生产程序集 `Viv.Contracts`，已搬进这里** —— 测试设施不该跟着业务代码发布。
 - **留在原地的（判据：被测对象的一部分 / 按程序集名被扫描 / 纯测试数据，搬了会静默变红）**：
@@ -413,12 +430,12 @@ Business-layer services and repositories are registered via **type scanning** dr
 
 基于 **WolverineFx 6.42.0（MIT）**（版本单一来源：根目录 `Directory.Packages.props`）+ 可切换 MQ 传输（`WolverineFx.RabbitMQ` / `WolverineFx.Pulsar`，外加 `WolverineFx.EntityFrameworkCore` / `WolverineFx.RuntimeCompilation`）。对外抽象不变（`IVivEventPublisher` / `VivConsumer<T>` / `NanaEvent` / `SubscribeResult` / `NanaEnvelope<T>`），应用层无需感知传输实现。
 
-> **多传输适配（2026-12-17）**：`NanaOptions.Provider`（`MqProvider.RabbitMq | Pulsar`，默认 RabbitMq）选传输；`VivWolverineConfigurationExtensions` 只剩编排（扫描 / 本地队列 / 失败策略 / Saga），具体 MQ 的接线下沉到 `Viv.Nana/Transport/` 的 `INanaTransport`（共享件：接口/工厂/`NanaHealthChecks`），两份实现分目录放在 `Transport/RabbitMq/`（`RabbitMqTransportAdapter`，原逻辑原样搬入）与 `Transport/Pulsar/`（`PulsarTransportAdapter` + 租户路由/拓扑校验），命名空间分别 `Viv.Nana.Transport.RabbitMq` / `Viv.Nana.Transport.Pulsar`，`NanaTransportFactory` 按 Provider 选。本地事件一族（`NanaLocalEvent` / `NanaLocalEnvelope` / `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer` / `VivLocalConsumerDependency`）集中在 `Viv.Nana/Local/`（命名空间 `Viv.Nana.Local`）；配置类统一在 `Options/`（命名空间不变）。
+> **多传输适配**：`NanaOptions.Provider`（`MqProvider.RabbitMq | Pulsar`，默认 RabbitMq）选传输；`VivWolverineConfigurationExtensions` 只剩编排（扫描 / 本地队列 / 失败策略），具体 MQ 的接线下沉到子模块。父模块 `Viv.Nana/Transport/` 只留 `INanaTransport`、`NanaTransportCatalog`、`NanaHealthChecks`、`INanaEnvelopeSender`。RabbitMQ 实现在 `Viv.Nana.RabbitMq`，Pulsar 实现在 `Viv.Nana.Pulsar`（命名空间仍是 `Viv.Nana.Transport.RabbitMq` / `Viv.Nana.Transport.Pulsar`）。子模块 `ModuleInitializer` 向目录登记；目录在简单名加载失败时按输出路径加载 DLL。Saga 在 `Viv.Nana.Saga`，MQTT 在 `Viv.Nana.Mqtt`。本地事件一族（`NanaLocalEvent` / `NanaLocalEnvelope` / `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer` / `VivLocalConsumerDependency`）集中在 `Viv.Nana/Local/`（命名空间 `Viv.Nana.Local`）；配置类统一在 `Options/`（命名空间不变）。
 > - **Pulsar 拓扑映射**：事件目的地 `persistent://{tenant}/{namespace}/{EventName}Topic`；每服务订阅（Shared）`{EventName}Subscription.{ServiceName}`，`SubscriptionType(Shared)` + `UnsubscribeOnClose(false)`（保留持久订阅与游标）；PerInstance 每实例独立订阅 `…{InstanceId}`（Shared、从 Latest 起收、关闭即退订，等价 auto-delete 队列）；`PrefetchCount` → `ReceiverQueueSize`，`MaximumParallelMessages` → 端点并行度；`ConsumerCount` 在 Pulsar 无对应概念，配了启动期直接抛。
 > - **多租户映射抽象**：`IPulsarTenantRouter`（`Resolve(PulsarRouteContext)` → `PulsarNamespaceRef(tenant, namespace)` + `AllTargets` 启动期可枚举）。输入是业务上下文（`AppId`/`SubjectId`/事件类型），输出是 tenant+namespace 二元组，不预设业务 TenantId ↔ Pulsar Tenant 1:1。默认实现 `DefaultPulsarTenantRouter` 读 `Pulsar.Tenant/Namespace` 兜底 + `Pulsar.Routes` 静态规则（按 `AppId`/`SubjectId`，先匹配先赢，目标去重进 `AllTargets`）；复杂策略配 `Pulsar.TenantRouter` 指向自定义 `IPulsarTenantRouter` 实现（`(NanaOptions)` 或无参构造）。
 > - **命名空间启动期校验**：`Pulsar.AdminUrl`（如 `http://localhost:8080`，认证复用 `AuthToken` 的 Bearer 头）配了才启用；`AddVivWolverine` 为 Pulsar 注册 `PulsarNamespaceStartupValidator`（`IHostedService`，注册顺序排在 Wolverine 之前、早于监听器启动），启动时 GET `/admin/v2/namespaces/{tenant}/{namespace}` 逐个检查 `IPulsarTenantRouter.AllTargets`：404 汇总抛 `InvalidOperationException`（列出每个缺失目标及 `pulsar-admin namespaces create ...` 命令）；401/403、非 2xx、管理端不可达分别给出可定位报错；`AdminUrl` 为空则跳过并记一条 Warning（不阻塞）。appsettings 的 Pulsar 块已带 `AdminUrl: http://localhost:8080` 占位。
 > - **Pulsar 发布路径**：启动期为每个 `AllTargets × 事件类型` 注册 `ToPulsarTopic(...)` 发送端点（端点默认名 = topic 全路径）；`NanaEventPublisher` 按信封上下文（不是当前上下文，保证发件箱重试路由一致）调路由器解析目标，用 `IMessageBus.EndpointFor(topicPath).SendAsync(envelope, ...)` 指定端点，延迟重投用 `DeliveryOptions.ScheduleDelay`（DeliverAfter）。**不能走无目标的 `PublishAsync`**（会把同一条事件扇出到所有已注册目标）。失败包 `VivConnectionException(VivConnType.Pulsar)`（API 过滤器同映射 `MqError`）。
-> - **健康检查**：`RabbitMqHealthCheck` 从 `Viv.Engine` 迁入 `Viv.Nana/Transport/RabbitMq/`，新增 `PulsarHealthCheck`（`Viv.Nana/Transport/Pulsar/`）（DotPulsar 建 producer 探针）与 `NanaHealthChecks.Create` 分派；Engine 不再直接引 RabbitMQ.Client/DotPulsar。检查名 RabbitMQ 保持 `rabbitmq`，Pulsar 为 `pulsar`。
+> - **健康检查**：`RabbitMqHealthCheck` 在 `Viv.Nana.RabbitMq`，`PulsarHealthCheck` 在 `Viv.Nana.Pulsar`（DotPulsar 建 producer 探针），由 `NanaHealthChecks.Create` 经目录分派；Engine 不再直接引 RabbitMQ.Client/DotPulsar。检查名 RabbitMQ 保持 `rabbitmq`，Pulsar 为 `pulsar`。
 > - ⚠️ **待真机验证**：Pulsar 原生 RetryLetter/DLQ 组合下全局失败策略是否仍生效（当前未配原生 DLQ，`MoveToErrorQueue` 在无原生 DLQ/消息存储时只记日志后丢消息）。
 
 > ✅ **2026-09-30 在 WolverineFx 6.42.0（官方包）上复核过本节三条结论**：① `ServiceLocationPolicy` 默认**仍是** `NotAllowed`（`new WolverineOptions()` 实测值，与包内 XML 注释同口径）→ 「必配」成立；② 队列那组 fluent **确认是空壳** —— `PreFetchCount` / `QueueType` / `ListenerCount` / `MaximumParallelMessages` 四个调用都不抛异常、属性却纹丝不动（实测默认 `PreFetchCount=100` / `QueueType=classic` / `ListenerCount=1` / `MaxDegreeOfParallelism=12`），而直写 `RabbitMqQueue` 属性四项全部落盘 → 「必须直写」成立；③ 失败形状**只对上一半**，见下。
@@ -452,7 +469,7 @@ Business-layer services and repositories are registered via **type scanning** dr
   - **消费并发/预取调优**：`VivConsumer<T>` 子类可标 `[NanaConsumer(ConsumerCount, PrefetchCount, MaximumParallelMessages)]` 控制该队列的消费通道数（>1 丢失同队列严格顺序）、每通道预取（basic.qos）、端点最大并行；特性缺席回落框架默认 **prefetch=20**（收敛 Wolverine 原生 100，降低崩溃重投放大）、队列 **Quorum**（多副本防丢消息）。RabbitMQ 适配器内**直接写 `RabbitMqQueue` 属性**（`RabbitMqTransportAdapter`）——该 fork 的 fluent `PreFetchCount/ListenerCount/QueueType` 是空壳（编译通过但不落盘），必须直写。⚠️ 已存在的 classic 队列不会自动变 quorum，重声明类型不一致会 `406 PRECONDITION_FAILED`，切换前需清掉旧队列。
   - **服务定位白名单（2026-09-30 从全局 `AllowedButWarn` 改过来）**：现在是 `opts.ServiceLocationPolicy = ServiceLocationPolicy.NotAllowed`（显式写出，值等于默认）+ 逐类型 `opts.CodeGeneration.AlwaysUseServiceLocationFor(...)`，即官方推荐的收紧写法。
     为什么仍要开洞：`VivConsumerDependency` / `VivLocalConsumerDependency` 注入的 `IVivLocalEventBus` / `IVivUnitOfWork` / `IVivInbox`，实现是 `internal sealed`（`LocalEventBus` / `UnitOfWorkManager` / `InboxStore`），生成的 handler 代码编译在另一个程序集里、`new` 不出来，只能从作用域容器取。
-    名单分两处给：默认三条在 `DefaultServiceLocationTypes`；`IVivOutbox`（实现 `OutboxStore` 同样 internal）由 `VivRegister` 经 `extraServiceLocationTypes` 传入 —— **`Viv.Outbox → Viv.Nana` 是单向引用，那一行 `Viv.Nana` 永远写不出来**，所以这个入参必须留着（业务层将来若有同类实现，也从宿主/所在层传进来）。
+    名单分两处给：默认三条在 `DefaultServiceLocationTypes`；`IVivOutbox`（实现 `OutboxStore` 同样 internal）由 `VivRegister` 经 `extraServiceLocationTypes` 传入 —— **`Viv.Skirk.Outbox → Viv.Nana` 是单向引用，那一行 `Viv.Nana` 永远写不出来**，所以这个入参必须留着（业务层将来若有同类实现，也从宿主/所在层传进来）。
     ⚠️ **名单必须齐**：漏一个，该 handler 的消息全部进死信，异常文本会点名缺哪个类型（`Service IFoo: Concrete type Foo is not public, so requires service location`），照着补一行即可 —— 失败响亮且可自纠，正是它优于全局开关的地方。
     该 enum 一直是三档（`AllowedButWarn` / `AlwaysAllowed` / `NotAllowed`，`AlwaysAllowed` 早在 JasperFx 2.39.5 就有），本仓三档都不用。
     ⏸ **未验证**：另一条能彻底去掉 policy 的路（把那些实现改 public，让 codegen 内联）只验到「10 个文件、能编译」——**实例身份/作用域语义没验**：内联是生成代码自己 `new`，服务定位是从（子）作用域取，两者是否同一实例决定本地事件会不会静默不分发。
@@ -569,7 +586,7 @@ public virtual async Task<VivApiResult> CreateOrderAsync(...) { ...; await _outb
 - **认领（`ClaimBatch`）是唯一的例外，它不走 `ExecuteSqlAsync` 也不走 `FindListAsync`**：所有返回行的原生 SQL 方法（`FindListAsync<T>(sql)` 等）走的都是**读库**上下文，开启读写分离后会打到从库上。改为 `_db.GetDbConnection(DbReadWriteType.Write)` + 自己跑 Dapper（`transaction: null` —— 认领是单条自原子语句，不需要事务参数）。这条路**恰好也绕开了「事务内 Dapper 读必抛」那个坑**：投递器自带 `IServiceScope`，作用域里没有环境事务。
 - **多实例安全靠原子认领，不靠 Redis 锁**：SqlServer `UPDATE VivOutboxMessage WITH (READPAST) ... OUTPUT inserted.*`，PG `UPDATE ... WHERE Id IN (SELECT ... LIMIT @BatchSize FOR UPDATE SKIP LOCKED) ... RETURNING *`。**必须是单条 `UPDATE`** —— 先 `SELECT` 再 `UPDATE` 会留一个窗口，同一条消息被两个实例各投一遍（而且编译通过、测试也通过）。这比 `VivConsumer` 那把 Redis 消费锁更强的地方在于：不需要 Redis、不区分谁持锁。
 - **表 `VivOutboxMessage`**（业务主库，前缀 `Viv` 让它在业务库里一眼可辨是框架表；`Sql/OutboxMessage.sql` + `Sql/OutboxMessage.pg.sql` 作嵌入资源 —— **文件名与表名不绑定**，同一份文件也提交进仓库供 DBA / 迁移脚本用）：`Id`（`IdMagic.NextId()`，**不用 IDENTITY**，手写 INSERT 不依赖回填）、`MessageId`、`EventType`、`Payload`、`Status`、`RetryCount`、`NextRetryAt`、`LeaseUntil`、`OccurredAt`、`SentAt`、`LastError`、`TraceId`、`RequestTraceId`。`Status`：`0=Pending`、`1=Processing`（已认领、有租约）、`2=Sent`、`3=Failed`（耗尽重试，等人工介入）—— **数值即库里的值**，改一次就等于把所有历史行解读错（有测试钉死）。所有时间列一律 `DateTime.UtcNow` 派生（Kind=Utc）：PG 侧是 `TIMESTAMPTZ`，Npgsql 拒绝写入 Kind=Unspecified。
-- **溯源两列（`TraceId` / `RequestTraceId`）只在入队那一刻取得**：投递器跑在后台作用域里，`Activity.Current` 是 `null`、请求上下文也早没了，**不存就是永久丢**。`TraceId` 来自 `Activity.Current?.TraceId`（OTel，dashboard 上给你的那个）；`RequestTraceId` 来自 **`IVivContext.TraceId`** —— 不是 `IHttpContextAccessor`：`Viv.Outbox` 是纯 `Microsoft.NET.Sdk` 看不到 ASP.NET Core，而 `VivContextMiddleware` 填的就是 `context.TraceIdentifier`，两者本就同源。**两个都存**是因为前者在 dashboard、后者在响应体与日志里，谁都能拿来反查同一行。无请求上下文时 `IVivContext.TraceId` 给的是**空串**，存成 `NULL` 而不是空串 —— 前者是「本来就没有」，后者在库里长得像「有但是空的」。两列也进了 `ClaimBatch` 的 `RETURNING`/`OUTPUT` 清单，认回来的行与库里的行一致。
+- **溯源两列（`TraceId` / `RequestTraceId`）只在入队那一刻取得**：投递器跑在后台作用域里，`Activity.Current` 是 `null`、请求上下文也早没了，**不存就是永久丢**。`TraceId` 来自 `Activity.Current?.TraceId`（OTel，dashboard 上给你的那个）；`RequestTraceId` 来自 **`IVivContext.TraceId`** —— 不是 `IHttpContextAccessor`：`Viv.Skirk.Outbox` 是纯 `Microsoft.NET.Sdk` 看不到 ASP.NET Core，而 `VivContextMiddleware` 填的就是 `context.TraceIdentifier`，两者本就同源。**两个都存**是因为前者在 dashboard、后者在响应体与日志里，谁都能拿来反查同一行。无请求上下文时 `IVivContext.TraceId` 给的是**空串**，存成 `NULL` 而不是空串 —— 前者是「本来就没有」，后者在库里长得像「有但是空的」。两列也进了 `ClaimBatch` 的 `RETURNING`/`OUTPUT` 清单，认回来的行与库里的行一致。
 - **⚠️ 给这张表加列必须补幂等 `ALTER`**：建表那段是 `IF OBJECT_ID(...) IS NULL` / `CREATE TABLE IF NOT EXISTS`，**对已存在的表整段不进**——只往 `CREATE TABLE` 里加列的话，已建过表的库永远是 `Invalid column name 'TraceId'`，而且是**首次入队才炸**。故两个 `.sql` 后面各跟一句幂等补列（SQL Server 走 `IF COL_LENGTH(...) IS NULL`，PG 走 `ADD COLUMN IF NOT EXISTS`）。`OutboxSqlTests.Columns` 是建表脚本与认领 SQL 两条一致性断言共同遍历的清单，**加列时不同步加进去那两条断言对新列整个是空的**。
 - **`EventType` 存 `FullName` 而不是程序集限定名**：AQN 里带着程序集版本号，一次发版就会让库里旧行的类型解析不出来。解析走进程内静态索引（`TypeScanMagic.ScanTypes<NanaEvent>()`，先 `ForceLoadReferencedAssemblies()` —— 业务 Core 常是懒加载，不加载扫出来的事件类型是残缺的，表现成「库里的消息投递不出去」，很难查），`Type.GetType` 兜底。**解析不到 → 置 `Status=3` + Error 日志，绝不静默丢**（多半是 `EventType` 写错或程序集没加载）。
 - **`Payload` 是 `NanaEnvelope<T>` 的 JSON，自产自销**：由 Outbox 自己 `Serialize`、自己 `Deserialize`，**Wolverine 从头到尾看不到这个 Json**（重投时 Wolverine 才用**它自己的**序列化器把重建出的信封发上线）。因此完全不需要知道 Wolverine 的 `JsonSerializerOptions`，也就没有「选项漂移导致静默反序列化成默认值」的风险。选项固定成 `new JsonSerializerOptions(JsonSerializerDefaults.Web)`（camelCase + 大小写不敏感），由 `OutboxContractTests` 的 round-trip 钉住。**投递时 `MessageId` 从数据库列回填、覆盖 payload 里的值** —— 它是消费端 `nana:{ServiceName}:{EventType}:{MessageId}` 那把消费锁的去重键，必须活过重投。

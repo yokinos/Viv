@@ -1,8 +1,9 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Viv.Contracts;
-using Viv.Engine.Middleware;
-using Viv.Engine.Power;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.Middleware;
+using Viv.Engine.Hosting.Power;
 
 namespace Viv.Engine.Tests;
 

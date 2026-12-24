@@ -22,11 +22,11 @@ SSE、网关路由与限流、健康检查、指标读取。业务宿主只调 s
 
 | 不做的事 | 归属 |
 |---|---|
-| 具体数据库 / MQ / 缓存 / 长连接实现 | `Viv.Momo` / `Viv.Nana` + `Viv.Outbox` / `Viv.Redis` / `Viv.Kinna` |
+| 具体数据库 / MQ / 缓存 / 长连接实现 | `Viv.Momo` + 方言子模块 / `Viv.Nana` + 传输子模块 / `Viv.Skirk` / `Viv.Redis` / `Viv.Kinna` |
 | 业务鉴权策略 | 只注册 JwtBearer，控制器是否 `[Authorize]` 归业务 |
 | Aspire 宿主集成 | `AddServiceDefaults()` / `MapDefaultEndpoints()` 由宿主调，框架不引 Aspire |
 | Gateway 的路由 JSON | `VivGatewayRouteBuilder` 从 Aspire 服务发现生成，零手写 |
-| gRPC / MagicOnion 服务端本身 | `Viv.Keke`（Engine 只按 `KekeOption` 接线） |
+| gRPC / MagicOnion 服务端本身 | `Viv.Keke.Grpc` / `Viv.Keke.MagicOnion`（Engine 只按 `KekeOption` 接线） |
 
 完整传输链路文档见 [`docs/`](../../../docs/README.md)：`http-flow.md`、`ws-flow.md`、`sse-flow.md`、`rpc-flow.md`、`mq-flow.md`。
 
@@ -41,29 +41,19 @@ Viv.Engine/
 ├── VivModules.cs             模块描述符清单（顺序即装配顺序）
 ├── VivRegister.cs            各子系统注册（RegisterNana / RegisterDatabase / RegisterOutbox …）
 ├── VivEngineExtensions.cs    AddViv、VivAutofacRegister、DIOptions 扫描注册、代理挂载
-├── VivStartApiExtensions.cs      API 宿主：AddVivApi / RunVivApi
 ├── VivStartWorkerExtensions.cs   Worker 宿主：AddVivWorker / RunVivWorker
-├── VivStartGatewayExtensions.cs  网关宿主：AddVivGateway / RunVivGateway
 ├── VivAppBuilder.cs          第四种宿主：控制台 / WinForms / WPF
-├── VivGatewayRouteBuilder.cs 网关路由/集群生成（Aspire 服务发现 → YARP）
-├── Middleware/               RequestTrackMiddleware、VivContextMiddleware、ApiStartedMiddleware
-├── Power/                    RequestTokenResolver、InternalTrustGuard、VivForwardedHeaders、HotUpdateService
-├── Filter/                   VivExceptionFilterAttribute、VivApiResultFilterAttribute
-├── LocalEvents/              本地总线：LocalEventBus、事件分发器、Flush 触发点、Scope、AttemptListener
+├── Power/InternalTrustGuard.cs
+（API 启动 / 中间件 / 过滤器 / SSE 在 `Viv.Engine.Hosting`；网关启动与路由在 `Viv.Engine.Gateway`；信封在 `Viv.Engine.Abstractions`）
+├── LocalEvents/              本地总线：LocalEventBus、事件分发器、Scope、AttemptListener
 ├── UnitOfWork/               工作单元：MomoTransactionAdapter、UnitOfWorkManager、拦截器与注册期校验
 ├── Locking/                  分布式锁拦截器、DistributedLockAccessor、KeyTemplate、注册期校验
-├── RateLimit/                DistributedRateLimitMiddleware、IRateLimitCounter、RedisRateLimitCounter
-├── Sse/                      VivSseExtensions / Session / Writer / Options / Frame / Events
 ├── Metrics/VivMeter.cs       IVivMeter 实现：MeterListener 收账
 ├── HealthChecks/             DatabaseHealthCheck、RedisHealthCheck、MqttHealthCheck
 ├── HostedServices/           RedisPreheatHostedService、VivSagaTableInitializer
-├── Options/                  上表配置类型（VivOptions、EnvOptions、CorsOptions、VivGatewayOptions…）
-├── VivApiResult(.T).cs       统一响应信封、ApiResultCode
-├── VivRunDefine.cs           HTTP 状态码白名单 + 头名别名（指向 VivHeaderContract）
-├── FailDetector.cs           成功/失败唯一判定（UoW 与本地事件共用）
+├── Options/                  VivOptions、CorsOptions 等
 ├── ProxyPolicy.cs            接口代理 / 类代理分流判定
-├── DependencySelfCheck.cs    启动自检：像服务/仓储却没注册的类
-└── Web/                      欢迎页 / 网关页 / 404 页静态骨架 + 共享 css/js
+└── DependencySelfCheck.cs    启动自检：像服务/仓储却没注册的类
 ```
 
 | 类型 | 职责 | 生命周期 |

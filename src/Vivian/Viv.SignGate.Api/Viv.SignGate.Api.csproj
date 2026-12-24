@@ -9,7 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Viv.SignGate.Core\Viv.SignGate.Core.csproj" />
     <ProjectReference Include="..\Viv.SignGate.Proxy\Viv.SignGate.Proxy.csproj" />
-    <ProjectReference Include="..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
   </ItemGroup>
 

@@ -25,9 +25,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Banshee\Viv.Keke\Viv.Keke.csproj" />
-    <ProjectReference Include="..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
     <!-- 长连接推送框架层：连接表 / 租约 / 踢人 / 发送端口 -->
     <ProjectReference Include="..\..\Banshee\Viv.Kinna\Viv.Kinna.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Kinna.WebSockets\Viv.Kinna.WebSockets.csproj" />
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Viv.EventContracts\Viv.EventContracts.csproj" />
     <ProjectReference Include="..\Viv.Herta.Core\Viv.Herta.Core.csproj" />

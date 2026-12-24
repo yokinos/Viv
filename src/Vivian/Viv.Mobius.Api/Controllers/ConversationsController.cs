@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Viv.Contracts.Interface;
-using Viv.Engine.Sse;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.Sse;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
@@ -104,7 +105,7 @@ namespace Viv.Mobius.Api.Controllers
         /// <param name="conversationKey">会话标识</param>
         /// <returns>统一信封</returns>
         [HttpPost("{conversationKey:guid}/close")]
-        [ProducesResponseType(typeof(Viv.Engine.VivApiResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(VivApiResult), StatusCodes.Status200OK)]
         public async Task<IActionResult> CloseAsync(Guid conversationKey)
         {
             return await _conversations.CloseAsync(conversationKey);

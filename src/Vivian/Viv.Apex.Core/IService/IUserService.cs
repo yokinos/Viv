@@ -1,6 +1,6 @@
 ﻿using Viv.Apex.Core.Entity.Dto.User;
 using Viv.Elysia.Request;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Apex.Core.IService
 {

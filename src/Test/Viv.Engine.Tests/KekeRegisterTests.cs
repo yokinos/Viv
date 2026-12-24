@@ -1,12 +1,13 @@
 using MagicOnion.Server;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Viv.Engine.Options;
 using Viv.Keke;
 
 namespace Viv.Engine.Tests;
 
 /// <summary>
-/// MagicOnion 服务端装配被劈成两半：DI 半段在 <see cref="KekeRegister"/>（这里测），
+/// MagicOnion 服务端装配被劈成两半：DI 半段在 <see cref="VivRegister.RegisterKeke"/>（这里测），
 /// 端点映射半段在 <c>RunVivApi</c>（要有真实宿主管道，口径同 <see cref="VivAppBuilderTests"/> —— 同进程只允许起一次宿主）。
 /// 判据只有 <see cref="GrpcOptions.ServesMagicOnion"/> 一个，宿主不再自己读配置。
 ///
@@ -18,10 +19,13 @@ public class KekeRegisterTests
     private static IServiceCollection Register(KekeProtocol protocol)
     {
         var services = new ServiceCollection();
-        KekeRegister.Initialize(services, new KekeOptions
+        VivRegister.RegisterKeke(services, new VivOptions
         {
-            EnableHttp = false,
-            GrpcOption = new GrpcOptions { Protocol = protocol, Port = 7100 }
+            KekeOption = new KekeOptions
+            {
+                EnableHttp = false,
+                GrpcOption = new GrpcOptions { Protocol = protocol, Port = 7100 }
+            }
         });
         return services;
     }
@@ -46,7 +50,10 @@ public class KekeRegisterTests
     public void 没有GrpcOption时不装配MagicOnion()
     {
         var services = new ServiceCollection();
-        KekeRegister.Initialize(services, new KekeOptions { EnableHttp = true });
+        VivRegister.RegisterKeke(services, new VivOptions
+        {
+            KekeOption = new KekeOptions { EnableHttp = true }
+        });
 
         Assert.False(HasMagicOnion(services));
     }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Viv.Nana.Options;
 using Wolverine;
@@ -9,14 +10,17 @@ namespace Viv.Nana.Transport
     /// 预取与并发 / 连接与健康检查）翻译成具体 MQ 的 Wolverine 端点配置。
     ///
     /// 编排层（AddVivWolverine）只依赖本接口，不出现任何具体 MQ 的 API；
-    /// 新增第三种 MQ = 新增一个实现 + 在 <see cref="NanaTransportFactory"/> 注册。
+    /// 新增第三种 MQ = 新增一个实现 + 在 <see cref="NanaTransportCatalog"/> 注册。
     /// </summary>
-    internal interface INanaTransport
+    public interface INanaTransport
     {
         MqProvider Provider { get; }
 
         /// <summary>健康检查注册名（RabbitMQ 保持 "rabbitmq"，兼容现有探针/看板）</summary>
         string HealthCheckName { get; }
+
+        /// <summary>传输专属 DI（Pulsar 路由器 / 命名空间校验 / 信封发送器）</summary>
+        void RegisterServices(IServiceCollection services, NanaOptions options);
 
         /// <summary>连接配置（UseRabbitMq / UsePulsar + 自动预配）</summary>
         void Configure(WolverineOptions opts, NanaOptions options);

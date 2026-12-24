@@ -283,9 +283,9 @@ builder.Services.AddVivSignGate();
      ┌───────────┬───────────┼───────────┬────────────┐
      │           │           │           │            │
  ┌───▼───┐ ┌─────▼─────┐ ┌───▼───┐ ┌─────▼─────┐ ┌────▼────┐
- │ Momo  │ │   Nana    │ │ Redis │ │  Outbox   │ │  Kinna  │  Banshee 框架层
- │EF+Dao │ │Wolverine  │ │缓存/锁│ │ + Inbox   │ │ 长连接  │
- │多租户 │ │+RabbitMQ  │ │+会话  │ │  + Skirk  │ │         │
+ │ Momo  │ │   Nana    │ │ Redis │ │   Skirk   │ │  Kinna  │  Banshee 框架层
+ │EF+Dao │ │Wolverine  │ │缓存/锁│ │Outbox     │ │ 长连接  │
+ │多租户 │ │+传输子模块│ │+会话  │ │Inbox/任务 │ │         │
  └───────┘ └───────────┘ └───────┘ └───────────┘ └─────────┘
 ```
 
@@ -313,16 +313,30 @@ Viv/
 │   │   ├── Viv.Contracts/                    # 基础契约（IVivContext、IDependency、IDistributedLock、JWT 密钥解析…）
 │   │   ├── Viv.Delusion/                     # 工具：类型扫描、SafeMapper、加密、扩展
 │   │   ├── Viv.Aoi/                          # DI 桥接（VivLocator）+ 内置容器 Paradox
-│   │   ├── Viv.Engine/                       # 核心引擎：配置、AddViv、模块装配清单、启动扩展、网关路由、自检
+│   │   ├── Viv.Engine/                       # 核心引擎：配置、AddViv、Worker / 桌面宿主、本地事件、自检
+│   │   ├── Viv.Engine.Abstractions/          # 响应信封、FailDetector、EnvOptions
+│   │   ├── Viv.Engine.Hosting/               # API 宿主：AddVivApi、中间件、过滤器、SSE
+│   │   ├── Viv.Engine.Gateway/               # 网关宿主：YARP 路由与网关限流
 │   │   ├── Viv.Log/                          # Serilog / No-op + Seq
 │   │   ├── Viv.Momo/                         # EF Core + Dapper 混合、读写分离、多租户、建表
-│   │   ├── Viv.Nana/                         # Wolverine + RabbitMQ 发布订阅、Saga、MQTT
-│   │   ├── Viv.Outbox/                       # Outbox（事务性投递）+ Inbox（消费幂等）
-│   │   ├── Viv.Skirk/                        # 异步任务：入队、认领执行、进度、取消
+│   │   ├── Viv.Momo.SqlServer/               # SQL Server 方言与 EF provider
+│   │   ├── Viv.Momo.PostgreSQL/              # PostgreSQL 方言与 EF provider
+│   │   ├── Viv.Nana/                         # Wolverine 编排、本地队列、传输目录
+│   │   ├── Viv.Nana.RabbitMq/                # RabbitMQ 传输
+│   │   ├── Viv.Nana.Pulsar/                  # Pulsar 传输与租户路由
+│   │   ├── Viv.Nana.Mqtt/                    # MQTT 设备接入
+│   │   ├── Viv.Nana.Saga/                    # Saga 持久化
+│   │   ├── Viv.Skirk/                        # 发件箱 / Inbox / 异步任务门面
+│   │   ├── Viv.Skirk.Outbox/                 # Outbox（事务性投递）
+│   │   ├── Viv.Skirk.Inbox/                  # Inbox（消费幂等）
+│   │   ├── Viv.Skirk.AsyncTask/              # 异步任务：入队、认领执行、进度、取消
 │   │   ├── Viv.Redis/                        # 缓存 + 分布式锁（自动续期）
 │   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、二维码
-│   │   ├── Viv.Keke/                         # HTTP + gRPC 客户端/服务端、服务发现
+│   │   ├── Viv.Keke/                         # HTTP 客户端与身份头
+│   │   ├── Viv.Keke.Grpc/                    # gRPC 宿主与拦截器
+│   │   ├── Viv.Keke.MagicOnion/              # MagicOnion 过滤器
 │   │   ├── Viv.Kinna/                        # 长连接推送框架（连接表、Ack/Resync、限流）
+│   │   ├── Viv.Kinna.WebSockets/             # 原生 WebSocket 传输
 │   │   ├── Viv.Clockwork/                    # TickerQ 调度
 │   │   ├── Viv.Cli/                          # REPL + 命令自动发现
 │   │   └── Viv.Odette/                       # 源生成器基类
@@ -598,7 +612,7 @@ app.MapKinnaWebSocket<ChatHub>();         // 小程序
 ### 可观测性
 
 - **健康检查** — `/health`（全检查）、`/alive`（只判进程）
-- **指标** — Meter `Viv.Momo` / `Viv.Redis` / `Viv.Nana` / `Viv.Outbox` / `Viv.Kinna`；`IVivMeter` 提供进程内读数（给管理后台用）
+- **指标** — Meter `Viv.Momo` / `Viv.Redis` / `Viv.Nana` / `Viv.Outbox` / `Viv.Kinna`；`IVivMeter` 提供进程内读数（给管理后台用）。发件箱 meter 名仍是 `Viv.Outbox`
 - **链路追踪** — `ActivitySource: Viv`：`db.query`、`redis.command`、`mq.publish`；消费侧用 Wolverine 自带源
 - **慢查询** — `SlowQueryThresholdMs`（默认 1000，0 = 关），超阈值记 Warning
 

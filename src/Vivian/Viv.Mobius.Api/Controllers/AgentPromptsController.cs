@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Viv.Delusion.Generic;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;

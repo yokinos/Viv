@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Banshee\Viv.Keke\Viv.Keke.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Keke.MagicOnion\Viv.Keke.MagicOnion.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Log\Viv.Log.csproj" />
   </ItemGroup>
 

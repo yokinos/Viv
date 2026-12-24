@@ -14,7 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Viv.Elysia.Attributes;
 using Viv.Elysia.Interface;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Elysia.Tests
 {

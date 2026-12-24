@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using Viv.Contracts.Interface;
 using Viv.Contracts.Options;
 using Viv.Delusion.Magic;
-using Viv.Engine.Options;
+using Viv.Engine.Abstractions;
 using Viv.Log;
 using Viv.Mobius.Core.IService;
 

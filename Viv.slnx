@@ -6,17 +6,43 @@
     <Project Path="src/Banshee/Viv.Clockwork/Viv.Clockwork.csproj" Id="4c480410-df3f-44e5-b633-306470809d50" />
     <Project Path="src/Banshee/Viv.Contracts/Viv.Contracts.csproj" Id="144cfe27-7b72-44fc-84b5-75f5c445a624" />
     <Project Path="src/Banshee/Viv.Delusion/Viv.Delusion.csproj" Id="84932db9-d330-40dc-bd2c-e3f02aee6070" />
-    <Project Path="src/Banshee/Viv.Keke/Viv.Keke.csproj" />
-    <Project Path="src/Banshee/Viv.Engine/Viv.Engine.csproj" Id="be371f7c-f2e3-4fd5-b0f0-8122cc7c565c" />
-    <Project Path="src/Banshee/Viv.Odette/Viv.Odette.csproj" />
-    <Project Path="src/Banshee/Viv.Kinna/Viv.Kinna.csproj" Id="13cafd73-d458-40d8-8aaf-090e4bfe1823" />
     <Project Path="src/Banshee/Viv.Log/Viv.Log.csproj" Id="7d692cdd-d7df-4ad5-a468-c917fb419aef" />
-    <Project Path="src/Banshee/Viv.Momo/Viv.Momo.csproj" Id="51d56628-8714-42f2-bcb7-b7606977eb48" />
-    <Project Path="src/Banshee/Viv.Nana/Viv.Nana.csproj" Id="e894e65e-43a7-465b-8fb4-53e30e86eba2" />
-    <Project Path="src/Banshee/Viv.Outbox/Viv.Outbox.csproj" />
+    <Project Path="src/Banshee/Viv.Odette/Viv.Odette.csproj" />
     <Project Path="src/Banshee/Viv.Redis/Viv.Redis.csproj" Id="681e717d-013f-40c7-9bba-589b9ddf3629" />
     <Project Path="src/Banshee/Viv.Sandrone/Viv.Sandrone.csproj" Id="ba236dd9-a8cd-4150-bc58-16aea65e2704" />
+  </Folder>
+  <Folder Name="/src/Banshee/Engine/">
+    <Project Path="src/Banshee/Viv.Engine/Viv.Engine.csproj" Id="be371f7c-f2e3-4fd5-b0f0-8122cc7c565c" />
+    <Project Path="src/Banshee/Viv.Engine.Abstractions/Viv.Engine.Abstractions.csproj" />
+    <Project Path="src/Banshee/Viv.Engine.Hosting/Viv.Engine.Hosting.csproj" />
+    <Project Path="src/Banshee/Viv.Engine.Gateway/Viv.Engine.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/src/Banshee/Nana/">
+    <Project Path="src/Banshee/Viv.Nana/Viv.Nana.csproj" Id="e894e65e-43a7-465b-8fb4-53e30e86eba2" />
+    <Project Path="src/Banshee/Viv.Nana.RabbitMq/Viv.Nana.RabbitMq.csproj" />
+    <Project Path="src/Banshee/Viv.Nana.Pulsar/Viv.Nana.Pulsar.csproj" />
+    <Project Path="src/Banshee/Viv.Nana.Mqtt/Viv.Nana.Mqtt.csproj" />
+    <Project Path="src/Banshee/Viv.Nana.Saga/Viv.Nana.Saga.csproj" />
+  </Folder>
+  <Folder Name="/src/Banshee/Skirk/">
     <Project Path="src/Banshee/Viv.Skirk/Viv.Skirk.csproj" Id="facc2211-eebb-4c49-92d7-f06d3ceb99c3" />
+    <Project Path="src/Banshee/Viv.Skirk.Outbox/Viv.Skirk.Outbox.csproj" />
+    <Project Path="src/Banshee/Viv.Skirk.Inbox/Viv.Skirk.Inbox.csproj" />
+    <Project Path="src/Banshee/Viv.Skirk.AsyncTask/Viv.Skirk.AsyncTask.csproj" />
+  </Folder>
+  <Folder Name="/src/Banshee/Keke/">
+    <Project Path="src/Banshee/Viv.Keke/Viv.Keke.csproj" />
+    <Project Path="src/Banshee/Viv.Keke.Grpc/Viv.Keke.Grpc.csproj" />
+    <Project Path="src/Banshee/Viv.Keke.MagicOnion/Viv.Keke.MagicOnion.csproj" />
+  </Folder>
+  <Folder Name="/src/Banshee/Momo/">
+    <Project Path="src/Banshee/Viv.Momo/Viv.Momo.csproj" Id="51d56628-8714-42f2-bcb7-b7606977eb48" />
+    <Project Path="src/Banshee/Viv.Momo.SqlServer/Viv.Momo.SqlServer.csproj" />
+    <Project Path="src/Banshee/Viv.Momo.PostgreSQL/Viv.Momo.PostgreSQL.csproj" />
+  </Folder>
+  <Folder Name="/src/Banshee/Kinna/">
+    <Project Path="src/Banshee/Viv.Kinna/Viv.Kinna.csproj" Id="13cafd73-d458-40d8-8aaf-090e4bfe1823" />
+    <Project Path="src/Banshee/Viv.Kinna.WebSockets/Viv.Kinna.WebSockets.csproj" />
   </Folder>
   <Folder Name="/src/Test/">
     <Project Path="src/Test/Viv.Aoi.Tests/Viv.Aoi.Tests.csproj" />
@@ -27,7 +53,6 @@
     <Project Path="src/Test/Viv.Kinna.Tests/Viv.Kinna.Tests.csproj" />
     <Project Path="src/Test/Viv.Momo.Tests/Viv.Momo.Tests.csproj" Id="248fec67-3ed0-42ea-b2b1-fc65fdd4faa7" />
     <Project Path="src/Test/Viv.Nana.Tests/Viv.Nana.Tests.csproj" Id="b16aac01-c8a3-4e62-b95c-34cc7a5dc3fe" />
-    <Project Path="src/Test/Viv.Outbox.Tests/Viv.Outbox.Tests.csproj" />
     <Project Path="src/Test/Viv.Redis.Tests/Viv.Redis.Tests.csproj" Id="79277204-bbec-42bd-b773-8397dbd425e2" />
     <Project Path="src/Test/Viv.Sandrone.Tests/Viv.Sandrone.Tests.csproj" Id="2e5b8d7c-1a3f-4f6a-9c4b-8d2e1f0a5b6c" />
     <Project Path="src/Test/Viv.SignGate.Tests/Viv.SignGate.Tests.csproj" />

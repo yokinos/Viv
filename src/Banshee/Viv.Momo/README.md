@@ -37,10 +37,10 @@
 Viv.Momo/
 ├── Core/            MomoDatabase / MomoDatabaseContext、EFAppContext、工厂
 ├── Base/            DataAccessBase、DataAccessCacheBase（Cache-Aside，缓存走 Viv.Redis）
-├── Dialect/         ISqlDialect：PostgreSQL 与 SQL Server
+├── Dialect/         ISqlDialect 契约；实现分别在 Viv.Momo.PostgreSQL / Viv.Momo.SqlServer
+├── MomoProviderCatalog.cs  方言与 EF provider 登记处（子模块加载时注册）
 ├── DataFilter/      租户、软删除，以及按调用关掉的开关
 ├── Sync/            SchemaSynchronizer：扫实体、对比、出 DDL
-├── SqlServer/       T-SQL 解析，给分页补 OFFSET/FETCH
 ├── Converter/       表达式转 SQL
 ├── Interface/       IEntity、ITenant、ISoftDeleted、审计与缓存桶
 └── Options/         DatabaseOptions

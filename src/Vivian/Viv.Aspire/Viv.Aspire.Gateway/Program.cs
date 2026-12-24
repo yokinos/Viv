@@ -1,5 +1,5 @@
 using Viv.Aspire.ServiceDefaults;
-using Viv.Engine;
+using Viv.Engine.Gateway;
 
 namespace Viv.Aspire.Gateway;
 

@@ -9,6 +9,7 @@ using Viv.Contracts.Enums;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
+using Viv.Engine.Abstractions;
 using Viv.Engine.Locking;
 using Viv.Engine.Options;
 using Viv.Engine.Power;

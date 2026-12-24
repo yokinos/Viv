@@ -38,7 +38,7 @@ Viv.Kinna/
 ├── Hubs/                SignalR 基类：连接生命周期与 Ping/Ack/Resync
 ├── Dispatch/            推送流程：IKinnaPusher 产出计划，Dispatcher 执行
 ├── Ports/               宿主实现的端口（身份、准入、群成员、投递存储、在线态、踢人广播）
-├── WebSockets/          原生 WebSocket：端点、连接、注册表、协议翻译、分流发送器
+├── Connections/KinnaWebSocketPlugin.cs  原生 WS 插件登记处（实现在 Viv.Kinna.WebSockets）
 ├── Contracts/           协议契约：方法名、载荷、信封、Key、连接 Id
 ├── Metrics/             指标与标签常量
 └── Health/              连接数健康检查

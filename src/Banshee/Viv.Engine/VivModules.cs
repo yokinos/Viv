@@ -9,6 +9,7 @@ using Viv.Keke;
 using Viv.Kinna.Options;
 using Viv.Log;
 using Viv.Momo.Options;
+using Viv.Nana.Mqtt;
 using Viv.Nana.Options;
 using Viv.Outbox.Options;
 using Viv.Sandrone.Impl;
@@ -79,7 +80,6 @@ namespace Viv.Engine
             // 常驻项：没有配置开关，必须在模块循环之前 —— 指标 listener 要尽早挂上，
             // 它只收「起来之后」的测量，晚一步就丢一段
             services.AddSingleton<IVivMeter>(new Metrics.VivMeter());
-            services.AddSingleton<IVivContextProvider, DefaultVivContextProvider>();
             services.AddSingleton<IVivContextAccessor, VivContextAccessor>();
             services.AddScoped<IVivContext, VivContext>();
 
@@ -113,7 +113,8 @@ namespace Viv.Engine
         {
             if (module.Name != "Token") return module.Name;
 
-            return VivJwtBearerHelper.CanRegister(options.TokenOption) ? "Token(jwt)" : "Token(none)";
+            var token = options.TokenOption;
+            return token != null && !string.IsNullOrWhiteSpace(token.PublicKey) ? "Token(jwt)" : "Token(none)";
         }
 
         private static void LogSummary(List<string> enabled, List<string> skipped)

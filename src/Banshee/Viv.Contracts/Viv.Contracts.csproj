@@ -16,8 +16,4 @@
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <ProjectReference Include="..\Viv.Delusion\Viv.Delusion.csproj" />
-	</ItemGroup>
-
 </Project>

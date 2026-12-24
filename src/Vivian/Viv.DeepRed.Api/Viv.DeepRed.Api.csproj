@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Viv.DeepRed.Core\Viv.DeepRed.Core.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

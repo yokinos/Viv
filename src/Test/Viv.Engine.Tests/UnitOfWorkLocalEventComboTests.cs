@@ -5,6 +5,7 @@ using Viv.Contracts.Attributes;
 using Viv.Contracts.Events;
 using Viv.Contracts.Exceptions;
 using Viv.Contracts.Interface;
+using Viv.Engine.Abstractions;
 using Viv.Engine.LocalEvents;
 using Viv.Engine.UnitOfWork;
 using Viv.Fakes;

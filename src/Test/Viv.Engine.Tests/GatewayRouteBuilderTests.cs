@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Viv.Engine;
+using Viv.Engine.Gateway;
 
 namespace Viv.Engine.Tests;
 

@@ -10,7 +10,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Viv.Elysia.Attributes;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 using Viv.Entity.Enums;
 
 namespace Viv.Elysia.Tests

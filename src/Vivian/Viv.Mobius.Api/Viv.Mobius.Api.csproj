@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Viv.Mobius.Core\Viv.Mobius.Core.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
   </ItemGroup>
 

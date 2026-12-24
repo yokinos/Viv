@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Viv.Apex.Core\Viv.Apex.Core.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Viv.Apex.Proxy\Viv.Apex.Proxy.csproj" />
   </ItemGroup>

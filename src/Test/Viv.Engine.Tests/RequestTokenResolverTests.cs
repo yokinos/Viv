@@ -4,7 +4,8 @@ using Viv.Contracts;
 using Viv.Contracts.Models;
 using Viv.Contracts.Options;
 using Viv.Delusion;
-using Viv.Engine.Power;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.Power;
 
 namespace Viv.Engine.Tests;
 

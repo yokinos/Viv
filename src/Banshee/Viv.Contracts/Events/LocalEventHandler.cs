@@ -23,7 +23,7 @@ namespace Viv.Contracts.Events
     ///
     /// 一个类只能订阅一个事件（C# 单继承），要订阅多个就直接实现 <see cref="IVivLocalEventHandler{TEvent}"/>。
     ///
-    /// 基类不提供 Logger / Context 属性：Viv.Contracts 只引用 Viv.Delusion，未引用 Viv.Log，
+    /// 基类不提供 Logger / Context 属性：Viv.Contracts 不引用 Viv.Log，
     /// 带上 ILoggerContract 就得给契约层加包引用。处理器需要什么直接构造注入即可。
     ///
     /// 无需任何特性，启动时按接口自动扫描注册。

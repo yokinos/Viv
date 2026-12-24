@@ -8,6 +8,8 @@
     <!-- MomoMetrics 的仪表与 Record* 是 internal（照 NanaMetrics / OutboxMetrics 的做法），
          单元测试要直接读仪表名、并用 MeterListener 观察，同 Viv.Redis -->
     <InternalsVisibleTo Include="Viv.Momo.Tests" />
+    <InternalsVisibleTo Include="Viv.Momo.SqlServer" />
+    <InternalsVisibleTo Include="Viv.Momo.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
@@ -15,11 +17,8 @@
     <PackageReference Include="Dapper.SqlBuilder" />
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
-    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" />
     <PackageReference Include="Npgsql" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
-    <PackageReference Include="System.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
   </ItemGroup>
 
   <ItemGroup>

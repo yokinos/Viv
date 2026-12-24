@@ -11,7 +11,6 @@ using Viv.Kinna.Health;
 using Viv.Kinna.Hubs;
 using Viv.Kinna.Options;
 using Viv.Kinna.Ports;
-using Viv.Kinna.WebSockets;
 using Viv.Log;
 
 namespace Viv.Kinna.Extensions
@@ -53,20 +52,8 @@ namespace Viv.Kinna.Extensions
             // 两套传输共用同一个端口，不会出现换客户端就绕过限制的情况
             services.TryAddScoped<IKinnaAdmission<THub>, KinnaIdentityAdmission<THub>>();
 
-            // 原生 WebSocket 的连接表与组表。没配 WebSocketPath 时也会建出来，
-            // 只是没人往里登记，发送器分流时全部落到 SignalR 那一侧（关掉 SignalR 时直接丢弃）
-            services.TryAddSingleton<KinnaWebSocketRegistry<THub>>(sp =>
-            {
-                var options = sp.GetRequiredService<KinnaHubSetup<THub>>().Options;
-
-                return new KinnaWebSocketRegistry<THub>(
-                    options.WebSocketQueueCapacity,
-                    new KinnaWebSocketTimeouts(
-                        options.WebSocketCloseTimeout,
-                        options.WebSocketTerminateGrace,
-                        options.WebSocketShutdownGrace),
-                    sp.GetService<TimeProvider>());
-            });
+            KinnaWebSocketPlugin.EnsureLoaded();
+            KinnaWebSocketPlugin.Current?.AddServices<THub>(services);
 
             services.TryAddSingleton<IKinnaSession<THub>>(sp =>
             {
@@ -78,12 +65,12 @@ namespace Viv.Kinna.Extensions
                     ? new KinnaClientSender<THub>(sp.GetRequiredService<IHubContext<THub>>())
                     : NoopKinnaClientSender.Instance;
 
+                var sender = KinnaWebSocketPlugin.Current?.CreateSender<THub>(sp, signalr, options.EnableSignalR)
+                    ?? signalr;
+
                 return new KinnaSession<THub>(
                     new KinnaConnectionPool(typeof(THub).Name, sp.GetService<TimeProvider>()),
-                    new CompositeKinnaClientSender<THub>(
-                        sp.GetRequiredService<KinnaWebSocketRegistry<THub>>(),
-                        signalr,
-                        options.EnableSignalR),
+                    sender,
                     new KinnaKeys(options.Prefix),
                     options);
             });

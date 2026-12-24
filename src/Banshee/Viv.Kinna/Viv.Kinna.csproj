@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Viv.Kinna.Tests" />
+    <InternalsVisibleTo Include="Viv.Kinna.WebSockets" />
   </ItemGroup>
 
 </Project>

@@ -1,7 +1,7 @@
 # Viv.Nana
 
 消息与异步事件层。基于 Wolverine，对外提供三种事件通道：跨进程 MQ（`NanaEvent`）、进程内本地队列（`NanaLocalEvent`）、以及配套的 Saga 持久化与 MQTT 设备接入。
-与写库需要原子时的事件走 `Viv.Outbox`（事务性发件箱 / Inbox），Nana 核心不负责消息落地与补发；Saga 状态另由 EF 存在独立 saga 库。
+与写库需要原子时的事件走 `Viv.Skirk.Outbox`（事务性发件箱），Inbox 在 `Viv.Skirk.Inbox`。Nana 核心不负责消息落地与补发；Saga 状态另由 EF 存在独立 saga 库（`Viv.Nana.Saga`）。
 
 **目录**：[定位与边界](#1-定位与边界) · [代码结构](#2-代码结构) · [三条事件通道](#3-三条事件通道) ·
 [发送](#4-发送) · [消费](#5-消费) · [本地队列与本地总线](#6-本地队列与本地总线) ·
@@ -19,7 +19,7 @@ Saga 状态持久化、MQTT 设备接入。
 
 | 不做的事 | 原因 |
 |---|---|
-| 不与数据库事务绑定 | 那是 `IVivOutbox`（`Viv.Outbox`）的职责：入队与业务写同事务、后台投递器发出 |
+| 不与数据库事务绑定 | 那是 `IVivOutbox`（`Viv.Skirk.Outbox`）的职责：入队与业务写同事务、后台投递器发出 |
 | 不存消息 / 不做消息补发 | MQ 是 at-most 投递视角下的通道，离线补数据靠发件箱表或业务库；Kinna 也只记水位 |
 | 不定义业务 topic / 机器标识 | MQTT 只封装连接、发布、订阅机制，topic 结构与载荷归业务 |
 | 不维护消息顺序 | 同一队列内的顺序只在单消费者、单并行时成立；默认配置为吞吐优化会打散 |
@@ -32,17 +32,11 @@ Saga 使用 Wolverine 原生模型（`saga 类本身 = 持久化状态`），Nan
 ## 2. 代码结构
 
 ```
-Viv.Nana/
-├── Options/         NanaOptions、RabbitMqOptions、PulsarOptions、MqttOptions
-├── Core/            发布器（NanaEventPublisher）、Wolverine 装配（AddVivWolverine）、VivRequeueException
-├── Transport/       传输适配层：INanaTransport、NanaTransportFactory、RabbitMq/、Pulsar/
-├── Local/           本地队列事件：NanaLocalEvent、本地发布器 / 消费者
-├── Saga/            VivSagaState、VivSagaDbContext、VivSagaTableCreator
-├── Mqtt/            IMqttClientService、MqttConnection、订阅表、topic 匹配
-├── NanaEnvelope.cs  信封（MessageId / Context / DelaySecond / ReDeliverCount / CreatedAt）
-├── VivConsumer.cs   跨进程消费者基类
-├── ConsumerTopology.cs / NanaConsumerAttribute.cs
-└── NanaMetrics.cs
+Viv.Nana/                  编排、信封、消费者、本地队列、传输目录
+Viv.Nana.RabbitMq/         RabbitMQ 适配器与健康检查
+Viv.Nana.Pulsar/           Pulsar 适配器、租户路由、命名空间校验
+Viv.Nana.Mqtt/             MQTT 连接与订阅
+Viv.Nana.Saga/             VivSagaState、VivSagaDbContext、建表、Wolverine EF 接线
 ```
 
 | 类型 | 职责 | 生命周期 |
@@ -148,7 +142,7 @@ public sealed class OrderPaidConsumer : VivConsumer<OrderPaidEvent>
 ### 5.3 延迟重投与去重
 
 - `RedeliverAsync(envelope, delay)`：`ReDeliverCount >= RetryCount` 丢弃；否则计数 +1、`DelaySecond` 写入原信封经 MQ 延迟投递，原消息 ACK。传输失败抛异常（原消息未 ACK，由 Wolverine 重试）。
-- 去重三件套：Redis 消费锁（同服务多副本只进一次）、`MessageId`（Outbox 重投靠它认同一件事）、可选 `IVivInbox`（`Viv.Outbox`，与业务写同事务的幂等表，`msg:` 消息级 / `biz:` 业务级）。业务键幂等仍需调用方自拼。
+- 去重三件套：Redis 消费锁（同服务多副本只进一次）、`MessageId`（Outbox 重投靠它认同一件事）、可选 `IVivInbox`（`Viv.Skirk.Inbox`，与业务写同事务的幂等表，`msg:` 消息级 / `biz:` 业务级）。业务键幂等仍需调用方自拼。
 
 ---
 
@@ -254,5 +248,5 @@ Meter 名 **`Viv.Nana`**（Aspire ServiceDefaults 自动挂 OTel）：
 
 ## 13. 测试
 
-`src/Test/Viv.Nana.Tests`（含 `MqttTests`、`VivConsumerTests`、`NanaEventPublisherTests`、`Pulsar*`、`RabbitIntegrationTests`、`VivSaga*` 等）与 `src/Test/Viv.Outbox.Tests`（发件箱 / Inbox / 投递器）。
+`src/Test/Viv.Nana.Tests`（含 `MqttTests`、`VivConsumerTests`、`NanaEventPublisherTests`、`Pulsar*`、`RabbitIntegrationTests`、`VivSaga*` 等）与 `src/Test/Viv.Skirk.Tests`（发件箱 / Inbox / 投递器，以及异步任务）。
 集成测试按需起容器（`DockerFactAttribute`）；`InternalsVisibleTo` 打开了 `Viv.Nana.Tests`。

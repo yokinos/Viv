@@ -4,7 +4,6 @@ using Viv.Contracts.Interface;
 using Viv.Contracts.Models;
 using Viv.Delusion.Magic;
 using Viv.Delusion.Security;
-using Viv.Engine;
 using Viv.Entity.Database.Herta;
 using Viv.Entity.Enums;
 using Viv.Herta.Core.Entity.Dto.Account;
@@ -13,6 +12,7 @@ using Viv.Herta.Core.IRepository;
 using Viv.Herta.Core.IService;
 using Viv.SignGate.Proxy.Clients;
 using Viv.SignGate.Proxy.Contracts;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Herta.Core.Service
 {

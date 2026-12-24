@@ -22,6 +22,8 @@
          拦截器本身需要构造 ClientInterceptorContext / ServerCallContext，样板远多于逻辑，
          暂不覆盖 —— 真正的安全边界在 VivIdentityValidator。 -->
     <ProjectReference Include="..\..\Banshee\Viv.Keke\Viv.Keke.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Keke.Grpc\Viv.Keke.Grpc.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Keke.MagicOnion\Viv.Keke.MagicOnion.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Contracts\Viv.Contracts.csproj" />
   </ItemGroup>
 

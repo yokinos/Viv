@@ -6,7 +6,7 @@ using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.IService;
 using Viv.Contracts.Interface;
 using Viv.Elysia.Request;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Apex.Core.Service
 {

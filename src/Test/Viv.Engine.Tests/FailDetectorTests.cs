@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Viv.Delusion;
-using Viv.Engine.LocalEvents;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.LocalEvents;
 
 namespace Viv.Engine.Tests;
 

@@ -8,11 +8,8 @@ using Viv.Log;
 using Viv.Nana.Local;
 using Viv.Nana.Options;
 using Viv.Nana.Transport;
-using Viv.Nana.Transport.Pulsar;
 using Wolverine;
-using Wolverine.EntityFrameworkCore;
 using Wolverine.ErrorHandling;
-using Wolverine.Persistence;
 
 namespace Viv.Nana.Core
 {
@@ -40,33 +37,15 @@ namespace Viv.Nana.Core
             typeof(IVivInbox)
         ];
 
-        public static IServiceCollection AddVivWolverine(this IServiceCollection services, NanaOptions nanaOptions, List<Type>? sagaTypes, IReadOnlyList<Type>? extraServiceLocationTypes = null)
+        public static IServiceCollection AddVivWolverine(this IServiceCollection services, NanaOptions nanaOptions, List<Type>? sagaTypes, IReadOnlyList<Type>? extraServiceLocationTypes = null, Action<WolverineOptions>? configureWolverine = null)
         {
             // 实例标识要在 opts 配置闭包读它之前定下来：广播地址名（{EventName}Queue/Subscription.{Service}.{InstanceId}）
             // 在这个闭包里生成，晚一步就会用上默认推导值。
             NanaRegister.SetInstanceId(nanaOptions.InstanceId);
 
-            // 传输适配器与 Pulsar 租户路由在注册期定下来：路由的 AllTargets 决定订阅/发送端点拓扑，
-            // 而 Wolverine 的端点 API 收的是启动期写死的 topic 字符串，不能在运行期才枚举。
-            var transport = NanaTransportFactory.Create(nanaOptions);
-            IPulsarTenantRouter? pulsarRouter = null;
-            if (transport.Provider == MqProvider.Pulsar)
-            {
-                PulsarTopology.ValidateOptions(nanaOptions.Pulsar);
-                pulsarRouter = PulsarTenantRouterFactory.Create(nanaOptions);
-                PulsarTopology.ValidateTargets(pulsarRouter.AllTargets, nameof(IPulsarTenantRouter));
-                // 发布器（Scoped）注入同一实例，按信封上下文解析目标命名空间
-                services.AddSingleton(pulsarRouter);
-
-                // 启动期命名空间校验：注册在 AddWolverine 之前 → 先于 Wolverine 监听器启动；
-                // 缺失命名空间时抛异常中止宿主启动，避免运行期循环刷 Namespace not found。
-                // AdminUrl 未配时校验器自身跳过并记 Warning（不阻塞没配管理地址的宿主）。
-                var routerForValidation = pulsarRouter;
-                services.AddSingleton<IHostedService>(sp => new PulsarNamespaceStartupValidator(
-                    nanaOptions,
-                    routerForValidation,
-                    sp.GetService<ILoggerContract>()));
-            }
+            // 传输适配器在注册期定下来：子模块把工厂登记进目录，父模块不引用具体 MQ。
+            var transport = NanaTransportCatalog.Create(nanaOptions);
+            transport.RegisterServices(services, nanaOptions);
 
             services.AddWolverine(opts =>
             {
@@ -190,15 +169,7 @@ namespace Viv.Nana.Core
                     .Then
                     .MoveToErrorQueue();
 
-                // 5) EF Saga 持久化（SagaConnectionString 已配且扫到 saga 类型才启用）
-                if (sagaTypes is { Count: > 0 })
-                {
-                    // Lightweight = 无 durable outbox：saga 状态变更直接走 DbContext 事务，
-                    // 不要求数据库消息持久化（Eager 默认会要求，导致 "not using Database backed message persistence"）。
-                    opts.UseEntityFrameworkCoreTransactions(TransactionMiddlewareMode.Lightweight);
-                    foreach (var sagaType in sagaTypes)
-                        opts.Discovery.IncludeType(sagaType);
-                }
+                configureWolverine?.Invoke(opts);
             });
 
             return services;

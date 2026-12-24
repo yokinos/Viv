@@ -8,7 +8,6 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Viv.Contracts.Interface;
-using Viv.Engine;
 using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
 using Viv.EventContracts.Mobius;
@@ -20,6 +19,7 @@ using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Model.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Mobius.Core.Service
 {

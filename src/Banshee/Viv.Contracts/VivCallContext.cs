@@ -1,5 +1,5 @@
+using System;
 using System.Threading;
-using Viv.Delusion.Magic;
 
 namespace Viv.Contracts
 {
@@ -54,7 +54,7 @@ namespace Viv.Contracts
                     return current;
                 }
 
-                current = IdMagic.NextIdString();
+                current = NextHolderId();
                 _holderId.Value = current;
                 return current;
             }
@@ -73,10 +73,16 @@ namespace Viv.Contracts
         /// </summary>
         public static string GenerateHolderId()
         {
-            var id = IdMagic.NextIdString();
+            var id = NextHolderId();
             _holderId.Value = id;
             return id;
         }
+
+        /// <summary>
+        /// 契约层自己的持有者 Id。这里拿不到容器，也不能反向依赖 Delusion 的雪花门面，
+        /// 所以用 Guid：唯一性足够当锁持有者身份，格式也不被调用方解析。
+        /// </summary>
+        private static string NextHolderId() => Guid.NewGuid().ToString("N");
 
         /// <summary>
         /// 重置 holderId（丢弃当前值，重新生成一个）。

@@ -38,6 +38,7 @@
     <PackageVersion Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.117.0" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.6" />
     <PackageVersion Include="System.Data.SqlClient" Version="4.9.1" />
     <!-- ── Redis ──────────────────────────────────────────── -->
     <PackageVersion Include="Aspire.StackExchange.Redis" Version="13.6.0" />

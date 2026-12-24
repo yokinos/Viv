@@ -7,9 +7,8 @@ using Viv.Contracts.Interface;
 using Viv.Contracts.Models;
 using Viv.Log;
 using Viv.Nana.Options;
-using Viv.Nana.Transport.Pulsar;
+using Viv.Nana.Transport;
 using Wolverine;
-using Wolverine.Pulsar;
 
 namespace Viv.Nana.Core
 {
@@ -26,23 +25,22 @@ namespace Viv.Nana.Core
         private readonly ILoggerContract _logger;
         private readonly MqProvider _provider;
         private readonly VivConnType _connType;
-        private readonly IPulsarTenantRouter? _pulsarRouter;
+        private readonly INanaEnvelopeSender _sender;
 
         public NanaEventPublisher(
             IVivContext context,
             IMessageBus bus,
             ILoggerContract logger,
             IOptions<NanaOptions>? options = null,
-            IPulsarTenantRouter? pulsarRouter = null)
+            INanaEnvelopeSender? sender = null)
         {
             _context = context;
             _bus = bus;
             _logger = logger;
             // 可选依赖：DI 注册了按 NanaOptions.Provider 走对应传输；单测手写构造（不传）回退 RabbitMQ，与改动前一致。
-            // Pulsar 的路由器只在 Provider=Pulsar 时注册，RabbitMQ 宿主解析不到 → 走默认值 null。
             _provider = options?.Value.Provider ?? MqProvider.RabbitMq;
             _connType = _provider == MqProvider.Pulsar ? VivConnType.Pulsar : VivConnType.RabbitMQ;
-            _pulsarRouter = pulsarRouter;
+            _sender = sender ?? new RabbitMqEnvelopeSender();
         }
 
         public async ValueTask<bool> PublishAsync<T>(T content, CancellationToken cancellationToken = default) where T : NanaEvent
@@ -188,42 +186,10 @@ namespace Viv.Nana.Core
         }
 
         /// <summary>
-        /// 真正把信封交给 Wolverine：
-        /// RabbitMQ 走按消息类型的静态路由（fanout exchange）与原生调度；
-        /// Pulsar 按 <see cref="IPulsarTenantRouter"/> 从信封上下文解析物理命名空间，用
-        /// <c>EndpointFor(topicPath)</c> 指定目标端点（不能走无目标的 PublishAsync，会把同一条事件扇出到所有目标），
-        /// 延迟重投用 <c>DeliveryOptions.ScheduleDelay</c>（Pulsar DeliverAfter，Shared 订阅由 broker 延迟投递）。
+        /// 真正把信封交给当前传输。RabbitMQ 走静态 fanout 路由；Pulsar 由子模块发送器按租户路由指定端点。
         /// </summary>
-        private async ValueTask SendCoreAsync<T>(NanaEnvelope<T> message, TimeSpan? delay) where T : NanaEvent
-        {
-            if (_provider == MqProvider.Pulsar)
-            {
-                var router = _pulsarRouter
-                    ?? throw new InvalidOperationException(
-                        "Provider = Pulsar 但未注入 IPulsarTenantRouter：AddVivWolverine 未完成配置");
-
-                var target = router.Resolve(new PulsarRouteContext(typeof(T), message.Context));
-
-                // 端点名不是 Pulsar 原生 topic 路径，而是 Wolverine 的端点 URI：
-                // pulsar://persistent/{tenant}/{namespace}/{topic}（实测 6.42 的 EndpointName 就是这个形状）
-                var endpointName = PulsarEndpointUri
-                    .PersistentTopic(target.Tenant, target.Namespace, NanaRegister.GetPulsarTopicName(typeof(T)))
-                    .ToString();
-                var endpoint = _bus.EndpointFor(endpointName);
-
-                if (delay.HasValue)
-                    await endpoint.SendAsync(message, new DeliveryOptions { ScheduleDelay = delay.Value }).ConfigureAwait(false);
-                else
-                    await endpoint.SendAsync(message).ConfigureAwait(false);
-
-                return;
-            }
-
-            if (delay.HasValue)
-                await _bus.ScheduleAsync(message, delay.Value).ConfigureAwait(false);
-            else
-                await _bus.PublishAsync(message).ConfigureAwait(false);
-        }
+        private ValueTask SendCoreAsync<T>(NanaEnvelope<T> message, TimeSpan? delay) where T : NanaEvent
+            => _sender.SendAsync(_bus, message, delay);
 
         private VivConnectionException WrapMqException(string message, Exception ex)
         {

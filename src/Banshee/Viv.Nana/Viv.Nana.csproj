@@ -6,17 +6,14 @@
 
   <ItemGroup>
     <PackageReference Include="WolverineFx" />
-    <PackageReference Include="WolverineFx.RabbitMQ" />
-    <PackageReference Include="WolverineFx.Pulsar" />
-    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
-    <PackageReference Include="DotPulsar" />
-    <PackageReference Include="MQTTnet" />
-    <PackageReference Include="MQTTnet.Extensions.ManagedClient" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Viv.Nana.Tests" />
+    <InternalsVisibleTo Include="Viv.Nana.RabbitMq" />
+    <InternalsVisibleTo Include="Viv.Nana.Pulsar" />
+    <InternalsVisibleTo Include="Viv.Nana.Saga" />
   </ItemGroup>
 
   <ItemGroup>

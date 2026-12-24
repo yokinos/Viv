@@ -1,6 +1,6 @@
 # MQ 事件链路（发送 / 消费）
 
-消息层是 `Viv.Nana`（传输：RabbitMQ / Pulsar，经 Wolverine 落地）+ `Viv.Outbox`（事务性发件箱 / 收件箱）。
+消息层是 `Viv.Nana`（传输子模块：`Viv.Nana.RabbitMq` / `Viv.Nana.Pulsar`，经 Wolverine 落地）+ `Viv.Skirk.Outbox` / `Viv.Skirk.Inbox`（事务性发件箱 / 收件箱）。
 文档先给全貌，再拆「发送 → Outbox → 消费 → 去重」四段。本地队列 / 本地总线见 §7。
 
 ## 1. 三条事件通道
@@ -210,11 +210,11 @@ sequenceDiagram
 |---|---|
 | 信封 / 事件基类 | `src/Banshee/Viv.Nana/NanaEnvelope.cs`、`NanaEvent.cs`、`SubscribeResult.cs`、`ConsumerTopology.cs`、`NanaConsumerAttribute.cs` |
 | 发布 | `src/Banshee/Viv.Nana/IVivEventPublisher.cs`、`Core/NanaEventPublisher.cs` |
-| 传输适配 | `src/Banshee/Viv.Nana/Transport/INanaTransport.cs`、`NanaTransportFactory.cs`、`RabbitMq/RabbitMqTransportAdapter.cs`、`Pulsar/PulsarTransportAdapter.cs` |
+| 传输适配 | `src/Banshee/Viv.Nana/Transport/INanaTransport.cs`、`NanaTransportCatalog.cs`、`src/Banshee/Viv.Nana.RabbitMq/RabbitMqTransportAdapter.cs`、`src/Banshee/Viv.Nana.Pulsar/PulsarTransportAdapter.cs` |
 | 注册 / 拓扑 / 重试 | `src/Banshee/Viv.Nana/NanaRegister.cs`、`Core/VivWolverineConfigurationExtensions.cs` |
 | 消费 | `src/Banshee/Viv.Nana/VivConsumer.cs`、`VivConsumerDependency.cs`、`ConsumerUnitOfWork.cs`、`Core/VivRequeueException.cs` |
 | 本地事件 | `src/Banshee/Viv.Nana/Local/*`、`src/Banshee/Viv.Engine/LocalEvents/*` |
-| Outbox | `src/Banshee/Viv.Outbox/IVivOutbox.cs`、`Core/OutboxStore.cs`、`OutboxCommitObserver.cs`、`OutboxSignal.cs`、`OutboxDispatcher.cs`、`OutboxWorker.cs`、`OutboxRepository.cs`、`OutboxEnvelopeSenderFactory.cs`、`Core/IOutboxEnvelopeSender.cs` |
-| Inbox | `src/Banshee/Viv.Outbox/Core/InboxStore.cs`、`InboxRepository.cs`、`InboxRegister.cs`、`Options/InboxOptions.cs` |
+| Outbox | `src/Banshee/Viv.Skirk.Outbox/IVivOutbox.cs`、`Core/OutboxStore.cs`、`OutboxCommitObserver.cs`、`OutboxSignal.cs`、`OutboxDispatcher.cs`、`OutboxWorker.cs`、`OutboxRepository.cs`、`OutboxEnvelopeSenderFactory.cs`、`Core/IOutboxEnvelopeSender.cs` |
+| Inbox | `src/Banshee/Viv.Skirk.Inbox/Core/InboxStore.cs`、`InboxRepository.cs`、`InboxRegister.cs`、`Options/InboxOptions.cs` |
 | 装配 | `src/Banshee/Viv.Engine/VivRegister.cs`（`RegisterNana` / `RegisterOutbox` / `RegisterInbox`） |
-| 测试 | `src/Test/Viv.Outbox.Tests/*`、`src/Test/Viv.Nana.Tests/*` |
+| 测试 | `src/Test/Viv.Skirk.Tests/*`（发件箱 / Inbox）、`src/Test/Viv.Nana.Tests/*` |

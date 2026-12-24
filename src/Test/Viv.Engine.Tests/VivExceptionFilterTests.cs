@@ -7,7 +7,8 @@ using Microsoft.Extensions.Hosting;
 using Viv.Contracts.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Delusion.Extension;
-using Viv.Engine.Filter;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.Filter;
 using Viv.Fakes;
 
 namespace Viv.Engine.Tests;

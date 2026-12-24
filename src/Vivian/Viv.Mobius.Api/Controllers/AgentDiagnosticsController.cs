@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Viv.Engine.Abstractions;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
@@ -84,7 +85,7 @@ namespace Viv.Mobius.Api.Controllers
         /// <param name="profileKey">要清缓存的档位键</param>
         /// <returns>统一信封</returns>
         [HttpPost("refresh")]
-        [ProducesResponseType(typeof(Viv.Engine.VivApiResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(VivApiResult), StatusCodes.Status200OK)]
         public IActionResult Refresh([FromQuery] string? agentKey, [FromQuery] string? profileKey)
         {
             return _diagnostics.Refresh(agentKey, profileKey);

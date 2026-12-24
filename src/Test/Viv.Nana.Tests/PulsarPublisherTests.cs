@@ -70,7 +70,7 @@ namespace Viv.Nana.Tests
                 bus,
                 new RecordingLogger(),
                 Microsoft.Extensions.Options.Options.Create(options),
-                new DefaultPulsarTenantRouter(options));
+                new PulsarEnvelopeSender(new DefaultPulsarTenantRouter(options)));
 
             return (publisher, bus, busProxy, endpoint, context);
         }
@@ -173,7 +173,7 @@ namespace Viv.Nana.Tests
                 bus,
                 new RecordingLogger(),
                 Microsoft.Extensions.Options.Options.Create(options),
-                new DefaultPulsarTenantRouter(options));
+                new PulsarEnvelopeSender(new DefaultPulsarTenantRouter(options)));
 
             var ex = await Assert.ThrowsAsync<VivConnectionException>(
                 async () => await publisher.PublishAsync(new TestApexEvent()));

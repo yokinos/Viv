@@ -178,9 +178,12 @@ namespace Viv.Nana.Tests
             using var listener = ListenSpans(spans);
             var (pub, _) = CapturingPublisher();
 
+            // 监听器是进程级的：并行测试里别的发布也会往 spans 里塞。
+            // 用本测试自己的父 span 把「这一次发布」从别人的 mq.publish 里挑出来。
+            using var parent = new Activity("nana.publish.span").Start();
             await pub.PublishAsync(new TestApexEvent { Payload = "x" });
 
-            var span = Assert.Single(spans);
+            var span = Assert.Single(Snapshot(spans), s => s.ParentSpanId == parent.SpanId);
 
             Assert.Equal(VivTracing.SourceName, span.Source.Name);
             Assert.Equal("mq.publish", span.DisplayName);
@@ -198,9 +201,10 @@ namespace Viv.Nana.Tests
             using var listener = ListenSpans(spans);
             var (pub, _) = CapturingPublisher();
 
+            using var parent = new Activity("nana.publish.delay.span").Start();
             await pub.PublishDelayAsync(TimeSpan.FromSeconds(15), new TestApexEvent { Payload = "x" });
 
-            var span = Assert.Single(spans);
+            var span = Assert.Single(Snapshot(spans), s => s.ParentSpanId == parent.SpanId);
             Assert.Equal("mq.publish", span.DisplayName);
             Assert.Equal(15000d, Assert.IsType<double>(span.GetTagItem("delay.ms")));
         }
@@ -219,7 +223,7 @@ namespace Viv.Nana.Tests
             using var parent = new Activity("http.request").Start();
             await pub.PublishAsync(new TestApexEvent { Payload = "x" });
 
-            var span = Assert.Single(spans);
+            var span = Assert.Single(Snapshot(spans), s => s.ParentSpanId == parent.SpanId);
 
             Assert.Equal(parent.TraceId.ToString(), span.TraceId.ToString());
             Assert.Equal(parent.SpanId.ToString(), span.ParentSpanId.ToString());
@@ -238,11 +242,19 @@ namespace Viv.Nana.Tests
             {
                 ShouldListenTo = source => source.Name == VivTracing.SourceName,
                 Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-                ActivityStopped = spans.Add,
+                ActivityStopped = activity =>
+                {
+                    lock (spans) spans.Add(activity);
+                },
             };
 
             ActivitySource.AddActivityListener(listener);
             return listener;
+        }
+
+        private static Activity[] Snapshot(List<Activity> spans)
+        {
+            lock (spans) return spans.ToArray();
         }
 
         /// <summary>记下最近一条被发布的消息（<see cref="TestProxy.LastArg"/>），并按声明返回类型回一个已完成的结果。</summary>

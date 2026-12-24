@@ -15,8 +15,8 @@ namespace Viv.Delusion.Magic
     /// </para>
     ///
     /// <para>
-    /// 为什么是静态门面而不是纯 DI：<c>VivCallContext</c> 是 <see cref="AsyncLocal{T}"/> 静态上下文，
-    /// 消息信封的 ID 是属性初始化器 —— 这两处物理上拿不到容器，必须有个静态入口。
+    /// 为什么是静态门面而不是纯 DI：消息信封的 ID 是属性初始化器，物理上拿不到容器，必须有个静态入口。
+    /// <c>VivCallContext</c> 的 holderId 已改由契约层自己生成，不再走本门面。
     /// 需要注入的地方请用 <see cref="IIdGenerator"/>，不要用本类。
     /// </para>
     /// </summary>

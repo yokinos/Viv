@@ -15,6 +15,8 @@ using Viv.Engine.Metrics;
 using Viv.Engine.Options;
 using Viv.Engine.UnitOfWork;
 using Viv.Keke;
+using Viv.Keke.Grpc;
+using Viv.Keke.MagicOnion;
 using Viv.Log;
 using Viv.Momo;
 using Viv.Momo.Core;
@@ -160,7 +162,11 @@ namespace Viv.Engine
 
             // 注册 Wolverine + MQ 传输（RabbitMQ / Pulsar 由 NanaOption.Provider 选；
             // Saga 类型传进去；VivWolverineConfigurationExtensions 内部含队列路由/失败策略）
-            services.AddVivWolverine(options.NanaOption, enableSaga ? sagaTypes : null, [typeof(IVivOutbox)]);
+            services.AddVivWolverine(
+                options.NanaOption,
+                enableSaga ? sagaTypes : null,
+                [typeof(IVivOutbox)],
+                enableSaga ? opts => NanaSagaWolverine.Configure(opts, sagaTypes!) : null);
             services.AddScoped<IVivEventPublisher, NanaEventPublisher>();
             // 本地事件发布器（进程内本地队列），与上面跨进程那条是平行的两条线，互不引用
             services.AddScoped<IVivLocalEventPublisher, NanaLocalEventPublisher>();
@@ -383,6 +389,16 @@ namespace Viv.Engine
         {
             if (options.KekeOption == null) return;
             KekeRegister.Initialize(services, options.KekeOption);
+
+            if (options.KekeOption.GrpcOption != null)
+            {
+                services.AddTransient<VivGrpcInterceptor>();
+            }
+
+            if (options.KekeOption.GrpcOption?.ServesMagicOnion == true)
+            {
+                services.AddVivMagicOnionServer();
+            }
         }
 
         #endregion

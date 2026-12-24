@@ -1,4 +1,4 @@
-﻿using Viv.Engine;
+﻿using Viv.Engine.Abstractions;
 using Viv.Herta.Core.Entity.Dto.User;
 
 namespace Viv.Herta.Core.IService

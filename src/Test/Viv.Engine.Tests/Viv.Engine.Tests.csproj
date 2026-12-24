@@ -26,6 +26,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Gateway\Viv.Engine.Gateway.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Abstractions\Viv.Engine.Abstractions.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Clockwork\Viv.Clockwork.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Momo\Viv.Momo.csproj" />
     <!-- 序号分配要跑真库：UPDATE ... RETURNING / OUTPUT 的写法只能靠实际执行验证 -->

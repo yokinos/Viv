@@ -4,13 +4,13 @@ using System.Linq;
 using System.Text;
 using Viv.Contracts.Interface;
 using Viv.Delusion.Magic;
-using Viv.Engine;
 using Viv.Entity.Database.Mobius;
 using Viv.Entity.Enums;
 using Viv.Momo;
 using Viv.Mobius.Core.Entity.Dto.Agent;
 using Viv.Mobius.Core.Entity.Vo.Agent;
 using Viv.Mobius.Core.IService;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Mobius.Core.Service
 {

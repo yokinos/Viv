@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Models;
-using Viv.Engine.Power;
+using Viv.Engine.Hosting.Power;
 using Viv.Kinna.Ports;
 
 namespace Viv.Herta.Link.Adapters

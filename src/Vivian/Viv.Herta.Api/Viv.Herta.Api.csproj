@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Viv.Herta.Core\Viv.Herta.Core.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
     <!-- 登录要校验 AppId：Apex 查询契约 + MagicOnion 客户端在这里注册 -->
     <ProjectReference Include="..\Viv.Apex.Proxy\Viv.Apex.Proxy.csproj" />
   </ItemGroup>

@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Viv.Contracts.Events;
 using Viv.Contracts.Interface;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.LocalEvents;
 using Viv.Engine.LocalEvents;
 using Viv.Fakes;
 using Viv.Log;

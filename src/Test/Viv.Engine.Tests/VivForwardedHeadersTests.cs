@@ -1,7 +1,8 @@
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
+using Viv.Engine.Abstractions;
+using Viv.Engine.Hosting.Power;
 using Viv.Engine.Options;
-using Viv.Engine.Power;
 
 namespace Viv.Engine.Tests;
 

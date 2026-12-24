@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Viv.Contracts;
 using Viv.Delusion.Magic;
+using Viv.Engine.Abstractions;
 using Viv.Engine.Options;
 
 namespace Viv.Engine.Tests;
@@ -51,15 +52,16 @@ public class IdGeneratorRegistrationTests
     }
 
     [Fact]
-    public void 锁持有者Id跟随宿主机器号()
+    public void 锁持有者Id是三十二位无连字符Guid()
     {
-        // 以前锁持有者拿的是专用机器号 1022，与宿主自己的号分属两个序列 ——
-        // 同一毫秒里两粒 ID 各自从 0 起，撞不撞全看运气。现在必须用同一个生成器
-        BuildGenerator(6);
+        // Contracts 不再引用 Delusion，holderId 不能再走雪花号。
+        // Guid N 格式跨进程也不依赖机器号，避免两个宿主同毫秒撞号。
+        var first = VivCallContext.GenerateHolderId();
+        var second = VivCallContext.GenerateHolderId();
 
-        var holderId = long.Parse(VivCallContext.GenerateHolderId());
-
-        Assert.Equal(6L, (holderId >> SequenceBits) & MachineIdMask);
+        Assert.Equal(32, first.Length);
+        Assert.True(Guid.TryParseExact(first, "N", out _));
+        Assert.NotEqual(first, second);
     }
 
     private static Viv.Delusion.Snowflake.IIdGenerator BuildGenerator(int machineId)

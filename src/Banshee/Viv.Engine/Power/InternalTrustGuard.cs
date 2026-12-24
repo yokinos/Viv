@@ -1,5 +1,6 @@
 using System;
 using Viv.Contracts.Enums;
+using Viv.Engine.Abstractions;
 using Viv.Engine.Options;
 
 namespace Viv.Engine.Power

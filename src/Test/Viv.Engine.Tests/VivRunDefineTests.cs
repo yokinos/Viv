@@ -1,3 +1,5 @@
+using Viv.Engine.Abstractions;
+
 namespace Viv.Engine.Tests;
 
 /// <summary>

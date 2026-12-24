@@ -1,4 +1,5 @@
 using Viv.Contracts.Attributes;
+using Viv.Engine.Abstractions;
 using Viv.Engine.UnitOfWork;
 using Viv.Fakes;
 using Viv.Nana;

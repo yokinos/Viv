@@ -152,22 +152,7 @@ namespace Viv.Momo.Core
             // 重放会重新执行 work，所以 work 里只能有数据库副作用；
             // 按尝试累积的外部状态（本地事件队列等）由 ITransactionAttemptListener 在失败尝试时回退，
             // ExecuteInTransactionAsync 每次尝试都会通知它。
-            switch (_options.DatabaseSource)
-            {
-                case DatabaseSourceType.PostgreSQL:
-                    optionsBuilder.UseNpgsql(connectionString, x => x.EnableRetryOnFailure())
-                        .UseQueryTrackingBehavior(queryTrackingBehavior)
-                        .UseSnakeCaseNamingConvention();
-                    break;
-                case DatabaseSourceType.SqlServer:
-                    // SQL Server 保持 CLR PascalCase（[AtUser]/[TenantId]），与 SqlServerDialect / SchemaSynchronizer 一致。
-                    // 不要在这边再套 UseSnakeCaseNamingConvention —— 那会建成 at_user，而 Dapper 还在打 [AtUser]。
-                    optionsBuilder.UseSqlServer(connectionString, x => x.EnableRetryOnFailure())
-                        .UseQueryTrackingBehavior(queryTrackingBehavior);
-                    break;
-                default:
-                    throw new NotSupportedException($"不支持的数据库类型：{_options.DatabaseSource}");
-            }
+            MomoProviderCatalog.ConfigureEf(optionsBuilder, _options.DatabaseSource, connectionString, queryTrackingBehavior);
 
             // 拦截器与方言无关，放在 switch 外面挂，两种库都盖到
             if (_interceptor is not null)

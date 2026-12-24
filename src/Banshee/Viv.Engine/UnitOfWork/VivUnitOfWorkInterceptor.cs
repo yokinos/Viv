@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Viv.Contracts.Attributes;
 using Viv.Contracts.Interface;
+using Viv.Engine.Abstractions;
 using Viv.Log;
 
 namespace Viv.Engine.UnitOfWork

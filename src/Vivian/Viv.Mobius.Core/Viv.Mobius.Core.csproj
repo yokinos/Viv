@@ -13,7 +13,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Banshee\Viv.Keke\Viv.Keke.csproj" />
-		<ProjectReference Include="..\..\Banshee\Viv.Outbox\Viv.Outbox.csproj" />
+		<ProjectReference Include="..\..\Banshee\Viv.Skirk.Outbox\Viv.Skirk.Outbox.csproj" />
 		<ProjectReference Include="..\Viv.Elysia\Viv.Elysia.csproj" />
 		<ProjectReference Include="..\Viv.Entity\Viv.Entity.csproj" />
 		<ProjectReference Include="..\Viv.EventContracts\Viv.EventContracts.csproj" />

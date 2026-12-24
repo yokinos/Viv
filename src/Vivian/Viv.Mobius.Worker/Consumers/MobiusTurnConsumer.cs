@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Viv.Contracts.Interface;
-using Viv.Engine;
 using Viv.EventContracts.Mobius;
 using Viv.Log;
 using Viv.Nana;
@@ -11,6 +10,7 @@ using Viv.Nana.Core;
 using Viv.Mobius.Core.IService;
 
 using Viv.Entity.Enums;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Mobius.Worker.Consumers
 {

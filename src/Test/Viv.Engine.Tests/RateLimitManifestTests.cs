@@ -6,8 +6,9 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Viv.Engine.Options;
-using Viv.Engine.RateLimit;
+using Viv.Engine.Gateway.RateLimit;
+using Viv.Engine.Hosting.Options;
+using Viv.Engine.Hosting.RateLimit;
 
 namespace Viv.Engine.Tests;
 

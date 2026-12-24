@@ -4,7 +4,7 @@ using Viv.Fakes;
 using Viv.Herta.Core.Entity.Dto.Friend;
 using Viv.Herta.Core.Entity.Vo.Friend;
 using Viv.Herta.Core.Service;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Herta.Tests
 {

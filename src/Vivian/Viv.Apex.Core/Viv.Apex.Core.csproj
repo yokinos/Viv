@@ -9,6 +9,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Viv.Elysia\Viv.Elysia.csproj" />
+		<ProjectReference Include="..\..\Banshee\Viv.Nana.Saga\Viv.Nana.Saga.csproj" />
 		<ProjectReference Include="..\Viv.Entity\Viv.Entity.csproj" />
 		<ProjectReference Include="..\Viv.EventContracts\Viv.EventContracts.csproj" />
 		<ProjectReference Include="..\Viv.SignGate.Proxy\Viv.SignGate.Proxy.csproj" />

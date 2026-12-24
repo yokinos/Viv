@@ -13,6 +13,8 @@ using Viv.Nana.Options;
 using Viv.Outbox.Options;
 using Viv.Redis;
 using Viv.Skirk.Options;
+using Viv.Engine.Abstractions;
+using Viv.Nana.Mqtt;
 
 #nullable disable
 namespace Viv.Engine.Options

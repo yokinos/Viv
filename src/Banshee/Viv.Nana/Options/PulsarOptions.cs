@@ -1,11 +1,9 @@
-using Viv.Nana.Transport.Pulsar;
-
 namespace Viv.Nana.Options
 {
     /// <summary>
     /// Pulsar 连接与多租户映射配置（<see cref="NanaOptions.Provider"/> = Pulsar 时生效）。
     ///
-    /// 业务租户 → Pulsar tenant/namespace 的映射由 <see cref="IPulsarTenantRouter"/> 负责，
+    /// 业务租户 → Pulsar tenant/namespace 的映射由 <c>IPulsarTenantRouter</c> 负责，
     /// 本配置只放「兜底目标」和可选的静态规则；复杂策略用 <see cref="TenantRouter"/> 指向自定义实现。
     /// 映射粒度是 tenant + namespace 二元组，不是把业务 TenantId 硬绑到 Pulsar Tenant —— 三种常见形态都只是配置：
     /// 全部共用一个命名空间（不配 Routes）、按 namespace 隔离（同 Tenant 不同 Namespace）、按 tenant 隔离。
@@ -31,8 +29,8 @@ namespace Viv.Nana.Options
         public string? AuthToken { get; set; }
 
         /// <summary>
-        /// 自定义租户路由实现的类型名（全名或短名，实现 <see cref="IPulsarTenantRouter"/>，
-        /// 构造需为 <c>(NanaOptions)</c> 或无参）。为空使用 <see cref="DefaultPulsarTenantRouter"/>。
+        /// 自定义租户路由实现的类型名（全名或短名，实现 <c>IPulsarTenantRouter</c>，
+        /// 构造需为 <c>(NanaOptions)</c> 或无参）。为空使用 <c>DefaultPulsarTenantRouter</c>。
         /// </summary>
         public string? TenantRouter { get; set; }
 

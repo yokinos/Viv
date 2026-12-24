@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <!-- API 宿主直接使用 AddVivApi / RunVivApi / VivApiResult -->
-    <ProjectReference Include="..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
     <!-- 业务核心库（名字由 template sourceName 自动推导为 Viv.<根名>.Core） -->
     <ProjectReference Include="..\Viv.Template.Core\Viv.Template.Core.csproj" />
     <!-- Aspire 服务发现 / 健康检查 / Telemetry -->

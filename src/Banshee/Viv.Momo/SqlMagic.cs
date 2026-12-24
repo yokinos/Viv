@@ -29,11 +29,6 @@ namespace Viv.Momo
     {
         #region 方言实例
 
-        /// <summary>方言实例无状态，进程内复用</summary>
-        private static readonly ISqlDialect SqlServer = new SqlServerDialect();
-
-        private static readonly ISqlDialect Postgres = new PostgresDialect();
-
         /// <summary>
         /// 按库类型取方言。
         ///
@@ -41,12 +36,7 @@ namespace Viv.Momo
         /// （SchemaSynchronizer 按配置建、测试）。
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">未支持的库类型（配置写错应当启动即炸，不静默回落）</exception>
-        public static ISqlDialect For(DatabaseSourceType source) => source switch
-        {
-            DatabaseSourceType.PostgreSQL => Postgres,
-            DatabaseSourceType.SqlServer => SqlServer,
-            _ => throw new ArgumentOutOfRangeException(nameof(source), source, "未支持的数据库类型")
-        };
+        public static ISqlDialect For(DatabaseSourceType source) => MomoProviderCatalog.Dialect(source);
 
         #endregion
 

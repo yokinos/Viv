@@ -4,27 +4,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
-  <!-- 框架级 gRPC 能力宿主（服务端拦截器 + AddVivGrpcServer/AddVivGrpcKestrel/AddVivGrpcClient）：依赖 ASP.NET Core 共享框架 -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 三个拦截器/过滤器的入参是 MagicOnion 的 abstract RequestContext 与 Grpc 的 ServiceContext，
-         外部构造不出来。把「写 metadata」「验签并映射异常」抽成 internal 纯函数，测试直接调。 -->
     <InternalsVisibleTo Include="Viv.Keke.Tests" />
+    <InternalsVisibleTo Include="Viv.Keke.Grpc" />
+    <InternalsVisibleTo Include="Viv.Keke.MagicOnion" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Grpc.AspNetCore" />
-    <PackageReference Include="Grpc.Net.Client" />
-    <PackageReference Include="Grpc.Net.ClientFactory" />
-    <PackageReference Include="Google.Protobuf" />
-    <!-- MagicOnion：第二条 RPC 通道（C# 接口 + MessagePack），与 gRPC 并存于同一 HTTP/2 端口。
-         放在框架工程里是有意选择：迁移期由配置（KekeOption.GrpcOption.Protocol）决定用哪条，
-         不想为 5 个文件再加一个工程；代价是每个引用 Keke 的宿主都会带上这几个包（未使用不加载）。 -->
-    <PackageReference Include="MagicOnion.Server" />
-    <PackageReference Include="MagicOnion.Client" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
   </ItemGroup>
 

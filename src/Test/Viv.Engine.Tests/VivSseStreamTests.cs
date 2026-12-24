@@ -1,6 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
-using Viv.Engine.Sse;
+using Viv.Engine.Hosting.Sse;
 
 namespace Viv.Engine.Tests;
 

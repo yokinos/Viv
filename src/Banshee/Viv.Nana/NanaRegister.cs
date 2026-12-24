@@ -5,7 +5,6 @@ using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
 using Viv.Nana.Local;
 using Viv.Nana.Options;
-using Viv.Nana.Transport.Pulsar;
 
 namespace Viv.Nana
 {
@@ -67,7 +66,7 @@ namespace Viv.Nana
 
         /// <summary>
         /// Pulsar topic 名：<c>{EventName}Topic</c>（去 Event 后缀）。完整路径由
-        /// <see cref="PulsarNamespaceRef.TopicPath(string)"/> 拼成 <c>persistent://{tenant}/{namespace}/{topic}</c>。
+        /// Pulsar 子模块拼成 <c>persistent://{tenant}/{namespace}/{topic}</c>。
         /// </summary>
         public static string GetPulsarTopicName(Type messageType) => $"{StripEventSuffix(messageType)}Topic";
 

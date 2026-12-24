@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
-    <ProjectReference Include="..\..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
+    <ProjectReference Include="..\..\..\Banshee\Viv.Engine.Gateway\Viv.Engine.Gateway.csproj" />
   </ItemGroup>
 
   <ItemGroup>

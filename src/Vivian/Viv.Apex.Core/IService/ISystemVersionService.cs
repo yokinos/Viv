@@ -1,5 +1,5 @@
 using Viv.Apex.Core.Entity.Dto.Version;
-using Viv.Engine;
+using Viv.Engine.Abstractions;
 
 namespace Viv.Apex.Core.IService
 {

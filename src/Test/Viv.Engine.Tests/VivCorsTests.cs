@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
-using Viv.Engine;
+using Viv.Engine.Hosting;
 
 namespace Viv.Engine.Tests;
 

@@ -5,27 +5,11 @@
     <RootNamespace>Viv.Skirk</RootNamespace>
   </PropertyGroup>
 
+  <!-- 门面：宿主只引用 Viv.Skirk，实现落在三个子模块。子模块引用父模块会成环，所以门面只向下引用。 -->
   <ItemGroup>
-    <InternalsVisibleTo Include="Viv.Skirk.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Dapper" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- 「不许直接读墙钟」的硬约束：BannedSymbols.txt 里列出的成员编译期直接报错（RS0030）。
-         认领租约、心跳续租、退避重试、保留期清理全是时间判断，散着写 UtcNow 既测不了也扛不住时钟回拨。 -->
-    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
-    <AdditionalFiles Include="BannedSymbols.txt" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
-    <ProjectReference Include="..\Viv.Delusion\Viv.Delusion.csproj" />
-    <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
-    <ProjectReference Include="..\Viv.Momo\Viv.Momo.csproj" />
+    <ProjectReference Include="..\Viv.Skirk.Outbox\Viv.Skirk.Outbox.csproj" />
+    <ProjectReference Include="..\Viv.Skirk.Inbox\Viv.Skirk.Inbox.csproj" />
+    <ProjectReference Include="..\Viv.Skirk.AsyncTask\Viv.Skirk.AsyncTask.csproj" />
   </ItemGroup>
 
 </Project>

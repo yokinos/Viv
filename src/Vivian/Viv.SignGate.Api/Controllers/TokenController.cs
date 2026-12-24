@@ -2,10 +2,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Viv.Contracts.Options;
-using Viv.Engine;
 using Viv.SignGate.Proxy.Contracts;
 using Viv.SignGate.Proxy.Security;
 using Viv.SignGate.Core.Service;
+using Viv.Engine.Abstractions;
 
 namespace Viv.SignGate.Api.Controllers
 {
