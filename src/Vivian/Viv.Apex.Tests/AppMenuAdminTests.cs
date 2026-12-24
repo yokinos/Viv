@@ -10,7 +10,7 @@ using Viv.Apex.Core.Service;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Generic;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Elysia.Request;
 using Viv.Engine.Abstractions;
 using Viv.Entity.Database.Apex;

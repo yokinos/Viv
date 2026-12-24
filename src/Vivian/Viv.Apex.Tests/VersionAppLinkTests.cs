@@ -3,7 +3,7 @@ using Viv.Apex.Core.Entity.Vo.Version;
 using Viv.Apex.Core.IRepository;
 using Viv.Apex.Core.Service;
 using Viv.Delusion.Generic;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Engine.Abstractions;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;

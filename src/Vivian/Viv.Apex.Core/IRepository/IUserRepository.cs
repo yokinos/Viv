@@ -1,6 +1,6 @@
 using Viv.Apex.Core.Entity.CacheBucket;
 using Viv.Delusion.Generic;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
 

@@ -3,7 +3,6 @@ using Viv.Apex.Core.IRepository;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
 using Viv.Delusion.Generic;
-using Viv.Elysia.Interface;
 using Viv.Entity.Database.Apex;
 using Viv.Entity.Enums;
 using Viv.Log;
@@ -12,6 +11,7 @@ using Viv.Momo.Base;
 using Viv.Redis;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Models;
+using Viv.Elysia.Abstractions;
 
 namespace Viv.Apex.Core.Repository
 {

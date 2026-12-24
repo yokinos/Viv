@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Viv.Elysia.Interface
+namespace Viv.Elysia.Abstractions
 {
     /// <summary>
     /// 用户权限点判定。特性（<c>[VivRequirePermission]</c>）只负责问，具体怎么查由应用层实现。

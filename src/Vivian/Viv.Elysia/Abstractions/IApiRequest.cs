@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Viv.Elysia.Interface
+namespace Viv.Elysia.Abstractions
 {
     /// <summary>
     /// 请求Dto的基类接口

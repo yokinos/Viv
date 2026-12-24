@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Elysia.Request;
 
 namespace Viv.Elysia.Tests

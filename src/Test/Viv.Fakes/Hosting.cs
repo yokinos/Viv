@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 
 namespace Viv.Fakes;
 

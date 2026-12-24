@@ -1,5 +1,5 @@
 using Viv.Delusion.Generic;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Entity.Database.Apex;
 
 namespace Viv.Apex.Core.IRepository

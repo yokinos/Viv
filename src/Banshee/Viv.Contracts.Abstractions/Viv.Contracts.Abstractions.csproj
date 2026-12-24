@@ -4,9 +4,6 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
 
-	<!-- IAiClientFactory 签名暴露 IChatClient，Abstractions 自己带 MEAI。 -->
-	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.AI" />
-	</ItemGroup>
+	<!-- 纯契约：不引任何 NuGet 包、共享框架或工程。AI 契约（IAiClientFactory/AiModelProfile）随 MEAI 依赖放在 Viv.Sandrone。 -->
 
 </Project>

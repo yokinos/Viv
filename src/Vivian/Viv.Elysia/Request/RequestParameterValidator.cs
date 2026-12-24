@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 
 namespace Viv.Elysia.Request
 {

@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Viv.Elysia.Interface
+namespace Viv.Elysia.Abstractions
 {
     /// <summary>
     /// 分页请求

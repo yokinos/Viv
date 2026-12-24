@@ -1,7 +1,7 @@
 using Viv.Apex.Core.IRepository;
 using Viv.Contracts.Abstractions;
 using Viv.Delusion.Generic;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Entity.Database.Apex;
 using Viv.Log;
 using Viv.Momo;

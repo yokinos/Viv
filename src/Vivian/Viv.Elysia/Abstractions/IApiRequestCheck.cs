@@ -4,7 +4,7 @@ using System.Text;
 using Viv.Delusion;
 using Viv.Elysia.Request;
 
-namespace Viv.Elysia.Interface
+namespace Viv.Elysia.Abstractions
 {
     /// <summary>
     /// 定义给各个项目自己的用来自定义请求拦截的约定

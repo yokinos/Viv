@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 using Viv.Engine.Abstractions;
 
 namespace Viv.Elysia.Attributes

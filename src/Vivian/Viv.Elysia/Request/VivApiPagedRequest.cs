@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Viv.Delusion.Extension;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 
 namespace Viv.Elysia.Request
 {

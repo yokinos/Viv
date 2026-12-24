@@ -11,7 +11,8 @@
 
 	<ItemGroup>
 		<PackageReference Include="AWSSDK.S3" />
-		<!-- AiClientFactory 直接用 OpenAI SDK（OpenAIClient / ApiKeyCredential） -->
+		<!-- AiClientFactory 直接用 OpenAI SDK（OpenAIClient / ApiKeyCredential）；IChatClient.AsBuilder 需要主包 -->
+		<PackageReference Include="Microsoft.Extensions.AI" />
 		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" />
 	</ItemGroup>

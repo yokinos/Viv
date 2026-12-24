@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using Viv.Aoi;
 using Viv.Delusion.Magic;
-using Viv.Elysia.Interface;
+using Viv.Elysia.Abstractions;
 
 namespace Viv.Elysia.Request
 {

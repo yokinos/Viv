@@ -12,8 +12,8 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
+using Viv.Elysia.Abstractions;
 using Viv.Elysia.Attributes;
-using Viv.Elysia.Interface;
 using Viv.Engine.Abstractions;
 
 namespace Viv.Elysia.Tests

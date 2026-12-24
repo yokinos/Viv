@@ -124,7 +124,8 @@ Viv.Engine.Gateway/（网关宿主）
 模块配置段的名与路径都来自 `VivModules.All`（不走散落的 if）；嵌套子配置单独注册：`CacheOption:RedisOptions`、`TickOption:TickerQ`、`KekeOption:GrpcOption`；`VivInternalTokenOptions` 从 `EnvOption.InternalToken/ServiceName` 派生。
 
 配置类型有各自的归属工程：`VivCacheOptions` / `CorsOptions` / `VivOptions` 在 `Viv.Engine.Options`；
-`TokenOptions` / `S3Options` / `AiModelProfile` / `VivInternalTokenOptions` 在 `Viv.Contracts.Abstractions.Options`；
+`TokenOptions` / `S3Options` / `VivInternalTokenOptions` 在 `Viv.Contracts.Abstractions.Options`；
+`AiModelProfile` 虽然沿用同一命名空间，但和 `IAiClientFactory` 一起放在 `Viv.Sandrone/Ai/`（避免 `Viv.Contracts.Abstractions` 为 MEAI 加包）；
 `NanaOptions` 在 `Viv.Nana.Options`；`MqttOptions` 在 `Viv.Nana.Mqtt`；`KinnaModuleOptions` 在 `Viv.Kinna.Options`；
 `SkirkOption` 在 `Viv.Skirk.AsyncTask.Options`；`OutboxOptions` / `InboxOptions` 在各自 Skirk 子工程。
 
