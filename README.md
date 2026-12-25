@@ -19,6 +19,7 @@
   <img src="https://img.shields.io/badge/Redis-7.x-DC382D?style=flat&logo=redis" />
   <img src="https://img.shields.io/badge/Garnet-2.x-0E7490?style=flat" />
   <img src="https://img.shields.io/badge/RabbitMQ-4.x-FF6600?style=flat&logo=rabbitmq" />
+  <img src="https://img.shields.io/badge/Pulsar-188FFF?style=flat&logo=apachepulsar&logoColor=white" />
   <img src="https://img.shields.io/badge/Aspire-13.x-8250DF?style=flat&logo=dotnet" />
 </p>
 
