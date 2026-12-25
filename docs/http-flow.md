@@ -1,4 +1,4 @@
-# HTTP 链路
+﻿# HTTP 链路
 
 客户端 → 网关 → 下游 HTTP API。所有普通 REST 调用（以及 SSE 的建连阶段）都走这条。
 SSE 在响应阶段的分支见 [sse-flow.md](./sse-flow.md)；向其他服务的出站调用见 [rpc-flow.md](./rpc-flow.md)。
@@ -124,8 +124,8 @@ YARP cluster 统一配 `AllowResponseBuffering = false`、`ActivityTimeout` 默�
 | 头契约 | `src/Banshee/Viv.Contracts/VivHeaderContract.cs` |
 | 签名 | `src/Banshee/Viv.Contracts/VivRequestToken.cs` |
 | 网关管道 | `src/Banshee/Viv.Engine.Gateway/VivStartGatewayExtensions.cs`、`VivGatewayRouteBuilder.cs` |
-| 请求追踪 | `src/Banshee/Viv.Engine.Hosting/Middleware/RequestTrackMiddleware.cs` |
-| 上下文水合 | `src/Banshee/Viv.Engine.Hosting/Middleware/VivContextMiddleware.cs`、`DefaultVivContextProvider.cs`、`Power/RequestTokenResolver.cs` |
+| 请求追踪 | `src/Banshee/Viv.Engine.Http/Middleware/RequestTrackMiddleware.cs` |
+| 上下文水合 | `src/Banshee/Viv.Engine.Hosting/Middleware/VivContextMiddleware.cs`、`src/Banshee/Viv.Engine.Http/DefaultVivContextProvider.cs`、`Power/RequestTokenResolver.cs` |
 | 启动守卫 | `src/Banshee/Viv.Engine/Power/InternalTrustGuard.cs` |
 | API 管道 | `src/Banshee/Viv.Engine.Hosting/VivStartApiExtensions.cs` |
 | 测试 | `src/Test/Viv.Engine.Tests/VivRunDefineTests.cs` |

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Viv.Engine.Gateway.Options;
-using Viv.Engine.Hosting.Options;
-using Viv.Engine.Hosting.RateLimit;
+using Viv.Engine.Http.Options;
+using Viv.Engine.Http.RateLimit;
 using Viv.Log;
 using Yarp.ReverseProxy.Configuration;
 

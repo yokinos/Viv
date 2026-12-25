@@ -317,6 +317,7 @@ Viv/
 │   │   ├── Viv.Engine/                       # 核心引擎：配置、AddViv、Worker / 桌面宿主、本地事件、自检
 │   │   ├── Viv.Engine.Abstractions/          # 响应信封、FailDetector、EnvOptions
 │   │   ├── Viv.Engine.Hosting/               # API 宿主：AddVivApi、中间件、过滤器、SSE
+│   │   ├── Viv.Engine.Http/                  # Hosting 与 Gateway 共享的 HTTP 层（中间件、CORS、JWT 验签、限流模型）
 │   │   ├── Viv.Engine.Gateway/               # 网关宿主：YARP 路由与网关限流
 │   │   ├── Viv.Log/                          # Serilog / No-op + Seq
 │   │   ├── Viv.Momo/                         # EF Core + Dapper 混合、读写分离、多租户、建表

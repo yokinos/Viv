@@ -5,9 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Viv.Contracts.Abstractions.Models;
-using Viv.Engine.Hosting.Power;
+using Viv.Engine.Http.Power;
 
-namespace Viv.Engine.Hosting
+namespace Viv.Engine.Http
 {
     /// <summary>
     /// 默认上下文提供者 —— 从 Header 或 JWT Token 中提取身份

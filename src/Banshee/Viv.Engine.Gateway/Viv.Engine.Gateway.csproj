@@ -13,7 +13,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
+    <ProjectReference Include="..\Viv.Engine.Http\Viv.Engine.Http.csproj" />
+    <ProjectReference Include="..\Viv.Engine\Viv.Engine.csproj" />
     <ProjectReference Include="..\Viv.Engine.Abstractions\Viv.Engine.Abstractions.csproj" />
     <ProjectReference Include="..\Viv.Redis\Viv.Redis.csproj" />
   </ItemGroup>

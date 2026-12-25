@@ -1,7 +1,7 @@
-# Viv.Engine 家族
+﻿# Viv.Engine 家族
 
 装配中心与运行时层，按职责拆成四个工程：`Viv.Engine`（组合根、配置、运行时、Worker/桌面宿主）、
-`Viv.Engine.Abstractions`（响应信封、选项模型、失败判定）、`Viv.Engine.Hosting`（API 宿主与 HTTP 管道、SSE、限流规则声明）、
+`Viv.Engine.Abstractions`（响应信封、选项模型、失败判定）、`Viv.Engine.Http`（Hosting 与 Gateway 共享的 HTTP 层：中间件、CORS、JWT 验签、转发头、请求令牌、限流配置模型、Aspire 服务发现）、`Viv.Engine.Hosting`（API 宿主与 HTTP 管道、SSE、限流规则声明）、
 `Viv.Engine.Gateway`（YARP 网关与分布式限流）。业务宿主只调各工程的 starter，不自己拼这些基础设施。
 
 **目录**：[定位与边界](#1-定位与边界) · [工程与代码结构](#2-工程与代码结构) · [配置加载](#3-配置加载) ·
@@ -38,8 +38,9 @@ SSE、网关路由与限流、健康检查注册、指标读取、异步任务�
 |---|---|---|
 | `Viv.Engine`（39 文件） | 组合根与运行时：`AddViv` / `VivConfigLoader` / `VivModules` / `VivRegister`、Worker 与桌面宿主、本地事件、工作单元、锁、指标、健康检查、后台初始化 | 全部能力模块 + `Viv.Engine.Abstractions` + Autofac |
 | `Viv.Engine.Abstractions`（10 文件） | 响应信封 `VivApiResult(.T)`、`ApiResultCode`、`VivRunDefine`、`FailDetector`、`EnvOptions`、`JsonNetSetting`、JSON 转换器（`Json/`） | `Viv.Contracts`、`Viv.Delusion`、Newtonsoft.Json、AspNetCore 共享框架 |
-| `Viv.Engine.Hosting`（31 文件） | API 宿主 `AddVivApi` / `RunVivApi`、请求中间件、过滤器、`RequestTokenResolver`、`DefaultVivContextProvider`、SSE、限流特性与规则清单、OpenAPI 转换器、Scalar、CORS、JWT 验签助手、异步任务端点、转发头 | `Viv.Engine`、`Viv.Keke(.Grpc/.MagicOnion)`、`Viv.Skirk`、AspNetCore 共享框架 |
-| `Viv.Engine.Gateway`（14 文件） | 网关宿主 `AddVivGateway` / `RunVivGateway`、`VivGatewayRouteBuilder` / `IGatewayRouteProvider`、分布式限流（中间件、计数、规则集、规则发现、白名单、放行判定）、连接亲和负载均衡 | `Viv.Engine.Hosting`、`Viv.Engine.Abstractions`、`Viv.Redis`、Yarp.ReverseProxy |
+| `Viv.Engine.Hosting`（21 文件） | API 宿主 `AddVivApi` / `RunVivApi`、过滤器、SSE、`[VivRateLimit]` 特性与清单构建、OpenAPI 转换器、Scalar、异步任务端点 | `Viv.Engine.Http`、`Viv.Engine`、`Viv.Keke(.Grpc/.MagicOnion)`、`Viv.Skirk`、AspNetCore 共享框架 |
+| `Viv.Engine.Http`（11 文件） | Hosting 与 Gateway 共享：`RequestTrackMiddleware`、`ApiStartedMiddleware`、`RequestTokenResolver`、`VivForwardedHeaders`、`IVivContextProvider` / `DefaultVivContextProvider`、`VivCors`、`VivJwtBearerHelper`、`AspireServiceDiscovery`、`VivRateLimitOptions` / `VivRateLimitManifest` | `Viv.Engine`、`Viv.Engine.Abstractions`、`Viv.Contracts`、AspNetCore 共享框架 |
+| `Viv.Engine.Gateway`（14 文件） | 网关宿主 `AddVivGateway` / `RunVivGateway`、`VivGatewayRouteBuilder` / `IGatewayRouteProvider`、分布式限流（中间件、计数、规则集、规则发现、白名单、放行判定）、连接亲和负载均衡 | `Viv.Engine.Http`、`Viv.Engine`、`Viv.Engine.Abstractions`、`Viv.Redis`、Yarp.ReverseProxy |
 
 ```
 Viv.Engine/（组合根 + 运行时）
@@ -74,18 +75,25 @@ Viv.Engine.Hosting/（API 宿主 + HTTP 管道）
 ├── VivStartApiExtensions.cs  AddVivApi / RunVivApi
 ├── VivAsyncTaskApiExtensions.cs  MapVivAsyncTasks（只读 / 取消端点）
 ├── WebApiExtensions.cs       Scalar 挂载（VivUseScalar）
+├── Middleware/               VivContextMiddleware
+├── Filter/                   VivExceptionFilterAttribute、VivApiResultFilterAttribute
+├── LocalEvents/              LocalEventFlushFilterAttribute、LocalEventFlushMiddleware
+├── Power/                    HotUpdateService
+├── RateLimit/                VivRateLimitAttribute、VivRateLimitManifestBuilder（声明侧）
+├── Sse/                      VivSseExtensions / Session / Writer / Frame / Events / Options
+└── OpenApi/                  VivOpenApiOperationTransformer、VivOpenApiSchemaTransformer、VivOpenApiXmlDocHelper
+
+Viv.Engine.Http/（Hosting 与 Gateway 共享的 HTTP 层）
 ├── VivJwtBearerHelper.cs     JwtBearer 注册判定与配置（RS256 公钥验签）
 ├── VivCors.cs                CORS 策略
 ├── AspireServiceDiscovery.cs Aspire 服务发现读取
 ├── IVivContextProvider.cs / DefaultVivContextProvider.cs
-├── Middleware/               RequestTrackMiddleware、VivContextMiddleware、ApiStartedMiddleware
-├── Filter/                   VivExceptionFilterAttribute、VivApiResultFilterAttribute
-├── LocalEvents/              LocalEventFlushFilterAttribute、LocalEventFlushMiddleware
-├── Power/                    RequestTokenResolver、VivForwardedHeaders、HotUpdateService
-├── RateLimit/                VivRateLimitAttribute、VivRateLimitManifest（声明侧）
-├── Sse/                      VivSseExtensions / Session / Writer / Frame / Events / Options
-├── OpenApi/                  VivOpenApiOperationTransformer、VivOpenApiSchemaTransformer、VivOpenApiXmlDocHelper
-└── Options/VivRateLimitOptions.cs
+├── Middleware/               RequestTrackMiddleware、ApiStartedMiddleware
+├── Power/                    RequestTokenResolver、VivForwardedHeaders
+├── RateLimit/                VivRateLimitManifest（清单模型与 JSON 口径）
+├── Options/VivRateLimitOptions.cs
+└── Web/                      app.css、app.js、notfound.html、welcome.html（中间件渲染用，复制到输出）
+
 
 Viv.Engine.Gateway/（网关宿主）
 ├── VivStartGatewayExtensions.cs  AddVivGateway / RunVivGateway
@@ -200,8 +208,8 @@ Viv.Engine.Gateway/（网关宿主）
 - 管道：`UseForwardedHeaders` → `RequestTrackMiddleware`（traceId/holderId 信任根）→ `ApiStartedMiddleware` → `UseWebSockets`（KeepAlive 默认 15 秒）→（开发环境）私有网络 CORS 预检 → `UseCors` → `DistributedRateLimitMiddleware`（PreAuth：只跑 ip/global 规则）→ `UseAuthentication`（只解析不强制；`/ws/**` 允许 `access_token`）→ `UseAuthorization` → `DistributedRateLimitMiddleware`（PostAuth：跑 user/appId/tenant 规则，取 claims）→ `UseOutputCache` → **上下文头注入中间件**（剥离客户端伪造头/敏感 query → 按 claims 回填 → HMAC 签名 `x-request-token`）→ `MapReverseProxy`（SessionAffinity / LoadBalancing / 健康检查）→ `configure?`。
 - 路由由 `VivGatewayRouteBuilder.Build()` 从 Aspire `services__*` 生成，每个服务 5 类路由（`/{short}/api/**`、`/docs/{short}/scalar|openapi/**`、`/ws/{short}/**`）；短名优先读 `VivGateway:ShortNames`，否则按服务名推断（`viv-herta-link` → `hertalink`）。
 - YARP cluster 统一 `AllowResponseBuffering = false`、`ActivityTimeout` 默认 30 分钟（`VivGateway:StreamActivityTimeoutSeconds`）。
-- 限流配置来自 `viv.ratelimit.json` 的 `CustomRateLimit` 节（`VivRateLimitOptions`，定义在 Hosting）：`DefaultRule` 是默认规则，`Rules` 是按服务短名 / 下游路径 / 方法匹配的具名规则；规则模型与匹配见 `RateLimit/RateLimitRuleSet.cs`。
-- **子服务声明限流**：`[VivRateLimit]`（Hosting 的 `RateLimit/VivRateLimitAttribute.cs`）贴 Controller/Action，`Name` 可省略（自动 `{controller}-{action}-{序号}`）；`RunVivApi` 启动时扫描 Controller 端点生成清单并自动映射 `GET /_viv/ratelimits`（`RateLimit/VivRateLimitManifest.cs`，路径取端点模板、方法取动作自身），同时做启动校验（仅 `/api` 路由、`Window > 0`、`QueueLimit >= 0`、`Methods` 无空值、规则名合法且唯一，违反直接抛）。网关 `RateLimitRuleDiscoveryService` 按 `VivGateway:RateLimitDiscoveryIntervalSeconds` 轮询各集群目标，按短名盖章（`Name = {短名}-{Name}`、`Service = 短名`）后交 `RateLimitRuleSetProvider.UpdateDiscovered` 与本地规则合并（本地同名优先；失败沿用上次、超过 `RateLimitDiscoveryStaleSeconds` 才丢弃）。
+- 限流配置来自 `viv.ratelimit.json` 的 `CustomRateLimit` 节（`VivRateLimitOptions`，定义在 `Viv.Engine.Http`）：`DefaultRule` 是默认规则，`Rules` 是按服务短名 / 下游路径 / 方法匹配的具名规则；规则模型与匹配见 `RateLimit/RateLimitRuleSet.cs`。
+- **子服务声明限流**：`[VivRateLimit]`（Hosting 的 `RateLimit/VivRateLimitAttribute.cs`）贴 Controller/Action，`Name` 可省略（自动 `{controller}-{action}-{序号}`）；`RunVivApi` 启动时扫描 Controller 端点生成清单并自动映射 `GET /_viv/ratelimits`（`VivRateLimitManifestBuilder.cs` 在 Hosting，清单模型 `VivRateLimitManifest` 在 Http，路径取端点模板、方法取动作自身），同时做启动校验（仅 `/api` 路由、`Window > 0`、`QueueLimit >= 0`、`Methods` 无空值、规则名合法且唯一，违反直接抛）。网关 `RateLimitRuleDiscoveryService` 按 `VivGateway:RateLimitDiscoveryIntervalSeconds` 轮询各集群目标，按短名盖章（`Name = {短名}-{Name}`、`Service = 短名`）后交 `RateLimitRuleSetProvider.UpdateDiscovered` 与本地规则合并（本地同名优先；失败沿用上次、超过 `RateLimitDiscoveryStaleSeconds` 才丢弃）。
 - 启动时打印每个集群目标数（`LogClusterDestinations`），低于预期通常意味着服务发现把多端点按服务名合并了。
 
 ### 5.3 Worker 与桌面宿主（`Viv.Engine`）
@@ -213,7 +221,7 @@ Viv.Engine.Gateway/（网关宿主）
 
 ## 6. 请求管道与上下文
 
-`Viv.Engine.Hosting` 内的三个中间件与解析器：
+`Viv.Engine.Http` 内的中间件与解析器（`VivContextMiddleware` 在 `Viv.Engine.Hosting`）：
 
 - `RequestTrackMiddleware`：网关 `traceId` 取当前 OTel span 的 `TraceId`（32 位小写 hex，无监听者时随机生成同格式）并写请求/响应头；非网关复用上游 `x-trace-id`，没有则同样取当前 span 的 `TraceId`。holderId 网关恒 `GenerateHolderId()`；非网关 `RequestTokenResolver.TryGetTrustedHolderId` 验签通过才采用上游值，否则自生。`finally` 清 `VivCallContext`。
 - `VivContextMiddleware`：每请求开头按 `IVivContextProvider` 取 `VivContextContent`，拿不到返回 `ApiResultCode.TokenEmpty` 短路；`finally` 恒 `IVivContext.Clear()`。`DefaultVivContextProvider`：先 `RequestTokenResolver.GetContextFromHeaders`（验签通过；要求 AppId>0、UserId>0），再回落 JWT claims。`ShouldSkip`：无 endpoint（含 gRPC）、`[AllowAnonymous]`、无 `IHttpMethodMetadata`、非 `/api` 路径 → 跳到 legacy body 分支。
@@ -271,7 +279,7 @@ Viv.Engine.Gateway/（网关宿主）
 ## 10. SSE 与限流
 
 - **SSE**（`Viv.Engine.Hosting/Sse/`）：`Response.RunVivSseAsync(handler, traceId?, options?, ct?)` 写 `text/event-stream` 响应，逐帧 `id/event/data`，支持 `delta/done/error/canceled`、`retry`、15s 空闲心跳 `: hb`、有界 Channel 背压（默认 256）、单写信号量、错误脱敏、断开宽限 5s。详见 [docs/sse-flow.md](../../../docs/sse-flow.md)。
-- **限流声明**（`Viv.Engine.Hosting/RateLimit/`）：`[VivRateLimit]` 与 `/_viv/ratelimits` 清单（规则校验见 §5.2）；清单端点标了 `ExcludeFromDescription`，**不出现在 OpenAPI / Scalar 文档里**；`VivRateLimitOptions` 是 `viv.ratelimit.json` 的模型。
+- **限流声明**（`Viv.Engine.Hosting/RateLimit/` 特性与清单构建，模型在 `Viv.Engine.Http/RateLimit/` 与 `Options/`）：`[VivRateLimit]` 与 `/_viv/ratelimits` 清单（规则校验见 §5.2）；清单端点标了 `ExcludeFromDescription`，**不出现在 OpenAPI / Scalar 文档里**；`VivRateLimitOptions` 是 `viv.ratelimit.json` 的模型。
 - **限流执行**（`Viv.Engine.Gateway/RateLimit/`，网关管道内，认证前后各挂一次）：固定窗口，计数在 Redis（`IRateLimitCounter` / `RedisRateLimitCounter`），多副本共享配额；无 Redis 或 Redis 故障时退回本机分区限流（不会全放行）。规则来自 `viv.ratelimit.json` 的 `CustomRateLimit`：`DefaultRule`（无匹配条件，对所有请求生效）+ `Rules`（按服务短名 / 下游路径 / 方法匹配，叠加在默认规则之上，命中多条各记各的、任一超限即 429），并合并子服务通过 `[VivRateLimit]` 自动上报的清单。维度 `ip`/`global` 在认证前计，`user`/`appId`/`tenant` 认证后按 claims 计（匿名跳过）；`custom` 认证后由网关宿主注册的 `IVivRateLimitDimensionProvider`（`RateLimit/IVivRateLimitDimensionProvider.cs`）按 `CustomDimension` 取值（未注册实现编译期报错并忽略规则；抛异常按取不到值跳过并告警一次）；`CustomRateLimit.Whitelist` 支持 `Ip`（单 IP/CIDR）、`AppId`/`UserId`/`Tenant` 按维度豁免（`RateLimit/RateLimitWhitelist.cs`，命中只跳过同维度规则、不计数不写键，非法条目编译期告警忽略）；`IVivRateLimitGate`（`RateLimit/IVivRateLimitGate.cs`，无默认实现，宿主注册）在认证后、内置规则通过后逐个调用，只能否决（`VivRateLimitVerdict.Deny` → 429），异常/超时（`VivGateway:RateLimitGateTimeoutMilliseconds` 默认 1000）按放行并告警一次；计数键 `viv:rl:{规则名}:{维度}:{值}:{窗口片}`，路径模式不参与计数键；`PermitLimit <= 0` 表示对应规则不限流，`QueueLimit` 仅本机降级路径生效。
 
 ---

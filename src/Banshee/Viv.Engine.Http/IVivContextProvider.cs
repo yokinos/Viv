@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using Viv.Contracts.Abstractions.Models;
 
-namespace Viv.Engine.Hosting
+namespace Viv.Engine.Http
 {
     /// <summary>
     /// 上下文提供者接口 —— 子服务可以自己决定怎么解析身份

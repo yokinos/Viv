@@ -1,7 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
-using Viv.Engine.Hosting.Options;
+using Viv.Engine.Http.Options;
 
 namespace Viv.Engine.Gateway.RateLimit
 {

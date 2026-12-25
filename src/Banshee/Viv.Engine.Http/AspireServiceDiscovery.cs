@@ -2,9 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Viv.Keke.Grpc;
 
-namespace Viv.Engine.Hosting
+namespace Viv.Engine.Http
 {
     /// <summary>
     /// Aspire 服务发现：解析 services__* 环境变量（AppHost 通过 WithReference 注入），
@@ -156,14 +155,17 @@ namespace Viv.Engine.Hosting
         }
 
         /// <summary>
-        /// gRPC 端点名与 <see cref="VivGrpcExtensions.ServiceDiscoveryEndpointName"/> 一致。
+        /// Aspire 的 gRPC 端点名（与 <c>VivGrpcExtensions.ServiceDiscoveryEndpointName</c> 一致，这里写字面量
+        /// 以免为这一个常量把 Keke.Grpc 拖进共享 HTTP 层）。
         /// 服务名本身含不了这个段（按 <c>__</c> 切开后整段相等才算）。
         /// </summary>
+        private const string GrpcEndpointName = "grpc";
+
         private static bool IsGrpcEndpoint(string remainder)
         {
             var parts = remainder.Split("__", StringSplitOptions.RemoveEmptyEntries);
             return parts.Any(part => part.Equals(
-                VivGrpcExtensions.ServiceDiscoveryEndpointName,
+                GrpcEndpointName,
                 StringComparison.OrdinalIgnoreCase));
         }
 

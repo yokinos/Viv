@@ -9,12 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 清单 JSON 与 SSE 会话是 internal，网关拉取清单与 Engine.Tests 要直接用 -->
-    <InternalsVisibleTo Include="Viv.Engine.Gateway" />
     <InternalsVisibleTo Include="Viv.Engine.Tests" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Viv.Engine.Http\Viv.Engine.Http.csproj" />
     <ProjectReference Include="..\Viv.Engine\Viv.Engine.csproj" />
     <ProjectReference Include="..\Viv.Engine.Abstractions\Viv.Engine.Abstractions.csproj" />
     <ProjectReference Include="..\Viv.Keke\Viv.Keke.csproj" />
@@ -35,18 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Web\app.css">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="Web\app.js">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="Web\notfound.html">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="Web\welcome.html">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
+    <!-- 页面静态资源（app.css / app.js / notfound.html / welcome.html）随 Viv.Engine.Http 输出 -->
   </ItemGroup>
 
 </Project>

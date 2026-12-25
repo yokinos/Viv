@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Viv.Engine.Gateway.RateLimit;
-using Viv.Engine.Hosting.Options;
+using Viv.Engine.Http.Options;
 using Viv.Engine.Hosting.RateLimit;
+using Viv.Engine.Http.RateLimit;
 
 namespace Viv.Engine.Tests;
 

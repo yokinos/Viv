@@ -8,6 +8,7 @@ using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
 using Viv.Engine.Abstractions;
+using Viv.Engine.Http;
 
 namespace Viv.Engine.Hosting.Middleware
 {

@@ -1,5 +1,5 @@
 using System;
-using Viv.Engine.Hosting.Options;
+using Viv.Engine.Http.Options;
 
 namespace Viv.Engine.Hosting.RateLimit
 {

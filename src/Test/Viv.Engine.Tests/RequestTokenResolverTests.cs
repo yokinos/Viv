@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 using Viv.Contracts;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Contracts.Abstractions.Options;
 using Viv.Delusion;
 using Viv.Engine.Abstractions;
-using Viv.Engine.Hosting.Power;
+using Viv.Engine.Http.Power;
 
 namespace Viv.Engine.Tests;
 

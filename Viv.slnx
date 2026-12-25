@@ -15,6 +15,7 @@
   <Folder Name="/src/Banshee/Engine/">
     <Project Path="src/Banshee/Viv.Engine/Viv.Engine.csproj" Id="be371f7c-f2e3-4fd5-b0f0-8122cc7c565c" />
     <Project Path="src/Banshee/Viv.Engine.Abstractions/Viv.Engine.Abstractions.csproj" />
+    <Project Path="src/Banshee/Viv.Engine.Http/Viv.Engine.Http.csproj" />
     <Project Path="src/Banshee/Viv.Engine.Hosting/Viv.Engine.Hosting.csproj" />
     <Project Path="src/Banshee/Viv.Engine.Gateway/Viv.Engine.Gateway.csproj" />
   </Folder>

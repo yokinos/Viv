@@ -8,7 +8,7 @@ using Viv.Contracts.Abstractions;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Power;
 
-namespace Viv.Engine.Hosting.Power
+namespace Viv.Engine.Http.Power
 {
     public static class RequestTokenResolver
     {

@@ -4,10 +4,10 @@ using Viv.Contracts;
 using Viv.Contracts.Abstractions.Enums;
 using Viv.Delusion.Magic;
 using Viv.Engine.Abstractions;
-using Viv.Engine.Hosting.Power;
+using Viv.Engine.Http.Power;
 using Viv.Log;
 
-namespace Viv.Engine.Hosting.Middleware
+namespace Viv.Engine.Http.Middleware
 {
     /// <summary>
     /// [中间件] 请求追踪中间件。

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Viv.Engine.Hosting.Options
+namespace Viv.Engine.Http.Options
 {
     /// <summary>
     /// 限流维度：决定计数键里放什么值，也决定规则在管道哪一段生效。

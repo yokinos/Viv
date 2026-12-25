@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Cors.Infrastructure;
 
-namespace Viv.Engine.Hosting
+namespace Viv.Engine.Http
 {
     /// <summary>
     /// API 与网关共用的 CORS 装配：生产只认显式 Origin，禁止 AllowAnyOrigin；

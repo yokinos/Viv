@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Engine.Gateway.Options;
 using Viv.Engine.Gateway.RateLimit;
-using Viv.Engine.Hosting.Options;
+using Viv.Engine.Http.Options;
 
 namespace Viv.Engine.Tests;
 

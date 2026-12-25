@@ -37,7 +37,8 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 | `Viv.Engine` | 核心装配中心：配置绑定、`AddViv`、Worker / 桌面宿主、本地事件总线、工作单元、指标读取 |
 | `Viv.Engine.Abstractions` | 响应信封、`FailDetector`、`VivRunDefine`、`EnvOptions`；Core / Elysia 只引这一层 |
 | `Viv.Engine.Hosting` | API 宿主：`AddVivApi` / 中间件 / 过滤器 / SSE / JWT / 限流特性 |
-| `Viv.Engine.Gateway` | 网关宿主：YARP 路由、网关限流运行时 |
+| `Viv.Engine.Http` | Hosting 与 Gateway 共享的 HTTP 层：请求追踪 / 启动页中间件、`RequestTokenResolver`、`DefaultVivContextProvider`、CORS、JWT 验签注册、转发头、Aspire 服务发现、限流配置模型与清单 |
+| `Viv.Engine.Gateway` | 网关宿主：YARP 路由、网关限流运行时（只引 `Viv.Engine.Http`，不引 `Viv.Engine.Hosting`） |
 | `Viv.Log` | 日志后端：Serilog / no-op，Seq 集成 |
 | `Viv.Momo` | 数据库访问层：EF Core + Dapper 混合、读写分离、审计、建表、读过滤器、缓存基类、指标 |
 | `Viv.Momo.SqlServer` | SQL Server 方言、EF provider、T-SQL 分页解析 |
@@ -64,7 +65,7 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 
 #### `Viv.Contracts` — 共享契约
 
-门面项目，引用 `Viv.Contracts.Abstractions`。枚举、接口和签名类型在 Abstractions；特性与异常在本项目。`IVivContextProvider` 在 `Viv.Engine.Hosting`（签名带 `HttpContext`）。`VivJwtKeys` 在 `Viv.Sandrone/Jwt/`。
+门面项目，引用 `Viv.Contracts.Abstractions`。枚举、接口和签名类型在 Abstractions；特性与异常在本项目。`IVivContextProvider` 在 `Viv.Engine.Http`（签名带 `HttpContext`）。`VivJwtKeys` 在 `Viv.Sandrone/Jwt/`。
 
 Base interfaces (`IVivContext`, `IDependency`) and shared enums；**本地事件契约** `IVivLocalEventBus` / `IVivLocalEventScope` / `LocalEvent`（空标记基类）/ `IVivLocalEventHandler<TEvent>` / `LocalEventHandler<TEvent>`（零 Nana 依赖，业务 Core 直接引它写处理器）；**分布式锁契约** `IDistributedLock` —— 6 个方法的锁标识**统一是 `object key`**（不再有 `string lockKey` / `object key` 之分）：传 `string` 原样作 Redis Key（前缀调用方自己拼），其余类型由 **`LockKeyMagic`（同项目根，全仓唯一的锁 Key 生成处）** 归一化成 `lock:{...}`；段数固定的 Key 走 `LockKeyMagic.Join(prefix, parts)`（消费锁的 `nana:a:b:42` 就是它拼的，不是匿名对象 —— 对象那条路按属性名字母序拼，改个属性名就换了把锁）；**数据过滤器开关** `IDataFilter` + `IDataFilterScope`（泛型，标识是**过滤器类本身**：`Disable<SoftDeletedFilter>()` 放行已软删除的行、`Disable<TenantDataFilter>()` 跨租户读；一次关多条用 `Scope()`；实现落在 `Viv.Momo`，见 `### 读过滤器`）；**指标读取契约** `IVivMeter` + `VivMeterSnapshot`（实现落在 `Viv.Engine/Metrics/`，见 `### 指标读取（IVivMeter）`）
 

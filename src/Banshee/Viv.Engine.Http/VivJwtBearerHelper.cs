@@ -6,7 +6,7 @@ using Viv.Contracts.Abstractions.Options;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Contracts.Models;
 
-namespace Viv.Engine.Hosting
+namespace Viv.Engine.Http
 {
     /// <summary>
     /// JwtBearer 验签注册，网关与下游服务共用。

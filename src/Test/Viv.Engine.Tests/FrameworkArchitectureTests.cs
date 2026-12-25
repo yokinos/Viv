@@ -19,6 +19,7 @@ public class FrameworkArchitectureTests
         "Viv.Engine",
         "Viv.Engine.Abstractions",
         "Viv.Engine.Hosting",
+        "Viv.Engine.Http",
         "Viv.Engine.Gateway",
         "Viv.Keke",
         "Viv.Keke.Grpc",
@@ -108,7 +109,10 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Engine.Abstractions", "Viv.Contracts")]
     [InlineData("Viv.Engine.Hosting", "Viv.Engine")]
     [InlineData("Viv.Engine.Hosting", "Viv.Engine.Abstractions")]
-    [InlineData("Viv.Engine.Gateway", "Viv.Engine.Hosting")]
+    [InlineData("Viv.Engine.Hosting", "Viv.Engine.Http")]
+    [InlineData("Viv.Engine.Http", "Viv.Engine")]
+    [InlineData("Viv.Engine.Gateway", "Viv.Engine.Http")]
+    [InlineData("Viv.Engine.Gateway", "Viv.Engine")]
     [InlineData("Viv.Nana.RabbitMq", "Viv.Nana")]
     [InlineData("Viv.Nana.Pulsar", "Viv.Nana")]
     [InlineData("Viv.Nana.Saga", "Viv.Nana")]
@@ -170,6 +174,7 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Contracts", "Viv.Redis")]
     [InlineData("Viv.Contracts", "Viv.Log")]
     [InlineData("Viv.Engine.Hosting", "Viv.Engine.Gateway")]
+    [InlineData("Viv.Engine.Gateway", "Viv.Engine.Hosting")]
     [InlineData("Viv.Engine.Abstractions", "Viv.Engine")]
     [InlineData("Viv.Skirk.Inbox", "Viv.Nana")]
     [InlineData("Viv.Skirk.AsyncTask", "Viv.Nana")]

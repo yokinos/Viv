@@ -17,10 +17,10 @@ using Viv.Engine.Abstractions;
 using Viv.Engine.Gateway.LoadBalancing;
 using Viv.Engine.Gateway.Options;
 using Viv.Engine.Gateway.RateLimit;
-using Viv.Engine.Hosting;
-using Viv.Engine.Hosting.Middleware;
-using Viv.Engine.Hosting.Options;
-using Viv.Engine.Hosting.Power;
+using Viv.Engine.Http;
+using Viv.Engine.Http.Middleware;
+using Viv.Engine.Http.Options;
+using Viv.Engine.Http.Power;
 using Yarp.ReverseProxy.Configuration;
 
 namespace Viv.Engine.Gateway

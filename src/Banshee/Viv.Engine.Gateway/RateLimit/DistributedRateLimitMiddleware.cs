@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Viv.Log;
 using Viv.Engine.Gateway.Options;
-using Viv.Engine.Hosting.Options;
+using Viv.Engine.Http.Options;
 using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Engine.Gateway.RateLimit

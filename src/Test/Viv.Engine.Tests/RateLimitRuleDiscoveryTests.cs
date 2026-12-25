@@ -1,12 +1,12 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Viv.Engine.Gateway.Options;
 using Viv.Engine.Gateway.RateLimit;
-using Viv.Engine.Hosting.Options;
-using Viv.Engine.Hosting.RateLimit;
+using Viv.Engine.Http.Options;
+using Viv.Engine.Http.RateLimit;
 using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Forwarder;
 

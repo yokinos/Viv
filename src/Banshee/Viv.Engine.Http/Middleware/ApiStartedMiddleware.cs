@@ -10,9 +10,9 @@ using System.Threading.Tasks;
 using Viv.Contracts.Abstractions.Enums;
 using Viv.Delusion.Extension;
 using Viv.Engine.Abstractions;
-using Viv.Engine.Hosting;
+using Viv.Engine.Http;
 
-namespace Viv.Engine.Hosting.Middleware
+namespace Viv.Engine.Http.Middleware
 {
     /// <summary>
     /// [中间件] Viv Api 启动中间件

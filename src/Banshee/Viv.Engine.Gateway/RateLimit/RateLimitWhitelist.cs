@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
-using Viv.Engine.Hosting.Options;
+using Viv.Engine.Http.Options;
 
 namespace Viv.Engine.Gateway.RateLimit
 {

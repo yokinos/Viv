@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
 using Viv.Engine.Abstractions;
 
-namespace Viv.Engine.Hosting.Power
+namespace Viv.Engine.Http.Power
 {
     /// <summary>
     /// Aspire / YARP 网关通常不在 loopback。ASP.NET 默认 KnownProxies/KnownIPNetworks 只有 127.0.0.1/::1，
