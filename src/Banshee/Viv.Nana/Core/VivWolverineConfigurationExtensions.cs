@@ -87,8 +87,7 @@ namespace Viv.Nana.Core
                         // PerInstance 是跨进程 MQ 的订阅拓扑，标在本地队列消费者上不会生效，注册期直接抛
                         if (perInstance)
                             throw new InvalidOperationException(
-                                $"{consumerType.Name} 的 [NanaConsumer] 指定了 Topology = PerInstance，" +
-                                "但它不是 VivConsumer<T> 子类（本地队列消费者）。PerInstance 只适用于跨进程 MQ 消费者。");
+                                $"{consumerType.Name} 的 [NanaConsumer] 指定了 Topology = PerInstance，但它不是 VivConsumer<T> 子类（本地队列消费者）。PerInstance 只适用于跨进程 MQ 消费者。");
 
                         // 不是跨进程 MQ 消费者。若是 VivLocalConsumer<T>，登记给 3b)。
                         // 注意 Discovery.IncludeType 在上面已经调过，Wolverine 照样能发现它的 HandleAsync ——
@@ -101,15 +100,12 @@ namespace Viv.Nana.Core
                     // 广播消费者必须单监听 + 单并行，否则单连接/单订阅上的消息会乱序
                     if (perInstance && (attr!.ConsumerCount > 0 || attr.MaximumParallelMessages > 0))
                         throw new InvalidOperationException(
-                            $"{consumerType.Name} 的 [NanaConsumer] 同时指定了 Topology = PerInstance 与 " +
-                            "ConsumerCount / MaximumParallelMessages。PerInstance 固定单监听 + 单并行，不能覆盖。");
+                            $"{consumerType.Name} 的 [NanaConsumer] 同时指定了 Topology = PerInstance 与 ConsumerCount / MaximumParallelMessages。PerInstance 固定单监听 + 单并行，不能覆盖。");
 
                     // Pulsar 没有多监听器概念（Shared 订阅由多实例分摊、单实例并发用 MaximumParallelMessages 控制）：
                     // 配了 ConsumerCount 不会生效，启动期直接说死，不静默忽略
                     if (transport.Provider == MqProvider.Pulsar && attr?.ConsumerCount > 0)
-                        throw new InvalidOperationException(
-                            $"{consumerType.Name} 的 [NanaConsumer] 指定了 ConsumerCount，但 Pulsar 传输没有多监听器概念：" +
-                            "并发由多实例共享订阅 + MaximumParallelMessages 控制，请去掉 ConsumerCount 或改用 RabbitMQ。");
+                        throw new InvalidOperationException($"{consumerType.Name} 的 [NanaConsumer] 指定了 ConsumerCount，但 Pulsar 传输没有多监听器概念：并发由多实例共享订阅 + MaximumParallelMessages 控制，请去掉 ConsumerCount 或改用 RabbitMQ。");
 
                     var address = transport.Listen(opts, nanaOptions, consumerType, messageType, attr);
                     if (perInstance)
