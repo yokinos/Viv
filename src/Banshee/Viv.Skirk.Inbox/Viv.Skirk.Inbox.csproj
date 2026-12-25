@@ -11,8 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Sql\InboxMessage.sql" />
-    <EmbeddedResource Include="Sql\InboxMessage.pg.sql" />
+    <!-- 资源名显式钉死为 Viv.Outbox.Sql.*：不写 LogicalName 就会跟随程序集名变成 Viv.Skirk.Inbox.Sql.*，
+         与 InboxSql 里的常量对不上，建表时抛「SQL 资源缺失」 -->
+    <EmbeddedResource Include="Sql\InboxMessage.sql" LogicalName="Viv.Outbox.Sql.InboxMessage.sql" />
+    <EmbeddedResource Include="Sql\InboxMessage.pg.sql" LogicalName="Viv.Outbox.Sql.InboxMessage.pg.sql" />
   </ItemGroup>
 
   <ItemGroup>
