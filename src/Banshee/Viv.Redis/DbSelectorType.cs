@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Viv.Redis.DbAllocator;
 
 namespace Viv.Redis
 {
@@ -20,5 +21,10 @@ namespace Viv.Redis
         /// SaaS系统专属 根据租户的Id Hash后自动分配
         /// </summary>
         TenantIdHash = 2,
+
+        /// <summary>
+        /// 自定义需要实现并注入<see cref="IDbAllocator"/>
+        /// </summary>
+        Custom = 9,
     }
 }
