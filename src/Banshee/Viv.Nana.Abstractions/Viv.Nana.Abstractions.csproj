@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!--
+    Nana 契约层：事件 / 信封 / 发布器接口、消费者接线特性与拓扑枚举、传输适配器契约（INanaTransport /
+    INanaEnvelopeSender / NanaTransportCatalog）、配置 POCO、传输无关的命名部件。
+    核心（Viv.Nana）与传输子模块（RabbitMq / Pulsar）都只依赖本工程，互相之间不做编译期引用；
+    子模块也不需要 InternalsVisibleTo。
+    依赖只有 WolverineFx（INanaTransport 要拿 WolverineOptions、IMessageBus）+ Viv.Contracts.Abstractions + Viv.Delusion，
+    不含任何具体 MQ 的客户端包。
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="WolverineFx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Viv.Contracts.Abstractions\Viv.Contracts.Abstractions.csproj" />
+    <ProjectReference Include="..\Viv.Delusion\Viv.Delusion.csproj" />
+  </ItemGroup>
+
+</Project>

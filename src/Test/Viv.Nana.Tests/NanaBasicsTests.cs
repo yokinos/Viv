@@ -1,9 +1,10 @@
 using Viv.Contracts.Abstractions.Models;
 using Viv.Momo.Enums;
-using Viv.Nana;
 using Viv.Nana.Core;
-using Viv.Nana.Options;
 using Viv.Contracts.Abstractions.Enums;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Core;
 
 namespace Viv.Nana.Tests
 {

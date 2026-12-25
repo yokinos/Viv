@@ -3,7 +3,9 @@ using Viv.Contracts;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Contracts.Exceptions;
 using Viv.Fakes;
-using Viv.Nana.Core;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Core;
+using Viv.Nana.Abstractions.Local;
 using Viv.Nana.Local;
 
 namespace Viv.Nana.Tests

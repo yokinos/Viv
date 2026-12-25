@@ -1,7 +1,7 @@
 using Viv.Delusion.Magic;
 using Viv.Contracts.Abstractions.Enums;
 
-namespace Viv.Nana.Options
+namespace Viv.Nana.Abstractions.Options
 {
     public class NanaOptions
     {

@@ -1,7 +1,7 @@
 using Viv.Entity.Enums;
 using Viv.Entity.Interface;
 using Viv.Delusion.Extension;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.EventContracts.Herta
 {

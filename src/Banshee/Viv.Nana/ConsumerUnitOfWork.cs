@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Nana
 {

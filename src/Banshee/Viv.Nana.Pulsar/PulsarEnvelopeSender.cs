@@ -1,4 +1,5 @@
-using Viv.Nana.Transport;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Transport;
 using Wolverine;
 using Wolverine.Pulsar;
 
@@ -18,7 +19,7 @@ namespace Viv.Nana.Pulsar
         {
             var target = _router.Resolve(new PulsarRouteContext(typeof(T), envelope.Context));
             var endpointName = PulsarEndpointUri
-                .PersistentTopic(target.Tenant, target.Namespace, NanaRegister.GetPulsarTopicName(typeof(T)))
+                .PersistentTopic(target.Tenant, target.Namespace, PulsarNaming.GetTopicName(typeof(T)))
                 .ToString();
             var endpoint = bus.EndpointFor(endpointName);
 

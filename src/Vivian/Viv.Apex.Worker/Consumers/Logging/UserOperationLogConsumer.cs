@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Viv.EventContracts.Apex.Logging;
 using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Apex.Worker.Consumers.Logging
 {

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Viv.Engine;
 using Viv.Keke;
 using Viv.Momo.Options;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Engine.Tests;
 

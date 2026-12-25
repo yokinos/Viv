@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using Viv.Delusion.Magic;
 using Viv.Log;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Options;
 

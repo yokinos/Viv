@@ -1,5 +1,6 @@
 ﻿using Viv.EventContracts.Apex;
 using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Apex.Worker.Consumers
 {

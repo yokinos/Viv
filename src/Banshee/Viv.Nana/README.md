@@ -35,30 +35,36 @@ Saga 使用 Wolverine 原生模型（`saga 类本身 = 持久化状态`），Nan
 
 | 工程 | 文件数 | 放什么 | 引用要点 |
 |---|---|---|---|
-| `Viv.Nana` | 29 | 编排内核：信封、发布器、消费者、本地队列、传输抽象/目录、健康检查、指标 | `Viv.Contracts`、`Viv.Log`、`WolverineFx`（不含任何 MQ 客户端包） |
-| `Viv.Nana.RabbitMq` | 3 | RabbitMQ 传输适配器 + 健康检查 + 模块初始化登记 | `Viv.Nana`、`WolverineFx.RabbitMQ` |
-| `Viv.Nana.Pulsar` | 11 | Pulsar 适配器、租户路由、命名空间校验、拓扑、健康检查 | `Viv.Nana`、`WolverineFx.Pulsar`、`DotPulsar` |
+| `Viv.Nana.Abstractions` | 20 | 契约层：事件 / 信封 / 发布器接口、消费者特性与拓扑、传输适配器契约、配置 POCO、传输无关命名部件 | `Viv.Contracts.Abstractions`、`Viv.Delusion`、`WolverineFx`（不含任何 MQ 客户端包） |
+| `Viv.Nana` | 11 | 编排内核：发布器、消费者、本地队列运行时、传输目录分派/健康检查、指标 | `Viv.Nana.Abstractions`、`Viv.Contracts`、`Viv.Log`、`WolverineFx`（不含任何 MQ 客户端包） |
+| `Viv.Nana.RabbitMq` | 5 | RabbitMQ 传输适配器 + 健康检查 + 模块初始化登记 + 命名 + URI 拼装 | `Viv.Nana.Abstractions`、`WolverineFx.RabbitMQ` |
+| `Viv.Nana.Pulsar` | 12 | Pulsar 适配器、租户路由、命名空间校验、拓扑、命名、健康检查 | `Viv.Nana.Abstractions`、`Viv.Contracts.Abstractions`、`Viv.Log`、`WolverineFx.Pulsar`、`DotPulsar` |
 | `Viv.Nana.Mqtt` | 9 | MQTT 连接、订阅、主题匹配、指标、注册 | `Viv.Contracts`、`Viv.Log`、`MQTTnet`、`MQTTnet.Extensions.ManagedClient` |
 | `Viv.Nana.Saga` | 4 | `VivSagaState`、`VivSagaDbContext`、建表、Wolverine EF 接线 | `Viv.Nana`、`Viv.Momo`、`Viv.Delusion` |
 
 ```
+Viv.Nana.Abstractions/（契约层：核心与传输子模块都只引它，互相不引用）
+├── Options/                  NanaOptions、RabbitMqOptions、PulsarOptions（纯配置 POCO）
+├── Transport/                INanaTransport、INanaEnvelopeSender、NanaTransportCatalog、DefaultEnvelopeSender
+├── Local/                    NanaLocalEvent、NanaLocalEnvelope、IVivLocalEventPublisher
+├── Core/                     VivRequeueException
+├── NanaEvent.cs              NanaEnvelope.cs（MessageId / Context / DelaySecond / ReDeliverCount / CreatedAt）
+├── DeliverySource.cs / IVivEventPublisher.cs / SubscribeResult.cs
+├── NanaConsumerAttribute.cs / ConsumerTopology.cs
+└── NanaNaming.cs             传输无关命名：事件基名 / 服务名 / 实例标识（含净化）
+
 Viv.Nana/（编排内核）
-├── Options/                  NanaOptions、RabbitMqOptions、PulsarOptions
-├── Core/                     NanaEventPublisher、VivWolverineConfigurationExtensions、VivRequeueException
-├── Local/                    NanaLocalEvent、NanaLocalEnvelope、NanaLocalEventPublisher、
-│                             IVivLocalEventPublisher、VivLocalConsumer、VivLocalConsumerDependency
-├── Transport/                INanaTransport、INanaEnvelopeSender、NanaTransportCatalog、
-│                             NanaHealthChecks、RabbitMqEnvelopeSender
-├── NanaEnvelope.cs           信封（MessageId / Context / DelaySecond / ReDeliverCount / CreatedAt）
-├── NanaEvent.cs / DeliverySource.cs / IVivEventPublisher.cs
+├── Core/                     NanaEventPublisher、VivWolverineConfigurationExtensions
+├── Local/                    NanaLocalEventPublisher、VivLocalConsumer、VivLocalConsumerDependency
+├── Transport/                NanaHealthChecks（按 Provider 问目录要名称与实现）
 ├── VivConsumer.cs / VivConsumerDependency.cs / ConsumerUnitOfWork.cs
-├── NanaConsumerAttribute.cs / ConsumerTopology.cs / SubscribeResult.cs
-├── NanaRegister.cs           队列 / 订阅 / 消费锁 Key 的命名规则与实例标识
+├── NanaRegister.cs           扫描 / 本地队列命名 / 消费锁 Key
 └── NanaMetrics.cs            Meter `Viv.Nana`
 
-Viv.Nana.RabbitMq/            RabbitMqTransportModule、RabbitMqTransportAdapter、RabbitMqHealthCheck
+Viv.Nana.RabbitMq/            RabbitMqTransportModule、RabbitMqTransportAdapter、RabbitMqHealthCheck、
+                              RabbitMqNaming（队列/交换机命名）、RabbitMqOptionsExtensions（BuildUri）
 Viv.Nana.Pulsar/              PulsarTransportModule、PulsarTransportAdapter、PulsarEnvelopeSender、
-                              PulsarTopology、PulsarHealthCheck、PulsarNamespaceRef、
+                              PulsarTopology、PulsarHealthCheck、PulsarNamespaceRef、PulsarNaming、
                               PulsarNamespaceStartupValidator、PulsarRouteContext、
                               DefaultPulsarTenantRouter、IPulsarTenantRouter、PulsarTenantRouterFactory
 Viv.Nana.Mqtt/                IMqttClientService、MqttConnection、MqttHostedService、MqttMessage、
@@ -74,7 +80,9 @@ Viv.Nana.Saga/                VivSagaState、VivSagaDbContext、VivSagaTableCrea
 | `VivLocalConsumer<T>` | 本地队列消费者：同上但不取 Redis 锁、无延迟重投 | Wolverine handler（Scoped） |
 | `INanaTransport` | 把拓扑语义翻译成具体 MQ 的 Wolverine 端点（RabbitMQ / Pulsar 各一份实现） | 注册期一次性 |
 | `NanaTransportCatalog` | `MqProvider → INanaTransport` 登记处；未登记时按程序集名加载子模块并尝试输出目录探测 | 静态 |
-| `NanaRegister` | 队列 / 订阅 / 消费锁 Key 的命名规则与实例标识 | 静态 |
+| `NanaRegister` | 消费者扫描 / 本地队列命名 / 消费锁 Key | 静态 |
+| `NanaNaming` | 传输无关命名部件（事件基名 / 服务名 / 实例标识 / 净化） | 静态 |
+| `RabbitMqNaming` / `PulsarNaming` | 各传输的地址拼法（队列·交换机 / topic·订阅） | 静态 |
 | `VivSagaDbContext` / `VivSagaState` | Saga EF 持久化与状态基类 | DbContext Scoped |
 | `IMqttClientService` → `MqttConnection` | MQTT 连接、发布、订阅（ManagedClient 自动重连） | Singleton |
 
@@ -82,13 +90,13 @@ Viv.Nana.Saga/                VivSagaState、VivSagaDbContext、VivSagaTableCrea
 
 ### 2.1 子模块的加载与登记
 
-父工程 `Viv.Nana` **不引用**任何传输子工程（`Viv.Nana.csproj` 只有 `WolverineFx`），传输适配器由子模块自己登记：
+父工程 `Viv.Nana` 与传输子工程都**只引用** `Viv.Nana.Abstractions`，互相之间不做编译期引用（也不需要 `InternalsVisibleTo`）；传输适配器由子模块自己登记：
 
 - 每个传输子模块在 `[ModuleInitializer]` 里调用 `NanaTransportCatalog.Register(MqProvider.X, () => new XTransportAdapter())`；
   `NanaTransportCatalog.Create(options)` 按 `NanaOptions.Provider` 取实现；健康检查名也由 `INanaTransport.HealthCheckName` 给出。
 - 若子模块尚未加载，`NanaTransportCatalog` 先按程序集名 `Assembly.Load`，失败再在输出目录里找同名 DLL 加载并主动跑模块构造器。
   所以测试/宿主只要把传输子模块的 DLL 放到输出目录即可，无需显式引用。
-- 新增第三种 MQ：实现 `INanaTransport` + 新子工程 + 注册 `NanaTransportCatalog`，`NanaOptions` 加 `MqProvider` 值即可，不改 `AddVivWolverine`。
+- 新增第三种 MQ：在 `Viv.Nana.Abstractions` 实现 `INanaTransport` + 新子工程 + 注册 `NanaTransportCatalog`，`NanaOptions` 加 `MqProvider` 值即可，不改 `AddVivWolverine`。
 - 代价是运行期靠反射/加载兜底，**传输子模块的 DLL 必须在输出目录**（`Viv.Engine` 已引用两个传输工程，正常宿主天然满足）。
 
 ---
@@ -119,7 +127,7 @@ await _publisher.PublishDelayAsync(TimeSpan.FromSeconds(30), new OrderPaidEvent 
 
 - `NanaEnvelope<T>`：`MessageId`（`IdMagic.NextId()` 自动生成）、`Content`、`Context`（`IVivContext.GetRawSnapshot()?.Clone()`；`HolderId` 为空时用 `VivCallContext.HolderId` 补）、`CreatedAt`、`DelaySecond`、`ReDeliverCount`。`NanaEvent.DeliverySource` 记录来源（`Direct` / `Outbox` / `Job`）。
 - 返回值：`content` 为 null 返回 `false`；传输失败包装 `VivConnectionException`（`RabbitMq` / `Pulsar`）抛出。
-- 命名（`NanaRegister`，去掉 `Event` 后缀，如 `OrderPaidEvent → OrderPaid`）：
+- 命名（传输无关部件在 `NanaNaming`，去 `Event` 后缀，如 `OrderPaidEvent → OrderPaid`；各传输地址名在 `RabbitMqNaming` / `PulsarNaming`）：
 
 | | RabbitMQ | Pulsar |
 |---|---|---|
@@ -233,7 +241,7 @@ public sealed class OrderPaidConsumer : VivConsumer<OrderPaidEvent>
 |---|---|---|
 | `IsEnabled` | `true` | 关掉后 MQ 发布订阅与 Saga 都不装；Outbox 投递器因此会在注册期报错 |
 | `Provider` | `RabbitMq` | `MqProvider`：`RabbitMq` / `Pulsar`（决定 `NanaTransportCatalog` 取哪个适配器） |
-| `RabbitMq` | Host=localhost, Port=5672, guest/guest, VirtualHost=/ | `BuildUri` 统一生成 AMQP URI（用户名密码转义），Wolverine 与健康检查共用 |
+| `RabbitMq` | Host=localhost, Port=5672, guest/guest, VirtualHost=/ | 纯配置 POCO；AMQP URI 拼法（用户名密码转义）在 `Viv.Nana.RabbitMq` 的 `RabbitMqOptionsExtensions.BuildUri`，Wolverine 与健康检查共用 |
 | `Pulsar` | ServiceUrl=`pulsar://localhost:6650`, Tenant=public, Namespace=default | `AdminUrl` 非空时启动期校验目标命名空间存在；`Routes` 静态映射（`AppId`/`SubjectId`）；`TenantRouter` 自定义路由；`AuthToken` 可选 |
 | `RetryCount` | 3 | 消费失败重试次数 / `RedeliverAsync` 上限 |
 | `InstanceId` | null | `PerInstance` 地址最后一段；不配自动推导 |
@@ -281,7 +289,7 @@ Meter 名 **`Viv.Nana`**（`NanaMetrics` 与 `MqttMetrics` 共用同名，Aspire
 - **`PerInstance` 忘记把 `GetConsumeLockKey` 覆写为 `null`**：多个副本抢同一把锁，只有一个处理；Pulsar 配 `ConsumerCount` / `PerInstance` 配并行参数启动期直接抛。
 - **队列名 / 订阅名撞了**：`InstanceId` 不能用 `EnvOption.MachineId`（配置常量，多副本会撞）；注册期会记录广播地址名，两副本相同即说明撞名。
 - **Pulsar 失败路径**：未配置原生 DLQ 时 `MoveToErrorQueue` 只记日志后丢消息，上线前要在真实 broker 核对；`AdminUrl` 不配则启动期不做命名空间校验。
-- **RabbitMQ 连接健康检查「假红」**：`RabbitMqOptions.BuildUri` 同时被 Wolverine 与健康检查使用，不能各写一套连接串。
+- **RabbitMQ 连接健康检查「假红」**：`RabbitMqOptionsExtensions.BuildUri`（`Viv.Nana.RabbitMq`）同时被 Wolverine 与健康检查使用，不能各写一套连接串。
 - **标了 `[VivUnitOfWork]` 却没配数据库**：消费者构造即失败（不是运行到一半才裸奔）。
 - **`ServiceLocationPolicy.NotAllowed`**：Wolverine 生成代码默认禁服务定位；`IVivLocalEventBus` / `IVivUnitOfWork` / `IVivInbox`（以及 Engine 补的 `IVivOutbox`）已在白名单，新消费者若依赖其它 internal 实现，会全部进死信且异常会点名缺的类型。
 - **延迟消息**：RabbitMQ / 本地队列的延迟依赖内存或 broker 调度，进程重启可能丢；需要可靠延迟用发件箱 + 定时补偿或业务表。

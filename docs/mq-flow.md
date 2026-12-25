@@ -118,7 +118,7 @@ sequenceDiagram
 ### 4.1 注册与拓扑（`NanaOptions.ConsumerTypes` + `AddVivWolverine`）
 
 - 扫描 `ConsumerTypes` 得到的消费者类型 `Discovery.IncludeType` 注册为 Wolverine handler；`[NanaConsumer]` 落端点参数：`Topology`（`Shared` 默认 / `PerInstance`）、`ConsumerCount`、`PrefetchCount`（默认 20）、`MaximumParallelMessages`（默认 12，PerInstance 固定 1）。
-- 命名（`NanaRegister`）：去 `Event` 后缀。
+- 命名（传输无关部件 `NanaNaming`，各传输地址名 `RabbitMqNaming` / `PulsarNaming`）：去 `Event` 后缀。
   - RabbitMQ：交换机 `{Name}Exchange`（fanout）；队列 `{Name}Queue.{ServiceName}`，Shared 为 quorum 持久队列；PerInstance 追加 `.{InstanceId}`，classic / 非持久 / auto-delete / 单监听单并行。
   - Pulsar：topic `{Name}Topic`；订阅 `{Name}Subscription.{ServiceName}`（Shared，关闭时保留订阅与游标）；PerInstance 追加 `.{InstanceId}`（Shared，Latest 起收，关闭即退订）。
   - `InstanceId` 优先级：`NanaOptions.InstanceId` → `POD_NAME` → `HOSTNAME` → `{MachineName}-{ProcessId}`（净化 ASCII、截 64 字符）。
@@ -208,11 +208,11 @@ sequenceDiagram
 
 | 角色 | 文件 |
 |---|---|
-| 信封 / 事件基类 | `src/Banshee/Viv.Nana/NanaEnvelope.cs`、`NanaEvent.cs`、`SubscribeResult.cs`、`ConsumerTopology.cs`、`NanaConsumerAttribute.cs` |
-| 发布 | `src/Banshee/Viv.Nana/IVivEventPublisher.cs`、`Core/NanaEventPublisher.cs` |
-| 传输适配 | `src/Banshee/Viv.Nana/Transport/INanaTransport.cs`、`NanaTransportCatalog.cs`、`src/Banshee/Viv.Nana.RabbitMq/RabbitMqTransportAdapter.cs`、`src/Banshee/Viv.Nana.Pulsar/PulsarTransportAdapter.cs` |
+| 信封 / 事件基类 | `src/Banshee/Viv.Nana.Abstractions/NanaEnvelope.cs`、`NanaEvent.cs`、`SubscribeResult.cs`、`ConsumerTopology.cs`、`NanaConsumerAttribute.cs`、`NanaNaming.cs` |
+| 发布 | `src/Banshee/Viv.Nana.Abstractions/IVivEventPublisher.cs`、`src/Banshee/Viv.Nana/Core/NanaEventPublisher.cs` |
+| 传输适配 | `src/Banshee/Viv.Nana.Abstractions/Transport/INanaTransport.cs`、`NanaTransportCatalog.cs`、`src/Banshee/Viv.Nana.RabbitMq/RabbitMqTransportAdapter.cs`、`src/Banshee/Viv.Nana.Pulsar/PulsarTransportAdapter.cs` |
 | 注册 / 拓扑 / 重试 | `src/Banshee/Viv.Nana/NanaRegister.cs`、`Core/VivWolverineConfigurationExtensions.cs` |
-| 消费 | `src/Banshee/Viv.Nana/VivConsumer.cs`、`VivConsumerDependency.cs`、`ConsumerUnitOfWork.cs`、`Core/VivRequeueException.cs` |
+| 消费 | `src/Banshee/Viv.Nana/VivConsumer.cs`、`VivConsumerDependency.cs`、`ConsumerUnitOfWork.cs`、`src/Banshee/Viv.Nana.Abstractions/Core/VivRequeueException.cs` |
 | 本地事件 | `src/Banshee/Viv.Nana/Local/*`、`src/Banshee/Viv.Engine/LocalEvents/*` |
 | Outbox | `src/Banshee/Viv.Skirk.Outbox/IVivOutbox.cs`、`Core/OutboxStore.cs`、`OutboxCommitObserver.cs`、`OutboxSignal.cs`、`OutboxDispatcher.cs`、`OutboxWorker.cs`、`OutboxRepository.cs`、`OutboxEnvelopeSenderFactory.cs`、`Core/IOutboxEnvelopeSender.cs` |
 | Inbox | `src/Banshee/Viv.Skirk.Inbox/Core/InboxStore.cs`、`InboxRepository.cs`、`InboxRegister.cs`、`Options/InboxOptions.cs` |

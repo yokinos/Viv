@@ -1,10 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Viv.Nana
+namespace Viv.Nana.Abstractions
 {
-
     /// <summary>
     /// 投递来源：直接发出 / 发件箱投递器 / 定时任务作业
     /// </summary>

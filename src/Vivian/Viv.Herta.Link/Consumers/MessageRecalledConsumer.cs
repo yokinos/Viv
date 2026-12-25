@@ -2,6 +2,7 @@ using Viv.EventContracts.Herta;
 using Viv.Herta.Link.Hubs;
 using Viv.Kinna.Dispatch;
 using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Herta.Link.Consumers
 {

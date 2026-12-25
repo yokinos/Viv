@@ -1,8 +1,8 @@
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Events;
 using Viv.Contracts.Exceptions;
-using Viv.Nana;
-using Viv.Nana.Local;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Local;
 
 namespace Viv.Fakes;
 

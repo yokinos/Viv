@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Viv.Contracts;
 using Viv.Fakes;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 using Viv.Skirk.Outbox.Core;
 using Viv.Skirk.Outbox.Options;
 

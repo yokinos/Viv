@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 
-namespace Viv.Nana.Transport
+namespace Viv.Nana.Abstractions.Transport
 {
     /// <summary>
     /// 传输适配器登记处。父模块不引用子模块，子模块在加载时把工厂登记进来；

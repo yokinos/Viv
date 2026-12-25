@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Wolverine;
 
-namespace Viv.Nana.Transport
+namespace Viv.Nana.Abstractions.Transport
 {
     /// <summary>
     /// MQ 传输适配器 —— 把 Viv.Nana 的拓扑语义（事件目的地 / 每服务订阅 / PerInstance 广播 /

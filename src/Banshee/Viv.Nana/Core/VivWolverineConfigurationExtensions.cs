@@ -5,9 +5,10 @@ using System.Reflection;
 using Viv.Contracts.Abstractions;
 using Viv.Delusion.Magic;
 using Viv.Log;
-using Viv.Nana.Local;
-using Viv.Nana.Options;
-using Viv.Nana.Transport;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Local;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions.Transport;
 using Wolverine;
 using Wolverine.ErrorHandling;
 
@@ -41,7 +42,7 @@ namespace Viv.Nana.Core
         {
             // 实例标识要在 opts 配置闭包读它之前定下来：广播地址名（{EventName}Queue/Subscription.{Service}.{InstanceId}）
             // 在这个闭包里生成，晚一步就会用上默认推导值。
-            NanaRegister.SetInstanceId(nanaOptions.InstanceId);
+            NanaNaming.SetInstanceId(nanaOptions.InstanceId);
 
             // 传输适配器在注册期定下来：子模块把工厂登记进目录，父模块不引用具体 MQ。
             var transport = NanaTransportCatalog.Create(nanaOptions);
@@ -99,11 +100,6 @@ namespace Viv.Nana.Core
                     // 广播消费者必须单监听 + 单并行，否则单连接/单订阅上的消息会乱序
                     if (perInstance && (attr!.ConsumerCount > 0 || attr.MaximumParallelMessages > 0))
                         throw new InvalidOperationException($"{consumerType.Name} 的 [NanaConsumer] 同时指定了 Topology = PerInstance 与 ConsumerCount / MaximumParallelMessages。PerInstance 固定单监听 + 单并行，不能覆盖。");
-
-                    // Pulsar 没有多监听器概念（Shared 订阅由多实例分摊、单实例并发用 MaximumParallelMessages 控制）：
-                    // 配了 ConsumerCount 不会生效，启动期直接说死，不静默忽略
-                    if (transport.Provider == MqProvider.Pulsar && attr?.ConsumerCount > 0)
-                        throw new InvalidOperationException($"{consumerType.Name} 的 [NanaConsumer] 指定了 ConsumerCount，但 Pulsar 传输没有多监听器概念：并发由多实例共享订阅 + MaximumParallelMessages 控制，请去掉 ConsumerCount 或改用 RabbitMQ。");
 
                     var address = transport.Listen(opts, nanaOptions, consumerType, messageType, attr);
                     if (perInstance)

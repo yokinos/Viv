@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions.Transport;
 
 namespace Viv.Nana.Transport
 {

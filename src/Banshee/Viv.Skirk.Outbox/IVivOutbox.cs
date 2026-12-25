@@ -1,4 +1,4 @@
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Skirk.Outbox
 {

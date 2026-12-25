@@ -15,7 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Viv.Nana\Viv.Nana.csproj" />
+    <ProjectReference Include="..\Viv.Nana.Abstractions\Viv.Nana.Abstractions.csproj" />
+    <ProjectReference Include="..\Viv.Contracts.Abstractions\Viv.Contracts.Abstractions.csproj" />
+    <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
   </ItemGroup>
 
 </Project>

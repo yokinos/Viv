@@ -1,6 +1,6 @@
 using Wolverine;
 
-namespace Viv.Nana.Transport
+namespace Viv.Nana.Abstractions.Transport
 {
     /// <summary>
     /// 把信封交给当前 MQ。RabbitMQ 走静态 fanout 路由；Pulsar 按租户路由指定 topic 端点。

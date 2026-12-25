@@ -2,7 +2,7 @@ using TickerQ.Utilities.Base;
 using TickerQ.Utilities.Interfaces;
 using Viv.Contracts.Abstractions;
 using Viv.Log;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Coser.Api.Jobs
 {

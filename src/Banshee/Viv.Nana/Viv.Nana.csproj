@@ -11,12 +11,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Viv.Nana.Tests" />
-    <InternalsVisibleTo Include="Viv.Nana.RabbitMq" />
-    <InternalsVisibleTo Include="Viv.Nana.Pulsar" />
-    <InternalsVisibleTo Include="Viv.Nana.Saga" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Viv.Nana.Abstractions\Viv.Nana.Abstractions.csproj" />
     <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
     <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
   </ItemGroup>

@@ -6,8 +6,9 @@ using Viv.Contracts.Exceptions;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion;
 using Viv.Fakes;
-using Viv.Nana.Core;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Core;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Nana.Tests
 {

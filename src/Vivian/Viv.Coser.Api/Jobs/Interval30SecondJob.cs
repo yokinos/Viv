@@ -4,7 +4,7 @@ using Viv.Contracts.Abstractions;
 using Viv.Coser.Api.Core;
 using Viv.EventContracts.Apex;
 using Viv.Log;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Coser.Api.Jobs
 {

@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Magic;
 
-namespace Viv.Nana
+namespace Viv.Nana.Abstractions
 {
     /// <summary>
     /// 信封

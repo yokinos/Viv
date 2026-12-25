@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Nana.Tests.IntegrationProbe
 {

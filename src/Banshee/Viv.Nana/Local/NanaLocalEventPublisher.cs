@@ -5,6 +5,7 @@ using Viv.Contracts;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Log;
+using Viv.Nana.Abstractions.Local;
 using Wolverine;
 
 namespace Viv.Nana.Local

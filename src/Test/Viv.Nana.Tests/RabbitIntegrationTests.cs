@@ -8,8 +8,9 @@ using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Magic;
 using Viv.Fakes;
 using Viv.Log;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Options;
 using Viv.Nana.Core;
-using Viv.Nana.Options;
 using Viv.Nana.Tests.IntegrationProbe;
 
 namespace Viv.Nana.Tests

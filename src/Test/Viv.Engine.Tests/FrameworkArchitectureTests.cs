@@ -31,6 +31,7 @@ public class FrameworkArchitectureTests
         "Viv.Momo.SqlServer",
         "Viv.Momo.PostgreSQL",
         "Viv.Nana",
+        "Viv.Nana.Abstractions",
         "Viv.Nana.RabbitMq",
         "Viv.Nana.Pulsar",
         "Viv.Nana.Mqtt",
@@ -113,8 +114,9 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Engine.Http", "Viv.Engine")]
     [InlineData("Viv.Engine.Gateway", "Viv.Engine.Http")]
     [InlineData("Viv.Engine.Gateway", "Viv.Engine")]
-    [InlineData("Viv.Nana.RabbitMq", "Viv.Nana")]
-    [InlineData("Viv.Nana.Pulsar", "Viv.Nana")]
+    [InlineData("Viv.Nana", "Viv.Nana.Abstractions")]
+    [InlineData("Viv.Nana.RabbitMq", "Viv.Nana.Abstractions")]
+    [InlineData("Viv.Nana.Pulsar", "Viv.Nana.Abstractions")]
     [InlineData("Viv.Nana.Saga", "Viv.Nana")]
     [InlineData("Viv.Nana.Saga", "Viv.Momo")]
     [InlineData("Viv.Keke.Grpc", "Viv.Keke")]
@@ -183,6 +185,11 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Engine.Gateway", "Viv.Nana")]
     [InlineData("Viv.Nana", "Viv.Nana.RabbitMq")]
     [InlineData("Viv.Nana", "Viv.Nana.Pulsar")]
+    [InlineData("Viv.Nana.RabbitMq", "Viv.Nana")]
+    [InlineData("Viv.Nana.Pulsar", "Viv.Nana")]
+    [InlineData("Viv.Nana.Abstractions", "Viv.Nana")]
+    [InlineData("Viv.Nana.Abstractions", "Viv.Nana.RabbitMq")]
+    [InlineData("Viv.Nana.Abstractions", "Viv.Nana.Pulsar")]
     [InlineData("Viv.Nana", "Viv.Nana.Mqtt")]
     [InlineData("Viv.Nana", "Viv.Nana.Saga")]
     [InlineData("Viv.Engine.Abstractions", "Viv.Sandrone")]

@@ -1,7 +1,7 @@
 using Viv.Clockwork;
 using Viv.Contracts.Abstractions;
 using Viv.Log;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Coser.Api.Jobs
 {

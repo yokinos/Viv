@@ -1,6 +1,8 @@
 using System.Reflection;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Models;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Local;
 using Viv.Nana.Local;
 
 namespace Viv.Nana.Tests

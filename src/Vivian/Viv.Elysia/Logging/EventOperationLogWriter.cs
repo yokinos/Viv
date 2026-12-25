@@ -2,7 +2,7 @@ using System;
 using Microsoft.Extensions.DependencyInjection;
 using Viv.EventContracts.Apex.Logging;
 using Viv.Log;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Elysia.Logging
 {

@@ -1,6 +1,6 @@
 using System;
 
-namespace Viv.Nana
+namespace Viv.Nana.Abstractions
 {
     /// <summary>
     /// 消费者接线特性，标在 <see cref="VivConsumer{T}"/> 子类上，框架扫描时应用到该消费者对应的监听端点。

@@ -1,6 +1,6 @@
 ﻿using System;
 using Viv.Entity.Enums;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.EventContracts.Apex.Logging
 {

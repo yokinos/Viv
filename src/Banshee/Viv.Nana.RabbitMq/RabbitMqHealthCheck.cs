@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RabbitMQ.Client;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Nana.RabbitMq
 {
@@ -28,7 +28,7 @@ namespace Viv.Nana.RabbitMq
 
         public RabbitMqHealthCheck(NanaOptions options)
         {
-            // 拼 URI 的规则收在 RabbitMqOptions.BuildUri，与 Wolverine 那边共用同一处（避免一边连得上一边连不上）
+            // 拼 URI 的规则收在 RabbitMqOptionsExtensions.BuildUri，与 Wolverine 那边共用同一处（避免一边连得上一边连不上）
             _uri = (options.RabbitMq ?? new RabbitMqOptions()).BuildUri();
         }
 

@@ -3,8 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Viv.Log;
-using Viv.Nana.Options;
-using Viv.Nana.Transport;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions.Transport;
 using Wolverine;
 using Wolverine.Pulsar;
 
@@ -20,7 +21,7 @@ namespace Viv.Nana.Pulsar
     /// <item>PerInstance：每实例独立订阅 <c>...{Service}.{InstanceId}</c>，Shared，关闭即退订（等价 auto-delete 队列），
     /// 从 Latest 起收（新实例只收之后的）</item>
     /// <item>PrefetchCount → ReceiverQueueSize；MaximumParallelMessages → 端点并行度；
-    /// ConsumerCount 在 Pulsar 无对应语义（Shared 订阅靠多实例分摊），编排层启动期直接抛</item>
+    /// ConsumerCount 在 Pulsar 无对应语义（Shared 订阅靠多实例分摊），适配器 Listen 启动期直接抛</item>
     /// <item>延迟重投：Wolverine <c>ScheduleAsync</c> 写入 DeliverAfter 头，Shared 订阅由 broker 延迟投递</item>
     /// </list>
     ///
@@ -73,9 +74,14 @@ namespace Viv.Nana.Pulsar
             var router = _router
                 ?? throw new InvalidOperationException("PulsarTransportAdapter.Configure 尚未调用");
 
+            // Pulsar 没有多监听器概念（Shared 订阅由多实例分摊、单实例并发用 MaximumParallelMessages 控制）：
+            // 配了 ConsumerCount 不会生效，启动期直接说死，不静默忽略
+            if (attr?.ConsumerCount > 0)
+                throw new InvalidOperationException($"{consumerType.Name} 的 [NanaConsumer] 指定了 ConsumerCount，但 Pulsar 传输没有多监听器概念：并发由多实例共享订阅 + MaximumParallelMessages 控制，请去掉 ConsumerCount 或改用 RabbitMQ。");
+
             var perInstance = attr?.Topology == ConsumerTopology.PerInstance;
-            var topicName = NanaRegister.GetPulsarTopicName(eventType);
-            var subscriptionName = NanaRegister.GetPulsarSubscriptionName(eventType, NanaRegister.CurrentServiceName, perInstance);
+            var topicName = PulsarNaming.GetTopicName(eventType);
+            var subscriptionName = PulsarNaming.GetSubscriptionName(eventType, NanaNaming.CurrentServiceName, perInstance);
             var prefetch = attr?.PrefetchCount > 0 ? attr.PrefetchCount : NanaConsumerAttribute.DefaultPrefetchCount;
 
             foreach (var target in router.AllTargets)
@@ -110,7 +116,7 @@ namespace Viv.Nana.Pulsar
                 ?? throw new InvalidOperationException("PulsarTransportAdapter.Configure 尚未调用");
 
             var envelopeType = typeof(NanaEnvelope<>).MakeGenericType(eventType);
-            var topicName = NanaRegister.GetPulsarTopicName(eventType);
+            var topicName = PulsarNaming.GetTopicName(eventType);
 
             // 每个目标命名空间各注册一个发送端点（Pulsar 端点默认名 = topic 全路径）。
             // 实际发到哪个由 NanaEventPublisher 按 IPulsarTenantRouter 解析后用 bus.EndpointFor(topicPath) 指定；

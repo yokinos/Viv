@@ -11,7 +11,8 @@ using Viv.Kinna.Contracts;
 using Viv.Kinna.Dispatch;
 using Viv.Kinna.Options;
 using Viv.Nana;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Herta.Tests
 {

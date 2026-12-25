@@ -6,7 +6,7 @@ using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Magic;
 using Viv.Log;
 using Viv.Momo;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Skirk.Outbox.Core
 {

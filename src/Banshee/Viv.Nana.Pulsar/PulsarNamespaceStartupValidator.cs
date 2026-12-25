@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.Hosting;
 using Viv.Log;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Nana.Pulsar
 {

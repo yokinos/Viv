@@ -1,5 +1,5 @@
 using Viv.Contracts.Abstractions.Models;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Viv.Nana.Pulsar;
 using Viv.Nana.Transport;
 

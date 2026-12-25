@@ -325,7 +325,8 @@ Viv/
 │   │   ├── Viv.Momo/                         # EF Core + Dapper 混合、读写分离、多租户、建表
 │   │   ├── Viv.Momo.SqlServer/               # SQL Server 方言与 EF provider
 │   │   ├── Viv.Momo.PostgreSQL/              # PostgreSQL 方言与 EF provider
-│   │   ├── Viv.Nana/                         # Wolverine 编排、本地队列、传输目录
+│   │   ├── Viv.Nana.Abstractions/            # Nana 契约层（事件/信封/传输契约/配置 POCO/命名）
+│   │   ├── Viv.Nana/                         # Wolverine 编排、本地队列、健康检查分派
 │   │   ├── Viv.Nana.RabbitMq/                # RabbitMQ 传输
 │   │   ├── Viv.Nana.Pulsar/                  # Pulsar 传输与租户路由
 │   │   ├── Viv.Nana.Mqtt/                    # MQTT 设备接入

@@ -1,13 +1,18 @@
-﻿using System.Reflection;
-using Viv.Contracts;
+﻿using Viv.Contracts;
 using Viv.Delusion;
 using Viv.Delusion.Extension;
 using Viv.Delusion.Magic;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Local;
 using Viv.Nana.Local;
-using Viv.Nana.Options;
 
 namespace Viv.Nana
 {
+    /// <summary>
+    /// 核心注册期的扫描、本地队列命名与消费锁 Key。
+    /// 传输无关的命名部件（事件基名 / 服务名 / 实例标识）在 <see cref="NanaNaming"/>；
+    /// 具体 MQ 的地址拼法（队列 / 交换机 / topic / 订阅）在各自传输子模块。
+    /// </summary>
     public static class NanaRegister
     {
         /// <summary>
@@ -21,122 +26,11 @@ namespace Viv.Nana
         }
 
         /// <summary>
-        /// 生成 Queue 名称：{EventName}Queue（去 Event 后缀）
-        /// TestApexEvent → TestApexQueue
-        /// </summary>
-        public static string GetQueueName(Type messageType) => $"{StripEventSuffix(messageType)}Queue";
-
-        /// <summary>
-        /// 生成交换机名称：{EventName}Exchange（fanout 广播，发布订阅语义）
-        /// TestApexEvent → TestApexExchange
-        /// </summary>
-        public static string GetExchangeName(Type messageType) => $"{StripEventSuffix(messageType)}Exchange";
-
-        /// <summary>
         /// 生成本地队列名称：{EventName}LocalQueue（去 Event 后缀）
         /// TestApexEvent → TestApexLocalQueue
-        /// 进程内点对点队列（Wolverine LocalTransport），与 {EventName}Exchange 的跨进程 fanout 语义相对。
+        /// 进程内点对点队列（Wolverine LocalTransport），与跨进程 MQ 的 fanout 语义相对。
         /// </summary>
-        public static string GetLocalQueueName(Type messageType) => $"{StripEventSuffix(messageType)}LocalQueue";
-
-        /// <summary>
-        /// 去 Event 后缀（大小写不敏感）：TestApexEvent → TestApex，PlainMessage → PlainMessage
-        /// </summary>
-        private static string StripEventSuffix(Type messageType)
-        {
-            var name = messageType.Name;
-            if (name.EndsWith("Event", StringComparison.OrdinalIgnoreCase))
-                name = name[..^5];
-            return name;
-        }
-
-        /// <summary>
-        /// 生成消费方队列名。默认 <c>{EventName}Queue.{ServiceName}</c>，同服务多实例共享、竞争消费；
-        /// broadcast 时追加 <c>.{InstanceId}</c>，每实例一条，fanout 复制 N 份。
-        /// </summary>
-        /// <param name="instanceId">null = 用 <see cref="InstanceId"/>；显式传入是为了让名字生成可单测</param>
-        public static string GetConsumerQueueName(Type messageType, string serviceName, bool broadcast = false, string? instanceId = null)
-        {
-            var baseName = $"{GetQueueName(messageType)}.{serviceName}";
-            if (!broadcast) return baseName;
-
-            var id = string.IsNullOrWhiteSpace(instanceId) ? InstanceId : NormalizeInstanceId(instanceId);
-            return $"{baseName}.{id}";
-        }
-
-        /// <summary>
-        /// Pulsar topic 名：<c>{EventName}Topic</c>（去 Event 后缀）。完整路径由
-        /// Pulsar 子模块拼成 <c>persistent://{tenant}/{namespace}/{topic}</c>。
-        /// </summary>
-        public static string GetPulsarTopicName(Type messageType) => $"{StripEventSuffix(messageType)}Topic";
-
-        /// <summary>
-        /// Pulsar 订阅名。默认 <c>{EventName}Subscription.{ServiceName}</c>（Shared 订阅，同服务多副本竞争消费）；
-        /// perInstance 时追加 <c>.{InstanceId}</c>，每实例一条独立订阅，fanout 复制 N 份。
-        /// </summary>
-        /// <param name="instanceId">null = 用 <see cref="InstanceId"/>；显式传入是为了让名字生成可单测</param>
-        public static string GetPulsarSubscriptionName(Type messageType, string serviceName, bool perInstance = false, string? instanceId = null)
-        {
-            var baseName = $"{StripEventSuffix(messageType)}Subscription.{serviceName}";
-            if (!perInstance) return baseName;
-
-            var id = string.IsNullOrWhiteSpace(instanceId) ? InstanceId : NormalizeInstanceId(instanceId);
-            return $"{baseName}.{id}";
-        }
-
-        private static string? _instanceIdOverride;
-
-        private static string? _instanceId;
-
-        /// <summary>设置实例标识覆盖值（由 <c>AddVivWolverine</c> 从 <c>NanaOptions.InstanceId</c> 灌入；null = 回到环境推导）</summary>
-        public static void SetInstanceId(string? instanceId)
-        {
-            _instanceIdOverride = instanceId;
-            _instanceId = null;
-        }
-
-        /// <summary>
-        /// 实例标识，广播队列名的最后一段。
-        /// 优先级：显式配置 → POD_NAME → HOSTNAME → {MachineName}-{ProcessId}。
-        /// 不能用 EnvOption.MachineId：那是配置里的常量，多副本会撞成同一个队列名。
-        /// </summary>
-        public static string InstanceId
-        {
-            get
-            {
-                if (_instanceId is not null) return _instanceId;
-
-                var resolved = NormalizeInstanceId(
-                    _instanceIdOverride
-                    ?? NonEmptyOrNull(Environment.GetEnvironmentVariable("POD_NAME"))
-                    ?? NonEmptyOrNull(Environment.GetEnvironmentVariable("HOSTNAME"))
-                    ?? $"{Environment.MachineName}-{Environment.ProcessId}");
-
-                _instanceId = resolved;
-                return resolved;
-            }
-        }
-
-        private static string? NonEmptyOrNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-        /// <summary>
-        /// 队列名净化：只允许 ASCII 字母数字与 <c>. _ -</c>，截到 64 字节（主机名可能带 Unicode，队列名有长度约束）。
-        /// </summary>
-        internal static string NormalizeInstanceId(string raw)
-        {
-            var chars = new char[raw.Length];
-            for (var i = 0; i < raw.Length; i++)
-            {
-                var ch = raw[i];
-                var keep = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
-                        || (ch >= '0' && ch <= '9') || ch is '.' or '_' or '-';
-                chars[i] = keep ? ch : '-';
-            }
-
-            var name = new string(chars).Trim('-', '.');
-            if (name.Length == 0) name = "instance";
-            return name.Length <= 64 ? name : name[..64];
-        }
+        public static string GetLocalQueueName(Type messageType) => $"{NanaNaming.GetEventBaseName(messageType)}LocalQueue";
 
         /// <summary>
         /// 注册期扫到的广播地址名（RabbitMQ：队列名；Pulsar：订阅名）。注册期 <c>VivLocator</c> 未初始化、拿不到 logger，先存下来由宿主启动后输出；
@@ -149,12 +43,6 @@ namespace Viv.Nana
         {
             BroadcastQueues = broadcastQueues;
         }
-
-        /// <summary>
-        /// 消费服务名（入口程序集名）。队列后缀与消费锁 Key 共用，保证 fanout 下各服务各持一把锁。
-        /// </summary>
-        public static string CurrentServiceName { get; } =
-            Assembly.GetEntryAssembly()?.GetName().Name ?? AppDomain.CurrentDomain.FriendlyName ?? "app";
 
         /// <summary>
         /// 注册期扫到的本地事件（<see cref="NanaLocalEvent"/> 子类）数量。
@@ -185,7 +73,7 @@ namespace Viv.Nana
         /// </summary>
         public static string GetConsumerLockKey(string eventTypeName, long messageId)
         {
-            return LockKeyMagic.Join(LockKeyMagic.NanaPrefix, CurrentServiceName, eventTypeName, messageId);
+            return LockKeyMagic.Join(LockKeyMagic.NanaPrefix, NanaNaming.CurrentServiceName, eventTypeName, messageId);
         }
 
         /// <summary>

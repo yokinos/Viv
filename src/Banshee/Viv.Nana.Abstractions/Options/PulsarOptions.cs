@@ -1,4 +1,4 @@
-namespace Viv.Nana.Options
+namespace Viv.Nana.Abstractions.Options
 {
     /// <summary>
     /// Pulsar 连接与多租户映射配置（<see cref="NanaOptions.Provider"/> = Pulsar 时生效）。

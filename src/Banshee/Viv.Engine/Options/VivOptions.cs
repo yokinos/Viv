@@ -8,7 +8,6 @@ using Viv.Keke;
 using Viv.Kinna.Options;
 using Viv.Log;
 using Viv.Momo.Options;
-using Viv.Nana.Options;
 using Viv.Redis;
 using Viv.Engine.Abstractions;
 using Viv.Nana.Mqtt;
@@ -16,6 +15,7 @@ using Viv.Contracts.Abstractions.Options;
 using Viv.Skirk.Inbox.Options;
 using Viv.Skirk.Outbox.Options;
 using Viv.Skirk.AsyncTask.Options;
+using Viv.Nana.Abstractions.Options;
 
 #nullable disable
 namespace Viv.Engine.Options

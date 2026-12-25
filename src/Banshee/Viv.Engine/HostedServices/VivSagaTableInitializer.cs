@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Viv.Log;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Viv.Nana.Saga;
 
 namespace Viv.Engine.HostedServices

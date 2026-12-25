@@ -6,9 +6,10 @@ using Viv.Contracts.Abstractions.Enums;
 using Viv.Contracts.Exceptions;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Log;
-using Viv.Nana.Options;
-using Viv.Nana.Transport;
 using Wolverine;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions.Transport;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Nana.Core
 {
@@ -40,7 +41,7 @@ namespace Viv.Nana.Core
             // 可选依赖：DI 注册了按 NanaOptions.Provider 走对应传输；单测手写构造（不传）回退 RabbitMQ，与改动前一致。
             _provider = options?.Value.Provider ?? MqProvider.RabbitMq;
             _connType = _provider == MqProvider.Pulsar ? VivConnType.Pulsar : VivConnType.RabbitMQ;
-            _sender = sender ?? new RabbitMqEnvelopeSender();
+            _sender = sender ?? new DefaultEnvelopeSender();
         }
 
         public async ValueTask<bool> PublishAsync<T>(T content, CancellationToken cancellationToken = default) where T : NanaEvent

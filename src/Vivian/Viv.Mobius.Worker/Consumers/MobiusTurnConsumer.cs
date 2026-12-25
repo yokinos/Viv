@@ -11,6 +11,8 @@ using Viv.Mobius.Core.IService;
 
 using Viv.Entity.Enums;
 using Viv.Engine.Abstractions;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Core;
 
 namespace Viv.Mobius.Worker.Consumers
 {

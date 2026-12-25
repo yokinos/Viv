@@ -1,5 +1,5 @@
 using System;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.EventContracts.Mobius
 {

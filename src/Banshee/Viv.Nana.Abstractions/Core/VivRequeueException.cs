@@ -1,4 +1,4 @@
-namespace Viv.Nana.Core
+namespace Viv.Nana.Abstractions.Core
 {
     /// <summary>
     /// 消费者要求重新投递消息（重试）的异常信号。

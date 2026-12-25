@@ -3,7 +3,9 @@ using System.Threading.Tasks;
 using Viv.Contracts;
 using Viv.Contracts.Abstractions;
 using Viv.Log;
-using Viv.Nana.Core;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Core;
+using Viv.Nana.Abstractions.Local;
 
 namespace Viv.Nana.Local
 {

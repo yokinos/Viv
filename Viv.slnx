@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/src/Banshee/Nana/">
     <Project Path="src/Banshee/Viv.Nana/Viv.Nana.csproj" Id="e894e65e-43a7-465b-8fb4-53e30e86eba2" />
+    <Project Path="src/Banshee/Viv.Nana.Abstractions/Viv.Nana.Abstractions.csproj" />
     <Project Path="src/Banshee/Viv.Nana.RabbitMq/Viv.Nana.RabbitMq.csproj" />
     <Project Path="src/Banshee/Viv.Nana.Pulsar/Viv.Nana.Pulsar.csproj" />
     <Project Path="src/Banshee/Viv.Nana.Mqtt/Viv.Nana.Mqtt.csproj" />

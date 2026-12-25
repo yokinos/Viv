@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Viv.Fakes;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 using Viv.Skirk.Outbox.Core;
 
 namespace Viv.Skirk.Tests;

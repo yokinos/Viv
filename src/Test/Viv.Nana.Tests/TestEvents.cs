@@ -1,3 +1,5 @@
+using Viv.Nana.Abstractions;
+
 namespace Viv.Nana.Tests
 {
     /// <summary>测试用消息体（事件后缀）</summary>

@@ -3,6 +3,7 @@ using Viv.Engine.Abstractions;
 using Viv.Engine.UnitOfWork;
 using Viv.Fakes;
 using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Engine.Tests;
 

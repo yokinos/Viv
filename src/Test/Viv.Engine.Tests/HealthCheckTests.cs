@@ -4,7 +4,7 @@ using Viv.Contracts.Exceptions;
 using Viv.Engine.HealthChecks;
 using Viv.Fakes;
 using Viv.Momo.Options;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Viv.Nana.Pulsar;
 using Viv.Nana.RabbitMq;
 using Viv.Redis;

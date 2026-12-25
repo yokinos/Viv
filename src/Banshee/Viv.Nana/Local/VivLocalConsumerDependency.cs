@@ -1,6 +1,8 @@
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Attributes;
 using Viv.Log;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Local;
 
 namespace Viv.Nana.Local
 {

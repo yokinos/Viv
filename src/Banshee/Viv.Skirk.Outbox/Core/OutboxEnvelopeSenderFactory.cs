@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using Viv.Delusion.Magic;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Skirk.Outbox.Core
 {

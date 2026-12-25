@@ -1,4 +1,4 @@
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Viv.Nana.Pulsar;
 using Viv.Nana.RabbitMq;
 using Viv.Nana.Transport;

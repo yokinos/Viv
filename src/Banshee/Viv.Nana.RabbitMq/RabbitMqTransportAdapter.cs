@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Viv.Nana.Options;
-using Viv.Nana.Transport;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Options;
+using Viv.Nana.Abstractions.Transport;
 using Wolverine;
 using Wolverine.RabbitMQ;
 using Wolverine.RabbitMQ.Internal;
@@ -26,7 +27,7 @@ namespace Viv.Nana.RabbitMq
         public string HealthCheckName => "rabbitmq";
 
         public void RegisterServices(IServiceCollection services, NanaOptions options)
-            => services.AddSingleton<INanaEnvelopeSender, RabbitMqEnvelopeSender>();
+            => services.AddSingleton<INanaEnvelopeSender, DefaultEnvelopeSender>();
 
         public void Configure(WolverineOptions opts, NanaOptions options)
         {
@@ -41,8 +42,8 @@ namespace Viv.Nana.RabbitMq
 
             var broadcast = attr?.Topology == ConsumerTopology.PerInstance;
 
-            var exchangeName = NanaRegister.GetExchangeName(eventType);
-            var queueName = NanaRegister.GetConsumerQueueName(eventType, NanaRegister.CurrentServiceName, broadcast);
+            var exchangeName = RabbitMqNaming.GetExchangeName(eventType);
+            var queueName = RabbitMqNaming.GetConsumerQueueName(eventType, NanaNaming.CurrentServiceName, broadcast);
 
             var listener = opts.ListenToRabbitQueue(queueName);
             transport.BindExchange(exchangeName, ExchangeType.Fanout).ToQueue(queueName);
@@ -85,7 +86,7 @@ namespace Viv.Nana.RabbitMq
 
             // 所有 NanaEnvelope<T> → {EventName}Exchange（fanout 交换机）
             // 发布侧同样显式声明 fanout 类型，与消费侧 BindExchange 一致（避免 406 PRECONDITION_FAILED）
-            var exchangeName = NanaRegister.GetExchangeName(eventType);
+            var exchangeName = RabbitMqNaming.GetExchangeName(eventType);
             var envelopeType = typeof(NanaEnvelope<>).MakeGenericType(eventType);
 
             transport.DeclareExchange(exchangeName, ex => ex.ExchangeType = ExchangeType.Fanout);

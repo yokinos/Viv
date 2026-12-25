@@ -5,7 +5,7 @@ using Viv.Contracts;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Momo;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Core;
 

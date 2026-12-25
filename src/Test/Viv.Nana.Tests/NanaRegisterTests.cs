@@ -1,37 +1,40 @@
 using System.Reflection;
 using Viv.Delusion.Magic;
+using Viv.Nana.Abstractions;
 using Viv.Nana.Pulsar;
+using Viv.Nana.RabbitMq;
 
 namespace Viv.Nana.Tests
 {
     /// <summary>
-    /// NanaRegister 拓扑命名约定 —— 发布方 / 消费方 / 跨服务队列名必须一致，
+    /// Nana 拓扑命名约定 —— 发布方 / 消费方 / 跨服务队列名必须一致，
     /// 这里是"一次执行一次广播"消息契约的静态锚点，任何一处漂移都会导致消息收不到。
+    /// 传输无关的部件（事件基名 / 服务名 / 实例标识）在 NanaNaming，各传输的地址名在各自模块的 Naming 类。
     /// </summary>
     public class NanaRegisterTests
     {
         [Fact]
         public void GetQueueName_去Event后缀()
         {
-            Assert.Equal("TestApexQueue", NanaRegister.GetQueueName(typeof(TestApexEvent)));
+            Assert.Equal("TestApexQueue", RabbitMqNaming.GetQueueName(typeof(TestApexEvent)));
         }
 
         [Fact]
         public void GetQueueName_大小写不敏感()
         {
-            Assert.Equal("LowerQueue", NanaRegister.GetQueueName(typeof(LowerEvent)));
+            Assert.Equal("LowerQueue", RabbitMqNaming.GetQueueName(typeof(LowerEvent)));
         }
 
         [Fact]
         public void GetQueueName_无Event后缀原样拼接()
         {
-            Assert.Equal("PlainMessageQueue", NanaRegister.GetQueueName(typeof(PlainMessage)));
+            Assert.Equal("PlainMessageQueue", RabbitMqNaming.GetQueueName(typeof(PlainMessage)));
         }
 
         [Fact]
         public void GetExchangeName_去Event后缀()
         {
-            Assert.Equal("TestApexExchange", NanaRegister.GetExchangeName(typeof(TestApexEvent)));
+            Assert.Equal("TestApexExchange", RabbitMqNaming.GetExchangeName(typeof(TestApexEvent)));
         }
 
         [Fact]
@@ -43,13 +46,13 @@ namespace Viv.Nana.Tests
         [Fact]
         public void GetPulsarTopicName_去Event后缀()
         {
-            Assert.Equal("TestApexTopic", NanaRegister.GetPulsarTopicName(typeof(TestApexEvent)));
+            Assert.Equal("TestApexTopic", PulsarNaming.GetTopicName(typeof(TestApexEvent)));
         }
 
         [Fact]
         public void GetPulsarTopicName_无Event后缀原样拼接()
         {
-            Assert.Equal("PlainMessageTopic", NanaRegister.GetPulsarTopicName(typeof(PlainMessage)));
+            Assert.Equal("PlainMessageTopic", PulsarNaming.GetTopicName(typeof(PlainMessage)));
         }
 
         [Fact]
@@ -57,7 +60,7 @@ namespace Viv.Nana.Tests
         {
             Assert.Equal(
                 "TestApexSubscription.viv.apex.worker",
-                NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), "viv.apex.worker"));
+                PulsarNaming.GetSubscriptionName(typeof(TestApexEvent), "viv.apex.worker"));
         }
 
         [Fact]
@@ -65,15 +68,15 @@ namespace Viv.Nana.Tests
         {
             Assert.Equal(
                 "TestApexSubscription.viv.apex.worker.link-01",
-                NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), "viv.apex.worker", perInstance: true, instanceId: "link-01"));
+                PulsarNaming.GetSubscriptionName(typeof(TestApexEvent), "viv.apex.worker", perInstance: true, instanceId: "link-01"));
         }
 
         [Fact]
         public void GetPulsarSubscriptionName_PerInstance与默认只差最后一段()
         {
             const string service = "viv.herta.link";
-            var normal = NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), service);
-            var perInstance = NanaRegister.GetPulsarSubscriptionName(typeof(TestApexEvent), service, perInstance: true, instanceId: "pod-a");
+            var normal = PulsarNaming.GetSubscriptionName(typeof(TestApexEvent), service);
+            var perInstance = PulsarNaming.GetSubscriptionName(typeof(TestApexEvent), service, perInstance: true, instanceId: "pod-a");
 
             Assert.Equal(normal + ".pod-a", perInstance);
         }
@@ -117,7 +120,7 @@ namespace Viv.Nana.Tests
         {
             Assert.Equal(
                 "TestApexQueue.viv.apex.worker",
-                NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), "viv.apex.worker"));
+                RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), "viv.apex.worker"));
         }
 
         [Fact]
@@ -126,7 +129,7 @@ namespace Viv.Nana.Tests
             // 默认拓扑的队列名必须与改造前逐字一致，否则全仓所有服务都在换队列
             Assert.Equal(
                 "TestApexQueue.viv.apex.worker",
-                NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), "viv.apex.worker", broadcast: false, instanceId: "link-01"));
+                RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), "viv.apex.worker", broadcast: false, instanceId: "link-01"));
         }
 
         [Fact]
@@ -134,15 +137,15 @@ namespace Viv.Nana.Tests
         {
             Assert.Equal(
                 "TestApexQueue.viv.apex.worker.link-01",
-                NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), "viv.apex.worker", broadcast: true, instanceId: "link-01"));
+                RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), "viv.apex.worker", broadcast: true, instanceId: "link-01"));
         }
 
         [Fact]
         public void GetConsumerQueueName_广播与默认只差最后一段()
         {
             const string service = "viv.herta.link";
-            var normal = NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), service);
-            var broadcast = NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), service, broadcast: true, instanceId: "pod-a");
+            var normal = RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), service);
+            var broadcast = RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), service, broadcast: true, instanceId: "pod-a");
 
             Assert.Equal(normal + ".pod-a", broadcast);
         }
@@ -152,8 +155,8 @@ namespace Viv.Nana.Tests
         {
             // 同名 = 两个副本抢一条队列，表现是随机漏推，没有异常也没有日志
             const string service = "viv.herta.link";
-            var a = NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), service, broadcast: true, instanceId: "pod-a");
-            var b = NanaRegister.GetConsumerQueueName(typeof(TestApexEvent), service, broadcast: true, instanceId: "pod-b");
+            var a = RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), service, broadcast: true, instanceId: "pod-a");
+            var b = RabbitMqNaming.GetConsumerQueueName(typeof(TestApexEvent), service, broadcast: true, instanceId: "pod-b");
 
             Assert.NotEqual(a, b);
         }
@@ -165,19 +168,19 @@ namespace Viv.Nana.Tests
         [InlineData("--x--", "x")]
         public void NormalizeInstanceId_净化非法字符(string raw, string expected)
         {
-            Assert.Equal(expected, NanaRegister.NormalizeInstanceId(raw));
+            Assert.Equal(expected, NanaNaming.NormalizeInstanceId(raw));
         }
 
         [Fact]
         public void NormalizeInstanceId_全非法回退instance()
         {
-            Assert.Equal("instance", NanaRegister.NormalizeInstanceId("!!!"));
+            Assert.Equal("instance", NanaNaming.NormalizeInstanceId("!!!"));
         }
 
         [Fact]
         public void NormalizeInstanceId_截断到64()
         {
-            Assert.Equal(64, NanaRegister.NormalizeInstanceId(new string('a', 100)).Length);
+            Assert.Equal(64, NanaNaming.NormalizeInstanceId(new string('a', 100)).Length);
         }
 
         [Fact]
@@ -212,7 +215,7 @@ namespace Viv.Nana.Tests
         {
             var key = NanaRegister.GetConsumerLockKey(nameof(TestApexEvent), 42);
 
-            Assert.Equal($"nana:{NanaRegister.CurrentServiceName}:TestApexEvent:42", key);
+            Assert.Equal($"nana:{NanaNaming.CurrentServiceName}:TestApexEvent:42", key);
             Assert.StartsWith("nana:", key);
         }
 

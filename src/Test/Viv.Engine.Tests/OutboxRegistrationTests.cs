@@ -2,9 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Viv.Contracts.Abstractions.Enums;
 using Viv.Engine.Abstractions;
 using Viv.Engine.Options;
-using Viv.Momo.Enums;
 using Viv.Momo.Options;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Options;
 

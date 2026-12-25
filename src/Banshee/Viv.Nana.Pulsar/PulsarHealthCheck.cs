@@ -5,7 +5,7 @@ using DotPulsar;
 using DotPulsar.Abstractions;
 using DotPulsar.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Nana.Pulsar
 {

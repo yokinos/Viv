@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using Viv.Fakes;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions.Options;
 using Viv.Nana.Pulsar;
 
 namespace Viv.Nana.Tests

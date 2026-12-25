@@ -4,8 +4,9 @@ using Viv.Contracts.Abstractions;
 using Viv.Contracts.Exceptions;
 using Viv.Delusion;
 using Viv.Log;
-using Viv.Nana.Core;
-using Viv.Nana.Options;
+using Viv.Nana.Abstractions;
+using Viv.Nana.Abstractions.Core;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Nana
 {

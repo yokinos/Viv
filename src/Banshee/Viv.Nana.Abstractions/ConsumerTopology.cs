@@ -1,4 +1,4 @@
-namespace Viv.Nana
+namespace Viv.Nana.Abstractions
 {
     /// <summary>
     /// 消费者订阅拓扑：队列/订阅由同服务多副本共享，还是每实例独占。

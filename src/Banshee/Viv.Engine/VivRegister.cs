@@ -21,7 +21,6 @@ using Viv.Momo.Core;
 using Viv.Momo.DataFilter;
 using Viv.Momo.Enums;
 using Viv.Momo.Interface;
-using Viv.Nana;
 using Viv.Nana.Core;
 using Viv.Nana.Local;
 using Viv.Nana.Transport;
@@ -36,6 +35,8 @@ using Viv.Contracts.Abstractions.Enums;
 using Viv.Skirk.Inbox;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.AsyncTask;
+using Viv.Nana.Abstractions.Local;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Engine
 {

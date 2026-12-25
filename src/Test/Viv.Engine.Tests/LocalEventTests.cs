@@ -5,7 +5,7 @@ using Viv.Delusion.Magic;
 using Viv.Engine.LocalEvents;
 using Viv.Fakes;
 using Viv.Log;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Engine.Tests;
 

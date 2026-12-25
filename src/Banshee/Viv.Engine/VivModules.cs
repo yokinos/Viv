@@ -8,13 +8,13 @@ using Viv.Kinna.Options;
 using Viv.Log;
 using Viv.Momo.Options;
 using Viv.Nana.Mqtt;
-using Viv.Nana.Options;
 using Viv.Sandrone.Impl;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Options;
 using Viv.Skirk.Inbox.Options;
 using Viv.Skirk.Outbox.Options;
 using Viv.Skirk.AsyncTask.Options;
+using Viv.Nana.Abstractions.Options;
 
 namespace Viv.Engine
 {

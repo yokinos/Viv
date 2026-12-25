@@ -1,4 +1,4 @@
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 using Viv.Skirk.Inbox.Core;
 using Viv.Skirk.Outbox;
 using Viv.Skirk.Outbox.Core;

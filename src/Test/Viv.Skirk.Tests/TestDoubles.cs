@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Viv.Contracts.Abstractions.Models;
-using Viv.Nana;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Skirk.Tests;
 

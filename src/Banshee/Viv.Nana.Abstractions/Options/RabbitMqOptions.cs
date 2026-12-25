@@ -1,7 +1,9 @@
-namespace Viv.Nana.Options
+namespace Viv.Nana.Abstractions.Options
 {
     /// <summary>
     /// RabbitMQ 连接配置（<see cref="NanaOptions.Provider"/> = RabbitMQ 时生效）。
+    /// 纯配置契约；AMQP URI 的拼法等连接行为留在 <c>Viv.Nana.RabbitMq</c>（<c>RabbitMqOptionsExtensions.BuildUri</c>），
+    /// 由 Wolverine 接线与健康检查共用同一处。
     /// </summary>
     public class RabbitMqOptions
     {
@@ -19,17 +21,5 @@ namespace Viv.Nana.Options
 
         /// <summary>RabbitMQ 虚拟主机</summary>
         public string VirtualHost { get; set; } = "/";
-
-        /// <summary>
-        /// 拼 AMQP URI。Wolverine 的 <c>UseRabbitMq(Uri)</c> 与健康检查共用这一处规则：
-        /// 用户名/密码要转义（密码里带 @ 或 : 是常见配置），vhost 去掉前导斜杠。
-        /// 两边规则一旦不一致，会出现「Wolverine 连得上、健康检查连不上」的假红。
-        /// </summary>
-        internal Uri BuildUri()
-        {
-            var vhost = VirtualHost.TrimStart('/');
-            return new Uri(
-                $"amqp://{Uri.EscapeDataString(UserName)}:{Uri.EscapeDataString(Password)}@{Host}:{Port}/{vhost}");
-        }
     }
 }

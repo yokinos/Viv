@@ -6,6 +6,7 @@ using Viv.Contracts.Abstractions.Models;
 using Viv.Fakes;
 using Viv.Nana.Core;
 using Wolverine;
+using Viv.Nana.Abstractions;
 
 namespace Viv.Nana.Tests
 {

@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
 using Viv.Delusion;
 
-namespace Viv.Nana
+namespace Viv.Nana.Abstractions
 {
     /// <summary>
     /// 事件订阅处理结果
