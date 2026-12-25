@@ -133,7 +133,7 @@ Viv.Engine.Gateway/（网关宿主）
 
 配置类型有各自的归属工程：`VivCacheOptions` / `CorsOptions` / `VivOptions` 在 `Viv.Engine.Options`；
 `TokenOptions` / `S3Options` / `VivInternalTokenOptions` 在 `Viv.Contracts.Abstractions.Options`；
-`AiModelProfile` 虽然沿用同一命名空间，但和 `IAiClientFactory` 一起放在 `Viv.Sandrone/Ai/`（避免 `Viv.Contracts.Abstractions` 为 MEAI 加包）；
+`AiModelProfile` / `IAiClientFactory` 是**刻意的命名空间例外**：命名空间沿用 `Viv.Contracts.Abstractions.Options` / `Viv.Contracts.Abstractions`，文件却放在 `Viv.Sandrone/Ai/` —— 因为 `IAiClientFactory` 的签名用到 MEAI 的 `IChatClient`，留在 Sandrone 才能让 `Viv.Contracts.Abstractions` 保持零包依赖（不为 MEAI 加包）。看到命名空间与工程不一致不要搬回去；
 `NanaOptions` 在 `Viv.Nana.Options`；`MqttOptions` 在 `Viv.Nana.Mqtt`；`KinnaModuleOptions` 在 `Viv.Kinna.Options`；
 `SkirkOption` 在 `Viv.Skirk.AsyncTask.Options`；`OutboxOptions` / `InboxOptions` 在各自 Skirk 子工程。
 

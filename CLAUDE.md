@@ -49,7 +49,7 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 | `Viv.Nana.Mqtt` | MQTT 设备接入（不引用 `Viv.Nana`） |
 | `Viv.Nana.Saga` | Saga 状态、EF 映射、建表与 Wolverine EF 接线 |
 | `Viv.Skirk` | 发件箱 / Inbox / 异步任务门面，引用下面三个子模块 |
-| `Viv.Skirk.Outbox` | 发件箱：事务性投递（命名空间仍为 `Viv.Outbox`） |
+| `Viv.Skirk.Outbox` | 发件箱：事务性投递（命名空间 `Viv.Skirk.Outbox`） |
 | `Viv.Skirk.Inbox` | Inbox：消费幂等 |
 | `Viv.Skirk.AsyncTask` | 异步任务：入队、认领执行、进度、取消 |
 | `Viv.Redis` | 缓存、分布式锁、多库路由 |
@@ -65,7 +65,7 @@ The solution splits into two top-level namespaces: **Banshee** (framework) and *
 
 #### `Viv.Contracts` — 共享契约
 
-门面项目，引用 `Viv.Contracts.Abstractions`。枚举、接口和签名类型在 Abstractions；特性与异常在本项目。`IVivContextProvider` 在 `Viv.Engine.Http`（签名带 `HttpContext`）。`VivJwtKeys` 在 `Viv.Sandrone/Jwt/`。
+门面项目，引用 `Viv.Contracts.Abstractions`。枚举、接口和签名类型在 Abstractions；特性与异常在本项目。`IVivContextProvider` 在 `Viv.Engine.Http`（签名带 `HttpContext`）。`VivJwtKeys` 在 `Viv.Sandrone/Jwt/`。**AI 契约例外**：`IAiClientFactory` / `AiModelProfile` 命名空间是 `Viv.Contracts.Abstractions(.Options)`，但实体在 `Viv.Sandrone/Ai/`（依赖 MEAI `IChatClient`，不让零包依赖的 Abstractions 引入 `Microsoft.Extensions.AI`），见 `Viv.Sandrone` 节。
 
 Base interfaces (`IVivContext`, `IDependency`) and shared enums；**本地事件契约** `IVivLocalEventBus` / `IVivLocalEventScope` / `LocalEvent`（空标记基类）/ `IVivLocalEventHandler<TEvent>` / `LocalEventHandler<TEvent>`（零 Nana 依赖，业务 Core 直接引它写处理器）；**分布式锁契约** `IDistributedLock` —— 6 个方法的锁标识**统一是 `object key`**（不再有 `string lockKey` / `object key` 之分）：传 `string` 原样作 Redis Key（前缀调用方自己拼），其余类型由 **`LockKeyMagic`（同项目根，全仓唯一的锁 Key 生成处）** 归一化成 `lock:{...}`；段数固定的 Key 走 `LockKeyMagic.Join(prefix, parts)`（消费锁的 `nana:a:b:42` 就是它拼的，不是匿名对象 —— 对象那条路按属性名字母序拼，改个属性名就换了把锁）；**数据过滤器开关** `IDataFilter` + `IDataFilterScope`（泛型，标识是**过滤器类本身**：`Disable<SoftDeletedFilter>()` 放行已软删除的行、`Disable<TenantDataFilter>()` 跨租户读；一次关多条用 `Scope()`；实现落在 `Viv.Momo`，见 `### 读过滤器`）；**指标读取契约** `IVivMeter` + `VivMeterSnapshot`（实现落在 `Viv.Engine/Metrics/`，见 `### 指标读取（IVivMeter）`）
 
@@ -82,7 +82,7 @@ DI bridge — `VivLocator` wraps both MS DI and Autofac `ILifetimeScope`; static
 
 #### `Viv.Engine` — 核心装配中心
 
-**Core wiring hub** — `VivConfigLoader` 是 `VivOptions` 的全进程唯一绑定入口（`Load` 绑 IConfiguration 并写静态快照，`AddVivConfig` 再注册进 DI 并返回那份 `VivOptions`）；`VivRegister` wires every Banshee subsystem into DI via `AddViv()`; Worker / 桌面宿主仍从本项目启动（`AddVivWorker` / `VivAppBuilder`）。API 一行启动在 `Viv.Engine.Hosting`（`AddVivApi` / `RunVivApi`），网关在 `Viv.Engine.Gateway`（`AddVivGateway` / `RunVivGateway`）。响应信封与 `FailDetector` 在 `Viv.Engine.Abstractions`，命名空间仍是 `Viv.Engine`。**本地事件总线实现** `LocalEvents/`（`LocalEventBus` / `LocalEventHandlerInvoker<T>` / `LocalEventRegistration` / `LocalEventScope`）+ 两个触发点 `LocalEventFlushFilterAttribute`、`LocalEventFlushMiddleware`（触发点在 Hosting，总线在 Engine）。
+**Core wiring hub** — `VivConfigLoader` 是 `VivOptions` 的全进程唯一绑定入口（`Load` 绑 IConfiguration 并写静态快照，`AddVivConfig` 再注册进 DI 并返回那份 `VivOptions`）；`VivRegister` wires every Banshee subsystem into DI via `AddViv()`; Worker / 桌面宿主仍从本项目启动（`AddVivWorker` / `VivAppBuilder`）。API 一行启动在 `Viv.Engine.Hosting`（`AddVivApi` / `RunVivApi`），网关在 `Viv.Engine.Gateway`（`AddVivGateway` / `RunVivGateway`）。响应信封、`FailDetector`、`VivRunDefine` 在 `Viv.Engine.Abstractions`，命名空间也是 `Viv.Engine.Abstractions`。**本地事件总线实现** `LocalEvents/`（`LocalEventBus` / `LocalEventHandlerInvoker<T>` / `LocalEventRegistration` / `LocalEventScope`）+ 两个触发点 `LocalEventFlushFilterAttribute`、`LocalEventFlushMiddleware`（触发点在 Hosting，总线在 Engine）。
 ⚠️ **目录／命名空间是复数 `LocalEvents`**：事件基类叫 `LocalEvent`，若目录同名，`Viv.Engine.LocalEvent` 这个命名空间会在 `Viv.Engine` 里把类型 `LocalEvent` 遮住，`LocalEvent` 一律解析成命名空间（CS0118，实测踩过）；**指标读取** `Metrics/VivMeter.cs`（常驻 `MeterListener` 收账，见 `### 指标读取（IVivMeter）`）
 
 #### `Viv.Log` — 日志后端
@@ -106,7 +106,7 @@ Messaging — **两条平行的线**：① 跨进程 `NanaEvent` + `IVivEventPub
 
 #### `Viv.Skirk` — 发件箱、Inbox 与异步任务
 
-门面项目 `Viv.Skirk` 引用 `Viv.Skirk.Outbox` / `Viv.Skirk.Inbox` / `Viv.Skirk.AsyncTask`。Engine 只引门面。实现命名空间仍是 `Viv.Outbox` / `Viv.Skirk`，嵌入 SQL 资源名保持 `Viv.Outbox.Sql.*`。
+门面项目 `Viv.Skirk` 引用 `Viv.Skirk.Outbox` / `Viv.Skirk.Inbox` / `Viv.Skirk.AsyncTask`。Engine 只引门面。实现命名空间分别是 `Viv.Skirk.Outbox` / `Viv.Skirk.Inbox` / `Viv.Skirk.AsyncTask`；嵌入 SQL 资源名保持 `Viv.Outbox.Sql.*`（由各 csproj 的 `LogicalName` 显式钉住，不随程序集名变）。
 
 **发件箱（事务性消息投递）+ Inbox（消费端幂等）** — `IVivOutbox` / `OutboxStore`（Scoped，入队走 `ExecuteSqlAsync` 并入业务事务）+ `OutboxDispatcher`/`OutboxWorker`（后台投递，原子认领）+ 手写 SQL（**一次都不经过 EF**，表 `VivOutboxMessage`）。
 解决「写库 + 发消息」不原子：**写和待发消息进同一个本地事务**，投递交给后台。
@@ -124,7 +124,9 @@ Redis cache — `IRedisService` with pluggable DB allocation (`DbSelectorType`)�
 
 #### `Viv.Sandrone` — 云集成
 
-Cloud integrations — JWT `ITokenService`/`JwtTokenService`（RS256）、S3 `IS3Service`/`VivS3Service`、AI `AiClientFactory`。不拆子项目，目录为 `Jwt/`、`S3/`、`Ai/`、`Context/`、`Cache/`，命名空间仍是 `Viv.Sandrone.Impl`。`VivJwtKeys` 也在 `Jwt/`。二维码与 Excel 已迁到 `Viv.Elysia/Magic/`。
+Cloud integrations — JWT `ITokenService`/`JwtTokenService`（RS256）、S3 `IS3Service`/`VivS3Service`、AI `AiClientFactory`。不拆子项目，目录为 `Jwt/`、`S3/`、`Ai/`、`Context/`、`Cache/`，命名空间一般是 `Viv.Sandrone.Impl`。`VivJwtKeys` 也在 `Jwt/`。二维码与 Excel 已迁到 `Viv.Elysia/Magic/`。
+
+> **命名空间例外（刻意保留，不要「修」）**：`Ai/AiModelProfile.cs`、`Ai/IAiClientFactory.cs` 沿用 `Viv.Contracts.Abstractions.Options` / `Viv.Contracts.Abstractions`。原因是它们依赖 MEAI 的 `IChatClient`，若搬进 `Viv.Contracts.Abstractions` 就必须给这个纯契约工程加 `Microsoft.Extensions.AI` 包；为保持 Abstractions 零包依赖，接受命名空间与工程名不一致。另有 `Jwt/VivJwtKeys.cs` 命名空间为 `Viv.Contracts.Models`（供 Sandrone / Hosting / SignGate 共用）。
 
 #### `Viv.Keke` — 服务间通信
 
@@ -342,7 +344,7 @@ finally { await app.StopAsync(); }
 - `AddVivGateway` handles config load、Autofac、`AddViv()`、JWT 解析（读 `TokenOption` 对称密钥，**只解析不强制**）、CORS、OutputCache、RateLimiter、`AddReverseProxy().LoadFromMemory(...)`（路由/集群从 Aspire 服务发现自动生成）；`RunVivGateway` 管道：Build → VivLocator → WebSocket → CORS → OutputCache → RateLimiter → Authentication → Authorization → **上下文头透传**（先剥离客户端伪造的 `x-viv-*` 头与 `x-request-token`，再剥离 query 里客户端直传的身份参数 `tenantId/userId/appId`，认证后从 token claims 回填 `x-viv-appid`/`x-viv-subjectid`(=TenantId)/`x-viv-userid`/`x-viv-servicename`/`x-viv-holderid`（网关当前 `LockHolderContext`）并 HMAC 签名写 `x-request-token`）→ `MapReverseProxy` → Run。**路由不带 AuthorizationPolicy** —— 网关不鉴权，下游服务自己用 `[Authorize]` 控制。
 - **SignalR/WS 认证**：网关 JwtBearer 支持 `access_token` 查询参数认证（`JwtBearerEvents.OnMessageReceived`，SignalR 升级请求无法带 `Authorization` 头）；客户端经 `/ws/{短名}/...` 需带有效 JWT 才能获得身份（经 `x-viv-*` 头下传），下游 hub（如 `ChatHub`）读 `RequestTokenResolver.GetContextFromHeaders` 取已验身份，**无身份即 `Context.Abort()`**——不再信任客户端 query 直传的 tenantId/userId/appId。
 - **`x-request-token` 防重放**：签名载荷含 unix 时间戳（token 格式 `{unixSeconds}:{base64Sig}`），下游验签时校验 ≤300s，超时/旧格式（无冒号）一律拒绝——截获签名头组也不能无限期重放冒充。
-- **头部契约/白名单集中存放**：上下文头名（`x-viv-appid`/`x-viv-subjectid`/`x-viv-userid`/`x-viv-servicename`/`x-viv-holderid`/`x-request-token`）**单一来源定义在 `VivHeaderContract`（`Viv.Contracts`，gRPC/HTTP 跨层共用，Keke/Apex.Proxy 拦截器读它）**，`VivRunDefine`（`Viv.Engine`）以别名引用保持既有调用点不变；HTTP 状态码白名单仍在 `VivRunDefine`。网关/`RequestTokenResolver`/`VivApiResult` 跨层共用同一来源。
+- **头部契约/白名单集中存放**：上下文头名（`x-viv-appid`/`x-viv-subjectid`/`x-viv-userid`/`x-viv-servicename`/`x-viv-holderid`/`x-request-token`）**单一来源定义在 `VivHeaderContract`（`Viv.Contracts`，gRPC/HTTP 跨层共用，Keke/Apex.Proxy 拦截器读它）**，`VivRunDefine`（`Viv.Engine.Abstractions`）以别名引用保持既有调用点不变；HTTP 状态码白名单仍在 `VivRunDefine`。网关/`RequestTokenResolver`/`VivApiResult` 跨层共用同一来源。
 - **holderId 跨进程传播**：`LockHolderContext` 仍是进程内 AsyncLocal；跨进程走签名头 `x-viv-holderid`（HMAC 载荷第 5 个字段，与身份头同组）。**网关是信任根**：`RequestTrackMiddleware` 在 `ServiceType=Gateway` 时一律 `GenerateHolderId()`，认证后回填并签名。下游 API 验签通过且带头才 `SetHolderId(上游)`，否则本进程生成——客户端无密钥伪造不了。gRPC 客户端 `VivGrpcInterceptor` 注入当前 holderId 并纳入签名，服务端 `VivGrpcServerInterceptor` 验签后 `SetHolderId`。`NanaEnvelope.Context.HolderId` 由发布端从 `LockHolderContext` 盖章，Worker `VivConsumer` 优先用它（不再用 `TraceId` 当 holder）。
 - **内部签名密钥 `EnvOption.InternalToken`**：`RequestTokenResolver.GetInternalSecret()` 只取 `VivEngine.VivOptions?.EnvOption?.InternalToken`（appsettings.json 的 `VivOptions.EnvOption` 节点，网关与**所有服务必须配同一个值**，32 位随机 hex），**不回落** `TokenOption.SecretKey`。未配 InternalToken 时不验签，按原行为信任身份头——只用于无租户数据场景；**holderId 除外**（无密钥一律本进程生成，不信任客户端头）。
 - **路由自动生成**：`VivGatewayRouteBuilder.Build()` 从 Aspire 注入的 `services__*` 环境变量（`WithReference`）为每个服务生成 3 条路由 + 1 个集群，**零手写 JSON**（无 `viv.yarp.json`）。新增 API 只需在 AppHost 加 `WithReference`：
@@ -434,7 +436,7 @@ Business-layer services and repositories are registered via **type scanning** dr
 
 基于 **WolverineFx 6.42.0（MIT）**（版本单一来源：根目录 `Directory.Packages.props`）+ 可切换 MQ 传输（`WolverineFx.RabbitMQ` / `WolverineFx.Pulsar`，外加 `WolverineFx.EntityFrameworkCore` / `WolverineFx.RuntimeCompilation`）。对外抽象不变（`IVivEventPublisher` / `VivConsumer<T>` / `NanaEvent` / `SubscribeResult` / `NanaEnvelope<T>`），应用层无需感知传输实现。
 
-> **多传输适配**：`NanaOptions.Provider`（`MqProvider.RabbitMq | Pulsar`，默认 RabbitMq）选传输；`VivWolverineConfigurationExtensions` 只剩编排（扫描 / 本地队列 / 失败策略），具体 MQ 的接线下沉到子模块。父模块 `Viv.Nana/Transport/` 只留 `INanaTransport`、`NanaTransportCatalog`、`NanaHealthChecks`、`INanaEnvelopeSender`。RabbitMQ 实现在 `Viv.Nana.RabbitMq`，Pulsar 实现在 `Viv.Nana.Pulsar`（命名空间仍是 `Viv.Nana.Transport.RabbitMq` / `Viv.Nana.Transport.Pulsar`）。子模块 `ModuleInitializer` 向目录登记；目录在简单名加载失败时按输出路径加载 DLL。Saga 在 `Viv.Nana.Saga`，MQTT 在 `Viv.Nana.Mqtt`。本地事件一族（`NanaLocalEvent` / `NanaLocalEnvelope` / `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer` / `VivLocalConsumerDependency`）集中在 `Viv.Nana/Local/`（命名空间 `Viv.Nana.Local`）；配置类统一在 `Options/`（命名空间不变）。
+> **多传输适配**：`NanaOptions.Provider`（`MqProvider.RabbitMq | Pulsar`，默认 RabbitMq）选传输；`VivWolverineConfigurationExtensions` 只剩编排（扫描 / 本地队列 / 失败策略），具体 MQ 的接线下沉到子模块。父模块 `Viv.Nana/Transport/` 只留 `INanaTransport`、`NanaTransportCatalog`、`NanaHealthChecks`、`INanaEnvelopeSender`。RabbitMQ 实现在 `Viv.Nana.RabbitMq`，Pulsar 实现在 `Viv.Nana.Pulsar`（命名空间分别就是 `Viv.Nana.RabbitMq` / `Viv.Nana.Pulsar`）。子模块 `ModuleInitializer` 向目录登记；目录在简单名加载失败时按输出路径加载 DLL。Saga 在 `Viv.Nana.Saga`，MQTT 在 `Viv.Nana.Mqtt`。本地事件一族（`NanaLocalEvent` / `NanaLocalEnvelope` / `IVivLocalEventPublisher` / `NanaLocalEventPublisher` / `VivLocalConsumer` / `VivLocalConsumerDependency`）集中在 `Viv.Nana/Local/`（命名空间 `Viv.Nana.Local`）；配置类统一在 `Options/`（命名空间不变）。
 > - **Pulsar 拓扑映射**：事件目的地 `persistent://{tenant}/{namespace}/{EventName}Topic`；每服务订阅（Shared）`{EventName}Subscription.{ServiceName}`，`SubscriptionType(Shared)` + `UnsubscribeOnClose(false)`（保留持久订阅与游标）；PerInstance 每实例独立订阅 `…{InstanceId}`（Shared、从 Latest 起收、关闭即退订，等价 auto-delete 队列）；`PrefetchCount` → `ReceiverQueueSize`，`MaximumParallelMessages` → 端点并行度；`ConsumerCount` 在 Pulsar 无对应概念，配了启动期直接抛。
 > - **多租户映射抽象**：`IPulsarTenantRouter`（`Resolve(PulsarRouteContext)` → `PulsarNamespaceRef(tenant, namespace)` + `AllTargets` 启动期可枚举）。输入是业务上下文（`AppId`/`SubjectId`/事件类型），输出是 tenant+namespace 二元组，不预设业务 TenantId ↔ Pulsar Tenant 1:1。默认实现 `DefaultPulsarTenantRouter` 读 `Pulsar.Tenant/Namespace` 兜底 + `Pulsar.Routes` 静态规则（按 `AppId`/`SubjectId`，先匹配先赢，目标去重进 `AllTargets`）；复杂策略配 `Pulsar.TenantRouter` 指向自定义 `IPulsarTenantRouter` 实现（`(NanaOptions)` 或无参构造）。
 > - **命名空间启动期校验**：`Pulsar.AdminUrl`（如 `http://localhost:8080`，认证复用 `AuthToken` 的 Bearer 头）配了才启用；`AddVivWolverine` 为 Pulsar 注册 `PulsarNamespaceStartupValidator`（`IHostedService`，注册顺序排在 Wolverine 之前、早于监听器启动），启动时 GET `/admin/v2/namespaces/{tenant}/{namespace}` 逐个检查 `IPulsarTenantRouter.AllTargets`：404 汇总抛 `InvalidOperationException`（列出每个缺失目标及 `pulsar-admin namespaces create ...` 命令）；401/403、非 2xx、管理端不可达分别给出可定位报错；`AdminUrl` 为空则跳过并记一条 Warning（不阻塞）。appsettings 的 Pulsar 块已带 `AdminUrl: http://localhost:8080` 占位。
@@ -549,7 +551,7 @@ await tx.CommitAsync();          // 不写这行 → 离开作用域自动回滚
 public virtual async Task<VivApiResult> CreateOrderAsync(...) { ... }
 ```
 
-契约（`VivUnitOfWorkAttribute` / `IVivTransaction` / `IVivUnitOfWork`）在 **`Viv.Contracts`** —— Worker 侧要读同一个特性，放这儿两边都不用新建引用。实现全在 **`Viv.Engine/UnitOfWork/`**（拦截器要判 `VivApiResult` 信封，而 `VivApiResult` 就在 `Viv.Engine`）——**唯一例外是 `FailDetector.cs`，它住在 `Viv.Engine/` 根**（见下）。
+契约（`VivUnitOfWorkAttribute` / `IVivTransaction` / `IVivUnitOfWork`）在 **`Viv.Contracts`** —— Worker 侧要读同一个特性，放这儿两边都不用新建引用。实现全在 **`Viv.Engine/UnitOfWork/`**（拦截器要判 `VivApiResult` 信封，而 `VivApiResult` 就在 `Viv.Engine.Abstractions`）——**唯一例外是 `FailDetector.cs`，它住在 `Viv.Engine.Abstractions/` 根**（见下）。
 
 - **⚠️ 特性一律标在实现类上，绝不标接口** —— 接口上标了**完全不生效**：类型级根本标不上去（`AttributeTargets.Class` 不覆盖 interface，实测 `CS0592`），方法级能编译但没人读（注册期扫的是**实现类型**，运行期读 `MethodInvocationTarget`；而接口成员的特性不会被实现方法继承，`inherit: true` 只沿基类链走）。表现是「能编译、能跑、就是不原子」。**本版刻意不支持接口标注**：要支持得在注册期额外扫接口方法、运行期回读 `invocation.Method`，本版不做，避免把「凡实现该接口的类都被开事务」这个副作用藏进契约里。
 - **嵌套语义（没有保存点，不是 `TransactionScope`）**：只有**最外层**那次 `BeginAsync` 真正开事务，嵌套返回**子句柄**、不穿透到数据库。子句柄 `CommitAsync()` 是**空操作**（等最外层）；子句柄**未提交就释放 / 显式 `RollbackAsync` / 抛异常** → 整个作用域打上 **rollback-only（粘性）**，此后最外层再调 `CommitAsync` 会先回滚再抛 `VivUnitOfWorkException`（不只记 Warning）—— 拦截器必须看见失败，本地事件才能 Discard 而不是 Flush。**没有保存点** —— 内层回滚不会「只撤销内层的写」，它会拖垮整个事务；要部分回滚就自己用窄事务划线。`CommitAsync`/`RollbackAsync` 均幂等。**被拦方法上的 `CancellationToken` 只传给 `BeginAsync`；`Commit`/`Rollback` 一律 `CancellationToken.None`** —— MVC action 那个令牌是 `HttpContext.RequestAborted`，客户端断线就会取消：提交被取消的后果是「业务成功返回、写却全丢」（`MomoDatabase.CommitTransactionAsync` 对 `OperationCanceledException` 是原样上抛 + `finally` 里 Dispose），回滚被取消则留下没关掉的事务。与本地事件分发那几处传 None 同一取舍。消费者侧 `ConsumerUnitOfWork` 同理。
@@ -560,7 +562,7 @@ public virtual async Task<VivApiResult> CreateOrderAsync(...) { ... }
   - 类级特性与方法级同一把尺子：同步方法一律启动失败；开放泛型类型上标了特性同样启动失败（`RegisterGeneric` 不挂代理）。想让个别方法豁免，标 `[VivUnitOfWork(Enabled = false)]`。
   - **只有带特性的类型才挂代理**，不开全局拦截 —— 没标的零代理开销、零调试干扰。拦截器与适配器都注册成 `InstancePerLifetimeScope`（已实测 Autofac 的代理从**当前**作用域解析拦截器，不会落到根作用域 —— 落根作用域会让并发请求共用同一个事务状态机）。
   - **自调用语义两条路径不同**：接口代理下 `this.OtherMethod()` 走真实实例、不过代理，标了也不生效（要分析 IL 调用点，本版不做）；类代理下虚派发会重新进拦截器 —— UoW 表现为嵌套子事务（提交 no-op，安全），分布式锁表现为同一把 Key 二次取锁，默认不可重入会抛，所以锁方法互相调用必须 `Reentrant = true` 或只标最外层。**接口代理下特性标在最外层公开方法上。**
-- **成败判定与本地事件同源（同一份实现，不是两份抄得像）**：`FailDetector.IsFailed` 判 `VivApiResult` 的 **2xx 区间**（`Accepted=201` 也算成功）。`LocalEventFlushFilterAttribute.IsFailed` 对信封那一段**直接调它**——以前是抄了一份表达式、靠一个反射测试盯着两份不漂移，现在只有一份，没有可漂移的东西。**`FailDetector` 因此住在 `Viv.Engine/` 根、与它判定的对象 `VivApiResult` 并排**，而不是塞进 `UnitOfWork/`（塞进去就变成「事务的实现细节被过滤器依赖」）。判据共三条：`VivApiResult` 看 2xx；**`IBooleanResult`（`Viv.Delusion`，`FuncResult` 已实现）取反 `IsSuccess`** —— 业务方法直接返回 `FuncResult` 时成败也认；其余返回值（含未拆包的 `Task<T>`，不能 `.Result` 阻塞）一律视为成功。异常一律回滚后**原样上抛**，不吞。
+- **成败判定与本地事件同源（同一份实现，不是两份抄得像）**：`FailDetector.IsFailed` 判 `VivApiResult` 的 **2xx 区间**（`Accepted=201` 也算成功）。`LocalEventFlushFilterAttribute.IsFailed` 对信封那一段**直接调它**——以前是抄了一份表达式、靠一个反射测试盯着两份不漂移，现在只有一份，没有可漂移的东西。**`FailDetector` 因此住在 `Viv.Engine.Abstractions/` 根、与它判定的对象 `VivApiResult` 并排**，而不是塞进 `UnitOfWork/`（塞进去就变成「事务的实现细节被过滤器依赖」）。判据共三条：`VivApiResult` 看 2xx；**`IBooleanResult`（`Viv.Delusion`，`FuncResult` 已实现）取反 `IsSuccess`** —— 业务方法直接返回 `FuncResult` 时成败也认；其余返回值（含未拆包的 `Task<T>`，不能 `.Result` 阻塞）一律视为成功。异常一律回滚后**原样上抛**，不吞。
 - **与本地事件的顺序天然正确，不需要钩子**：拦截器在**服务方法**边界提交，flush 触发点是 **MVC action filter**，位置在外层 ⇒ 必然 `提交 → action 返回 → flush`。绝不能反（先 flush 再提交 = handler 看见脏数据 + 回滚后留下幽灵事件）。
 - **Momo 事务内核已修（原先是坏的，且从没人用过）**：`MomoDatabase.BeginTransaction` / `BeginTransactionAsync` 原先写 `(IDbTransaction)context.Database.BeginTransaction()`，而 EF 的 `IDbContextTransaction`（`SqlServerTransaction`）**不是** `IDbTransaction` —— 强转必抛 `InvalidCastException`，**而那时真事务已经开在连接上了**，句柄没存住就成了提不了也滚不掉的**悬挂事务**（`IsInTransaction` 为 false、回滚被 `_transaction == null` 挡成 no-op）。同形状的强转在 `ExecuteSqlList` / `ExecuteSqlListAsync` 里还有 **4 处**（自建事务那条路径；外层已有事务时被 `??` 短路所以一直没暴露）。现统一走 **`MomoDatabase.GetDbTransaction(IDbContextTransaction)`**（`IInfrastructure<DbTransaction>.Instance`）——⚠️ **EF Core 10 没有现成的 `GetDbTransaction()` 扩展方法，别去找**（试过，编译不过，这个 helper 就是为此而写）。字段类型仍是 `IDbTransaction?`（Dapper 要它），判空 / `?.Dispose()` / `= null` 逻辑一字未改。实测：开/提/滚、`IsInTransaction` 全部名副其实，悬挂事务消失。
 - **⚠️ 事务内的 Dapper 读会直接抛异常 —— 框架不管，业务自己规避**：12 处原生 SQL 逃生口（`FindScalar` / `FindList<T>(sql)` / `Page` 等，`MomoDatabaseContext.cs:1055,1098,1125,1146,1179,1212,1278,1295,1311,1334,1363,1367`）把 `null` 硬编码成 Dapper 的事务参数，实测抛 `VivConnectionException`：*「如果分配给命令的连接位于本地挂起事务中，ExecuteReader 要求命令拥有事务。命令的 Transaction 属性尚未初始化。」*—— **是硬失败，不是脏读**（当前所有服务 `IsReadWriteSplit: false`，`GetAppContext` 把读强转成 Write，读写**共用同一条连接**；将来真开读写分离才会退化成脏读）。走 EF 的 `Find<T>` / `Exist` / `Count` / 谓词版 `FindList` **不受影响**。**框架立场：事务只针对主库写，读不开事务 —— 业务先把数据备好，再开事务。这是业务的活，不是框架的活。**（`ExecuteSqlList` 那条路是例外，它自己把 `_transaction` 传给 Dapper，实测事务内可正常用。）
@@ -670,7 +672,7 @@ public virtual async Task<VivApiResult> CreateOrderAsync(...) { ...; await _outb
 
 ### 指标读取（IVivMeter）
 
-上一节把数推给了 OTel，面板上能看，但**框架自己读不回来** —— 运维想「出故障了，从现在开始重新数」没有入口。`IVivMeter`（`Viv.Contracts/Interface/`，实现 `Viv.Engine/Metrics/VivMeter.cs`）补的就是这个：`Meters`（收上账的 meter 名，用来一眼确认 listener 挂没挂上）、`Snapshot()`（当前读数，`Viv.Contracts/Models/VivMeterSnapshot`）、`Reset()`（清零并返回清零前的快照）。
+上一节把数推给了 OTel，面板上能看，但**框架自己读不回来** —— 运维想「出故障了，从现在开始重新数」没有入口。`IVivMeter`（`Viv.Contracts.Abstractions`，实现 `Viv.Engine/Metrics/VivMeter.cs`）补的就是这个：`Meters`（收上账的 meter 名，用来一眼确认 listener 挂没挂上）、`Snapshot()`（当前读数，`Viv.Contracts.Abstractions/Models/VivMeterSnapshot`）、`Reset()`（清零并返回清零前的快照）。
 
 **`System.Diagnostics.Metrics` 是只写的**，这一条决定了整个功能的形状：`Meter` / `Counter` / `Histogram` 只负责把测量值推给监听者，producer 自己读不到记了多少，也没有 reset API（`MetricCollector<T>` 只存在于 `Microsoft.Extensions.Diagnostics.Metrics.Testing` 这个测试包里，不在 BCL）。所以框架常驻一个 `MeterListener` 自己在读侧收一份账，`Snapshot` / `Reset` 读写的都是这一份。**加新 meter 只要名字以 `Viv.` 开头就自动纳入，不必改 `VivMeter`** —— 按前缀过滤而不是维护 meter 名单，名单那种写法会在新人加 meter 时静默漏收。
 
@@ -732,7 +734,7 @@ Aspire 给的是**传输层**：OTLP 导出、dashboard、跨服务串联（`tra
 |---|---|
 | `Viv.Momo/Interface/IMomoDataFilter.cs` | 契约：`Name` / `AppliesTo(Type)` / `CanApply(EFAppContext)` / `IsDisabled` / `BuildExpression(EFAppContext, Type)` / `BuildSqlCondition(context, 方言, 参数字典)` |
 | `Viv.Momo/DataFilter/` | `TenantDataFilter` + `SoftDeletedFilter`（两条内置）+ `MomoDataFilters.All`（静态清单）+ `DataFilterSwitch`（开关实现）+ `DataFilterExpression`（表达式小工具） |
-| `Viv.Contracts/Interface/IDataFilter.cs` | 业务侧开关契约，实现是 `DataFilterSwitch` |
+| `Viv.Contracts.Abstractions/IDataFilter.cs` | 业务侧开关契约，实现是 `DataFilterSwitch` |
 
 加一条过滤器**只动两处**：写一个实现类、挂进 `MomoDataFilters.All`。`EFAppContext` 建模型与 `MomoDatabaseContext` 拼按主键 SQL 都只遍历清单，不认识具体是哪几条。
 
@@ -831,7 +833,7 @@ var everything = await _db.FindListAsync<Order>(x => x.Status == 1);
 
 Controllers return `VivApiResult` (implements `IActionResult`) — a `{ Code, Message, Data }` envelope. `Newtonsoft.Json` is used for serialization with `VivContractResolver` and **ISO 8601 + UTC** date format (`2026-11-12T08:00:00Z`, via `JsonNetSetting.ApplyDateTimeRule`). Model validation is suppressed via `SuppressModelStateInvalidFilter = true`; validation is handled by the `RequestFilterAttribute` pipeline instead.
 
-**HTTP 状态码原样返回（白名单）**：`VivApiResult.ExecuteResultAsync` 默认强制 HTTP 200；如需原样返回非 200（301/302 重定向、304、404 等），业务在返回前先 `Response.StatusCode = xxx`（重定向再写 `Response.Headers["Location"]`）再返回 `VivApiResult`，`ExecuteResultAsync` 会按 `VivRunDefine.AllowedHttpStatusCodes`（`Viv.Engine`）白名单保留该状态码。白名单外状态码仍强制 200；直接用框架结果类型（`Redirect(...)`/`StatusCodeResult` 等）本就透传，不受此约束。中间件逃生口 `context.SetApiResponseAsync(code, httpStatus)` 同样按该白名单门控，白名单外状态码强制 200。
+**HTTP 状态码原样返回（白名单）**：`VivApiResult.ExecuteResultAsync` 默认强制 HTTP 200；如需原样返回非 200（301/302 重定向、304、404 等），业务在返回前先 `Response.StatusCode = xxx`（重定向再写 `Response.Headers["Location"]`）再返回 `VivApiResult`，`ExecuteResultAsync` 会按 `VivRunDefine.AllowedHttpStatusCodes`（`Viv.Engine.Abstractions`）白名单保留该状态码。白名单外状态码仍强制 200；直接用框架结果类型（`Redirect(...)`/`StatusCodeResult` 等）本就透传，不受此约束。中间件逃生口 `context.SetApiResponseAsync(code, httpStatus)` 同样按该白名单门控，白名单外状态码强制 200。
 
 ### Operation logging (Elysia)
 

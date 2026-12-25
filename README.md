@@ -333,7 +333,7 @@ Viv/
 │   │   ├── Viv.Skirk.Inbox/                  # Inbox（消费幂等）
 │   │   ├── Viv.Skirk.AsyncTask/              # 异步任务：入队、认领执行、进度、取消
 │   │   ├── Viv.Redis/                        # 缓存 + 分布式锁（自动续期）
-│   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、AI
+│   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、AI（AI 契约沿用 Contracts.Abstractions 命名空间）
 │   │   ├── Viv.Keke/                         # HTTP 客户端与身份头
 │   │   ├── Viv.Keke.Grpc/                    # gRPC 宿主与拦截器
 │   │   ├── Viv.Keke.MagicOnion/              # MagicOnion 过滤器
