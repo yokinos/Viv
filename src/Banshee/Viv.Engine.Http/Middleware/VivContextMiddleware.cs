@@ -2,15 +2,12 @@
 using System;
 using System.Text;
 using System.Threading.Tasks;
-using Viv.Contracts;
 using Viv.Contracts.Abstractions;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Delusion.Extension;
-using Viv.Delusion.Magic;
 using Viv.Engine.Abstractions;
-using Viv.Engine.Http;
 
-namespace Viv.Engine.Hosting.Middleware
+namespace Viv.Engine.Http.Middleware
 {
     /// <summary>
     /// [中间件] Viv 上下文中间件

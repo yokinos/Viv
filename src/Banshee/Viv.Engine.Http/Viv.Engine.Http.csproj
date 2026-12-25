@@ -30,6 +30,9 @@
     <None Update="Web\app.js">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Web\gateway.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Web\notfound.html">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

@@ -33,8 +33,4 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- 页面静态资源（app.css / app.js / notfound.html / welcome.html）随 Viv.Engine.Http 输出 -->
-  </ItemGroup>
-
 </Project>

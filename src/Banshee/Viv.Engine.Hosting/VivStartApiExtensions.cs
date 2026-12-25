@@ -14,7 +14,6 @@ using Viv.Engine.Abstractions;
 using Viv.Engine.Abstractions.Json;
 using Viv.Engine.Hosting.Filter;
 using Viv.Engine.Hosting.LocalEvents;
-using Viv.Engine.Hosting.Middleware;
 using Viv.Engine.Hosting.OpenApi;
 using Viv.Engine.Hosting.RateLimit;
 using Viv.Engine.Http;

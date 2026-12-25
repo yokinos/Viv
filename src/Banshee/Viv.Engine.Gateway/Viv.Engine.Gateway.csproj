@@ -27,10 +27,4 @@
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Update="Web\gateway.html">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
 </Project>
