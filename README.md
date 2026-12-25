@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <p align="center">
   <img src="assets/vivian.jpg" alt="薇薇安·班希" width="120" height="120" style="border-radius:50%" />
@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql" />
   <img src="https://img.shields.io/badge/SQL_Server-2022-CC2927?style=flat&logo=microsoftsqlserver" />
   <img src="https://img.shields.io/badge/Redis-7.x-DC382D?style=flat&logo=redis" />
+  <img src="https://img.shields.io/badge/Garnet-2.x-0E7490?style=flat" />
   <img src="https://img.shields.io/badge/RabbitMQ-4.x-FF6600?style=flat&logo=rabbitmq" />
   <img src="https://img.shields.io/badge/Aspire-13.x-8250DF?style=flat&logo=dotnet" />
 </p>
@@ -40,7 +41,7 @@
 - **消息** — Wolverine + 可切换 MQ（RabbitMQ / Pulsar）发布订阅（fanout，每个服务一条独立队列/订阅）、消费锁、延迟重投、死信
 - **可靠投递** — Outbox 与业务写入同事务；Inbox 按消息级/业务级两族键去重
 - **异步任务** — Skirk：长任务持久化、认领执行、进度上报、协作式取消、幂等入队
-- **缓存与锁** — Redis 多库路由、Cache-Aside、分布式锁（可重入 + 自动续期）
+- **缓存与锁** — Redis / Garnet（RESP 兼容，`CacheProviderType` 可切）多库路由、Cache-Aside、分布式锁（可重入 + 自动续期）
 - **长连接** — Kinna：连接表、租约、Ack/Resync 投递水位、单客户端单连接、上行限流、健康检查
 - **网关** — YARP 反向代理；路由自动生成、短名可配置；RS256 公钥验签 + `x-request-token` HMAC 签名
 - **跨服务通信** — HTTP + gRPC，服务发现，`x-viv-*` 上下文透传
@@ -67,9 +68,9 @@
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - PostgreSQL 16+ 或 SQL Server 2022+
-- Redis 7.x、RabbitMQ 4.x 或 Pulsar（按 `NanaOption.Provider` 选；不用的子系统可以不配，对应节点写 null）
+- Redis 7.x 或 Garnet 2.x（RESP 兼容，按 `CacheOption.CacheProviderType` 选）、RabbitMQ 4.x 或 Pulsar（按 `NanaOption.Provider` 选；不用的子系统可以不配，对应节点写 null）
 
-依赖中间件可以用 [docker/docker-compose.yml](docker/docker-compose.yml) 一键拉起（Seq / Redis / SQL Server / RabbitMQ / EMQX / Caddy）。
+依赖中间件可以用 [docker/docker-compose.yml](docker/docker-compose.yml) 一键拉起（Seq / Redis / Garnet（`--profile garnet`）/ SQL Server / RabbitMQ / EMQX / Caddy）。
 **它只管中间件，不含业务服务** —— API / Worker / Gateway 一律由 Aspire 编排启动，职责见 [docker/README.md](docker/README.md)。
 
 ### 构建与启动
@@ -332,7 +333,7 @@ Viv/
 │   │   ├── Viv.Skirk.Outbox/                 # Outbox（事务性投递）
 │   │   ├── Viv.Skirk.Inbox/                  # Inbox（消费幂等）
 │   │   ├── Viv.Skirk.AsyncTask/              # 异步任务：入队、认领执行、进度、取消
-│   │   ├── Viv.Redis/                        # 缓存 + 分布式锁（自动续期）
+│   │   ├── Viv.Redis/                        # 缓存 + 分布式锁（Redis / Garnet 共用 RESP 栈，自动续期）
 │   │   ├── Viv.Sandrone/                     # JWT（RS256）、S3、AI（AI 契约沿用 Contracts.Abstractions 命名空间）
 │   │   ├── Viv.Keke/                         # HTTP 客户端与身份头
 │   │   ├── Viv.Keke.Grpc/                    # gRPC 宿主与拦截器
@@ -404,7 +405,7 @@ builder.RunVivGateway(app => app.MapDefaultEndpoints());
 |---|---|---|
 | `EnvOption` | 环境、服务标识、`InternalToken`、`DisplayName`/`ShortName` | `InternalToken` 网关与服务必须同值 |
 | `DIOptions` | 自动注册的扫描规则集合（数组，元素按程序集 + 命名空间 + 类名过滤，多条取并集） | 与 `IDependency` 标记共同构成注册来源 |
-| `CacheOption` | Redis 连接、模式、多库分配 | 支持 Standalone / Cluster / Sentinel |
+| `CacheOption` | Redis / Garnet（RESP 兼容）连接、模式、多库分配 | Redis 支持 Standalone / Cluster / Sentinel；Garnet 需 `--lua`，无 Sentinel |
 | `LogOption` | Serilog、Seq | `LogType` 非 Serilog = 静默实现（仍注册 `ILoggerContract`） |
 | `DatabaseOption` | 方言、读写分离、实体扫描、慢查询阈值 | Outbox / Skirk / Inbox 的前置 |
 | `NanaOption` | MQ 传输（`Provider`: RabbitMq/Pulsar）+ `RabbitMq`/`Pulsar` 子配置、消费类型、重试、Saga | |
