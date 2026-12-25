@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Console;
 using Serilog;
 using Viv.Log;
 
-namespace Viv.Engine
+namespace Viv.Engine.Logging
 {
     /// <summary>
     /// Viv 的日志装配。

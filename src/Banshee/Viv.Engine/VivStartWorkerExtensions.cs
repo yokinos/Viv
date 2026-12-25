@@ -2,6 +2,7 @@ using Autofac.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System.Text;
 using Viv.Aoi;
+using Viv.Engine.Logging;
 
 namespace Viv.Engine
 {

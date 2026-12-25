@@ -21,6 +21,7 @@ using Viv.Engine.Http;
 using Viv.Engine.Http.Middleware;
 using Viv.Engine.Http.Options;
 using Viv.Engine.Http.Power;
+using Viv.Engine.Logging;
 using Yarp.ReverseProxy.Configuration;
 
 namespace Viv.Engine.Gateway
