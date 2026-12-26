@@ -14,7 +14,7 @@ namespace Viv.Nana.Abstractions.Transport
     /// </summary>
     public static class NanaTransportCatalog
     {
-        private static readonly Dictionary<MqProvider, Func<INanaTransport>> Factories = new();
+        private static readonly Dictionary<MqProvider, Func<INanaTransport>> Factories = [];
 
         public static void Register(MqProvider provider, Func<INanaTransport> factory)
         {

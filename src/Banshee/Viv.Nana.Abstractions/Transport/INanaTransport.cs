@@ -16,13 +16,19 @@ namespace Viv.Nana.Abstractions.Transport
     {
         MqProvider Provider { get; }
 
-        /// <summary>健康检查注册名（RabbitMQ 保持 "rabbitmq"，兼容现有探针/看板）</summary>
+        /// <summary>
+        /// 健康检查注册名（RabbitMQ 保持 "rabbitmq"，兼容现有探针/看板）
+        /// </summary>
         string HealthCheckName { get; }
 
-        /// <summary>传输专属 DI（Pulsar 路由器 / 命名空间校验 / 信封发送器）</summary>
+        /// <summary>
+        /// 传输专属 DI（Pulsar 路由器 / 命名空间校验 / 信封发送器）
+        /// </summary>
         void RegisterServices(IServiceCollection services, NanaOptions options);
 
-        /// <summary>连接配置（UseRabbitMq / UsePulsar + 自动预配）</summary>
+        /// <summary>
+        /// 连接配置（UseRabbitMq / UsePulsar + 自动预配）
+        /// </summary>
         void Configure(WolverineOptions opts, NanaOptions options);
 
         /// <summary>
@@ -32,7 +38,9 @@ namespace Viv.Nana.Abstractions.Transport
         /// </summary>
         string Listen(WolverineOptions opts, NanaOptions options, Type consumerType, Type eventType, NanaConsumerAttribute? attr);
 
-        /// <summary>为一个跨进程事件声明发布端点/路由</summary>
+        /// <summary>
+        /// 为一个跨进程事件声明发布端点/路由
+        /// </summary>
         void Publish(WolverineOptions opts, NanaOptions options, Type eventType);
 
         IHealthCheck CreateHealthCheck(NanaOptions options);
