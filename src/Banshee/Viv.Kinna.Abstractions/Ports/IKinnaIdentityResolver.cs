@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Kinna.Ports
@@ -11,7 +10,7 @@ namespace Viv.Kinna.Ports
     /// SignalR 的 Hub 和原生 WebSocket 端点都必须走同一个实现，
     /// 否则换一种传输就能换一套身份判定。
     /// </summary>
-    public interface IKinnaIdentityResolver<THub> where THub : Hub
+    public interface IKinnaIdentityResolver<THub> where THub : class
     {
         /// <summary>
         /// 取不到可信身份时返回 null，不要抛异常——没带 token 是常态。

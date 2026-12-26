@@ -1,12 +1,10 @@
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using System.Buffers;
 using System.Net.WebSockets;
 using System.Threading.Channels;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Contracts;
-using Viv.Kinna.Metrics;
 using Viv.Kinna.Options;
 using Viv.Kinna.Ports;
 using Viv.Log;
@@ -23,7 +21,7 @@ namespace Viv.Kinna.WebSockets
     /// 协调器是 Scoped，每条消息单独开作用域——长连接如果把 Scoped 服务一直攥在手里，
     /// 背后的 DbContext / 连接会跟着连接活几个小时。
     /// </summary>
-    internal static class KinnaWebSocketEndpoint<THub> where THub : Hub
+    internal static class KinnaWebSocketEndpoint<THub> where THub : class
     {
         private const int ReceiveBufferSize = 4 * 1024;
 
@@ -73,7 +71,7 @@ namespace Viv.Kinna.WebSockets
 
             if (!http.WebSockets.IsWebSocketRequest)
             {
-                KinnaMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.NotUpgrade);
+                KinnaWebSocketMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.NotUpgrade);
                 http.Response.StatusCode = StatusCodes.Status400BadRequest;
                 return;
             }
@@ -82,7 +80,7 @@ namespace Viv.Kinna.WebSockets
             if (resolver == null)
             {
                 // 缺这层就等于没有鉴权，宁可不接也不能放行
-                KinnaMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.NoResolver);
+                KinnaWebSocketMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.NoResolver);
                 logger.Error($"未注册 IKinnaIdentityResolver<{typeof(THub).Name}>，原生 WebSocket 端点已拒绝所有连接");
                 http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                 return;
@@ -102,7 +100,7 @@ namespace Viv.Kinna.WebSockets
             // 放在后面会让 no_identity 这个拒绝原因永远走不到，指标上永远读成 admission
             if (identity == null)
             {
-                KinnaMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.NoIdentity);
+                KinnaWebSocketMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.NoIdentity);
                 http.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
             }
@@ -116,7 +114,7 @@ namespace Viv.Kinna.WebSockets
                 {
                     // Upgrade 之前还能用 HTTP 状态码，客户端 fetch/wx.connectSocket 都能读到；
                     // 一旦 Accept 了，就只剩 200 + 关闭帧，看不出原因
-                    KinnaMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.Admission);
+                    KinnaWebSocketMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.Admission);
                     logger.Warning($"拒绝原生 WebSocket 连接: {check.Reason}");
                     http.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return;
@@ -130,7 +128,7 @@ namespace Viv.Kinna.WebSockets
 
             if (protocol == null && requestedProtocols.Count > 0)
             {
-                KinnaMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.SubProtocol);
+                KinnaWebSocketMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.SubProtocol);
                 logger.Warning($"原生 WebSocket 子协议不支持: {string.Join(",", requestedProtocols)}");
                 http.Response.StatusCode = StatusCodes.Status400BadRequest;
                 return;
@@ -220,7 +218,7 @@ namespace Viv.Kinna.WebSockets
                 if (connected == null)
                 {
                     closedByUs = true;
-                    KinnaMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.RegisterFailed);
+                    KinnaWebSocketMetrics.RecordWebSocketRejected(HubName, KinnaWebSocketRejectReasons.RegisterFailed);
 
                     await CloseAndWaitAsync(WebSocketCloseStatus.PolicyViolation, "denied").ConfigureAwait(false);
 
@@ -435,7 +433,7 @@ namespace Viv.Kinna.WebSockets
                         // 的计数翻倍，看板上就成了「每次发布都有一半是客户端主动关」
                         if (registry.IsLocal(connectionId))
                         {
-                            KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.ClientClosed);
+                            KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.ClientClosed);
                         }
 
                         // 回一个关闭帧再走，客户端才不会当成异常断开。
@@ -459,7 +457,7 @@ namespace Viv.Kinna.WebSockets
 
                     if (message.Length + result.Count > maxMessageBytes)
                     {
-                        KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.FrameTooLarge);
+                        KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.FrameTooLarge);
                         logger.Warning($"原生 WebSocket 上行帧超过 {maxMessageBytes} 字节，断开连接: {connectionId}");
 
                         await SettleAsync(WebSocketCloseStatus.MessageTooBig, "frame too large")
@@ -609,7 +607,7 @@ namespace Viv.Kinna.WebSockets
             // 收尾：先记指标再发关闭帧。三条失效路径共用，保证只发一次、顺序固定
             async Task CloseExpiredAsync()
             {
-                KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.Expired);
+                KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.Expired);
                 logger.Warning($"原生 WebSocket 连接已失效，主动断开: {connectionId}");
 
                 await SettleAsync(WebSocketCloseStatus.PolicyViolation, "connection expired")
@@ -636,7 +634,7 @@ namespace Viv.Kinna.WebSockets
                     _ => KinnaInboundDroppedMethods.Other
                 };
 
-                KinnaMetrics.RecordInboundDropped(HubName, method);
+                KinnaWebSocketMetrics.RecordInboundDropped(HubName, method);
 
                 switch (dropped.Type)
                 {

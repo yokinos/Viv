@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
-
 namespace Viv.Kinna.Ports
 {
     /// <summary>
@@ -15,7 +13,7 @@ namespace Viv.Kinna.Ports
     /// 续期（<see cref="RenewOwnerAsync"/>）和释放（<see cref="RemoveOwnerAsync"/>）都必须按当前值条件执行 ——
     /// 旧实例不能把已经被新实例接管的用户抢回来，也不能把新实例的目录项删掉。</para>
     /// </summary>
-    public interface IKinnaRouteDirectory<THub> where THub : Hub
+    public interface IKinnaRouteDirectory<THub> where THub : class
     {
         /// <summary>登记（或接管）某个用户的所属实例，带过期时间（覆盖写）</summary>
         Task SetOwnerAsync(string userKey, string instanceId, TimeSpan ttl, CancellationToken cancellationToken = default);

@@ -1,6 +1,4 @@
 using System.Reflection;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -8,7 +6,6 @@ using Viv.Kinna.Connections;
 using Viv.Kinna.Contracts;
 using Viv.Kinna.Dispatch;
 using Viv.Kinna.Health;
-using Viv.Kinna.Hubs;
 using Viv.Kinna.Options;
 using Viv.Kinna.Ports;
 using Viv.Log;
@@ -16,7 +13,11 @@ using Viv.Log;
 namespace Viv.Kinna.Extensions
 {
     /// <summary>
-    /// 长连接的接入点。具体 Hub 只出现在 AddKinna&lt;THub&gt; 和 MapKinnaHub&lt;THub&gt;。
+    /// 长连接核心的接入点：按 Hub 装配传输无关的运行时（连接表 / 协调器 / 清扫 / 推送 / 端口默认值 /
+    /// 启动校验）。具体传输由各自模块通过 <see cref="IKinnaTransport{THub}"/> 接入
+    /// （<c>AddKinnaSignalR&lt;THub&gt;()</c> / <c>AddKinnaWebSockets&lt;THub&gt;()</c>），核心不再引用 SignalR，
+    /// 也不按程序集名反射加载子模块。
+    ///
     /// 配置统一在 VivOptions:KinnaOption 节点里：<c>IsEnabled</c> + <c>Hubs</c> 数组，
     /// 每个 Hub 一项（<c>HubName</c> 对应 AddKinna&lt;THub&gt;）。
     /// </summary>
@@ -27,46 +28,39 @@ namespace Viv.Kinna.Extensions
 
         /// <param name="services">宿主容器</param>
         /// <param name="configure">代码里覆盖，多 Hub 时各给各的 HubPath 和 Prefix</param>
-        public static IServiceCollection AddKinna<THub>(this IServiceCollection services, Action<KinnaOptions>? configure = null) where THub : Hub
+        public static IServiceCollection AddKinna<THub>(this IServiceCollection services, Action<KinnaOptions>? configure = null)
+            where THub : class
         {
-            // 幂等；EnableDetailedErrors 是进程级选项，由 AddViv 按 KinnaOption 配一次。
-            // 只跑原生 WS 时这行仍然要留：配置要到运行时绑定才拿得到 EnableSignalR，
-            // 注册期没法跳过。它只注册服务、不开端点，关掉开关后 IHubContext 不会被解析
-            services.AddSignalR();
-
-            // 多 Hub 配置的清单与启动校验：记录本 Hub 类型，供校验器检查 HubName 拼写与最终 HubPath/Prefix 冲突
+            // 多 Hub 配置的清单与启动校验：记录本 Hub 类型，供校验器检查 HubName 拼写与最终 Prefix 冲突
             services.AddSingleton(new KinnaHubMarker(typeof(THub)));
             services.TryAddSingleton<KinnaHubRegistry>();
+            services.TryAddSingleton<IKinnaHubCatalog>(sp => sp.GetRequiredService<KinnaHubRegistry>());
             services.AddHostedService<KinnaHubConfigValidator>();
 
             // 时间源全进程一份：连接池、清扫器、健康检查都从这里取。
             // 用 TryAdd 而不是 Add，多 Hub 重复调用也只会有一个实例，测试里换成 FakeTimeProvider 就能整体推进
             services.TryAddSingleton<TimeProvider>(TimeProvider.System);
 
-            // 配置只组装一次：会话、连接表、发送器三个单例共用，
-            // 否则 configure 回调会被执行三遍
-            services.TryAddSingleton<KinnaHubSetup<THub>>(sp =>
+            // 配置只组装一次：会话、连接表、传输模块、启动校验共用同一份，
+            // 否则 configure 回调会被执行多遍
+            services.TryAddSingleton<IKinnaHubOptions<THub>>(sp =>
                 new KinnaHubSetup<THub>(BuildOptions(sp, typeof(THub).Name, configure)));
 
             // 准入默认只校验身份完整性。业务注册自己的实现即可覆盖（后注册的生效），
             // 两套传输共用同一个端口，不会出现换客户端就绕过限制的情况
             services.TryAddScoped<IKinnaAdmission<THub>, KinnaIdentityAdmission<THub>>();
 
-            KinnaWebSocketPlugin.EnsureLoaded();
-            KinnaWebSocketPlugin.Current?.AddServices<THub>(services);
-
             services.TryAddSingleton<IKinnaSession<THub>>(sp =>
             {
-                var options = sp.GetRequiredService<KinnaHubSetup<THub>>().Options;
+                var options = sp.GetRequiredService<IKinnaHubOptions<THub>>().Options;
 
-                // 关掉 SignalR 时不解析 IHubContext：既省掉一个用不到的依赖，
-                // 也让「只跑原生 WS」的宿主不必为了 Hub 类型能被解析而额外准备什么
-                IKinnaClientSender signalr = options.EnableSignalR
-                    ? new KinnaClientSender<THub>(sp.GetRequiredService<IHubContext<THub>>())
-                    : NoopKinnaClientSender.Instance;
-
-                var sender = KinnaWebSocketPlugin.Current?.CreateSender<THub>(sp, signalr, options.EnableSignalR)
-                    ?? signalr;
+                // 传输自己登记发送器（IKinnaTransport<THub>），按注册顺序串成链；没接任何传输时落到空实现。
+                // 核心不解析 IHubContext —— 只跑原生 WebSocket 的宿主不需要 SignalR 参与
+                IKinnaClientSender sender = NoopKinnaClientSender.Instance;
+                foreach (var transport in sp.GetServices<IKinnaTransport<THub>>())
+                {
+                    sender = transport.CreateSender(sp, options, sender);
+                }
 
                 return new KinnaSession<THub>(
                     new KinnaConnectionPool(typeof(THub).Name, sp.GetService<TimeProvider>()),
@@ -185,7 +179,7 @@ namespace Viv.Kinna.Extensions
         public static IServiceCollection AddKinnaPusher<THub>(
             this IServiceCollection services,
             params Assembly[] extraAssemblies)
-            where THub : Hub
+            where THub : class
         {
             var hub = typeof(THub);
 
@@ -229,7 +223,7 @@ namespace Viv.Kinna.Extensions
         /// 或需要精确控制注册的时候。两条路径共用同一份登记逻辑，重复校验也一样。
         /// </summary>
         public static IServiceCollection AddKinnaPusher<THub, TEvent, TPusher>(this IServiceCollection services)
-            where THub : Hub
+            where THub : class
             where TEvent : class
             where TPusher : class, IKinnaPusher<THub, TEvent>
         {
@@ -268,36 +262,6 @@ namespace Viv.Kinna.Extensions
             services.TryAddScoped(
                 typeof(IKinnaMessageDispatcher<,>).MakeGenericType(hub, eventType),
                 typeof(KinnaMessageDispatcher<,>).MakeGenericType(hub, eventType));
-        }
-
-        /// <summary>
-        /// 按本 Hub 的 HubPath 映射。
-        ///
-        /// <see cref="KinnaOptions.EnableSignalR"/> 为 false 时直接返回：这样即使宿主没删掉
-        /// 这行调用，也不会把 <c>/hubs/*</c> 暴露出去。配置说话，不靠调用方记得清理。
-        /// </summary>
-        public static WebApplication MapKinnaHub<THub>(this WebApplication app, string? pattern = null)
-            where THub : Hub
-        {
-            var session = app.Services.GetRequiredService<IKinnaSession<THub>>();
-
-            if (!session.Options.EnableSignalR)
-            {
-                return app;
-            }
-
-            // 新加 Hub 时最容易漏的一步：不继承基类也能编译、也能握手成功，
-            // 但连接不会进连接表 —— 推送找不到人、顶号踢不到、租约也扫不到。
-            // 全程不报错，只是消息发不出去，排查成本很高，所以在启动时喊一声
-            if (!typeof(KinnaHubBase<THub>).IsAssignableFrom(typeof(THub)))
-            {
-                app.Services.GetService<ILoggerContract>()?.Warning(
-                    $"[kinna:{session.Hub}] {typeof(THub).FullName} 没有继承 KinnaHubBase<{typeof(THub).Name}>，"
-                    + "它的连接不会被登记，下行推送和租约清扫都找不到它。");
-            }
-
-            app.MapHub<THub>(pattern ?? session.Options.HubPath);
-            return app;
         }
     }
 }

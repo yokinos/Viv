@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Contracts;
 
 namespace Viv.Kinna.Ports
@@ -11,7 +10,7 @@ namespace Viv.Kinna.Ports
     /// 不要把连接路由或连接状态塞进来 —— 投递走的是「每副本收全量事件、
     /// 只推本机连接」，一旦路由进了缓存，一个 Redis 抖动就会变成「连不上」。
     /// </summary>
-    public interface IKinnaKickBus<THub> where THub : Hub
+    public interface IKinnaKickBus<THub> where THub : class
     {
         /// <summary>
         /// 本实例标识。发布时写进 <see cref="KinnaKickCommand.Origin"/>，

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Viv.Kinna.Contracts;
@@ -17,7 +16,7 @@ namespace Viv.Kinna.Connections
     ///
     /// 每个 Hub 一个清扫循环。
     /// </summary>
-    public sealed class KinnaConnectionLeaseSweeper<THub> : BackgroundService where THub : Hub
+    public sealed class KinnaConnectionLeaseSweeper<THub> : BackgroundService where THub : class
     {
         private readonly IKinnaSession<THub> _session;
         private readonly IServiceScopeFactory _scopes;

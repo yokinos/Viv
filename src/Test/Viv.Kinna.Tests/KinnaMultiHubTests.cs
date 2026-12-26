@@ -8,6 +8,7 @@ using Viv.Kinna.Connections;
 using Viv.Kinna.Dispatch;
 using Viv.Kinna.Extensions;
 using Viv.Kinna.Options;
+using Viv.Kinna.SignalR;
 
 namespace Viv.Kinna.Tests
 {
@@ -94,16 +95,22 @@ namespace Viv.Kinna.Tests
             services.AddSingleton(configuration ?? Configuration());
 
             services.AddKinna<HubA>();
+            services.AddKinnaSignalR<HubA>();
             services.AddKinna<HubB>();
+            services.AddKinnaSignalR<HubB>();
 
             return services.BuildServiceProvider();
         }
 
-        /// <summary>只跑配置校验那个 hosted service（测试里没有启动整个 Host）。</summary>
-        private static Task ValidateAsync(ServiceProvider provider)
-            => provider.GetServices<IHostedService>()
-                .Single(x => x.GetType().Name == "KinnaHubConfigValidator")
-                .StartAsync(CancellationToken.None);
+        /// <summary>只跑配置校验的 hosted services（测试里没有启动整个 Host）。</summary>
+        private static async Task ValidateAsync(ServiceProvider provider)
+        {
+            foreach (var validator in provider.GetServices<IHostedService>()
+                .Where(x => x.GetType().Name is "KinnaHubConfigValidator" or "KinnaSignalRConfigValidator"))
+            {
+                await validator.StartAsync(CancellationToken.None);
+            }
+        }
 
         [Fact]
         public void 两个Hub各自拿到独立的Session()

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Dispatch;
 
 namespace Viv.Kinna.Ports
@@ -45,7 +44,7 @@ namespace Viv.Kinna.Ports
     /// <para>语义：单播到目录里的目标实例，或广播给所有实例（组推送/兜底）。通道本身不持久化 ——
     /// 丢一条由客户端重连后的 <c>Resync</c> 从业务库补拉；不能让 Redis 的可用性成为连接准入前提。</para>
     /// </summary>
-    public interface IKinnaRouteBus<THub> where THub : Hub
+    public interface IKinnaRouteBus<THub> where THub : class
     {
         /// <summary>本实例标识。写进路由目录、作为单播频道名的一部分</summary>
         string InstanceId { get; }

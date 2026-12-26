@@ -40,8 +40,8 @@
     <ProjectReference Include="..\..\Banshee\Viv.Contracts\Viv.Contracts.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Engine\Viv.Engine.csproj" />
     <!-- 长连接推送层的替身（RecordingKinnaClientSender / StubKinnaConnectionPool / 两个端口）
-         只需要框架层，不需要 Viv.Herta.Link：业务 Hub 的具体类型留在各测试项目里 -->
-    <ProjectReference Include="..\..\Banshee\Viv.Kinna\Viv.Kinna.csproj" />
+         只需要契约层，不需要 Viv.Herta.Link 或运行时：业务 Hub 的具体类型留在各测试项目里 -->
+    <ProjectReference Include="..\..\Banshee\Viv.Kinna.Abstractions\Viv.Kinna.Abstractions.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Log\Viv.Log.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Momo\Viv.Momo.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Nana\Viv.Nana.csproj" />

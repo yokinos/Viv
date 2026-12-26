@@ -1,6 +1,6 @@
 using Viv.Kinna.Connections;
-using Viv.Kinna.Hubs;
 using Viv.Kinna.Ports;
+using Viv.Kinna.SignalR;
 using Viv.Log;
 
 namespace Viv.Herta.Link.Hubs

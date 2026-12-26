@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
-
 namespace Viv.Kinna.Connections
 {
     /// <summary>
@@ -15,7 +13,7 @@ namespace Viv.Kinna.Connections
     /// 就留一把锁），要么得加引用计数，复杂度远超收益。条带冲突只是让两个无关客户端
     /// 偶发排队，而这段临界区只有两次字典查询加一次写入。
     /// </summary>
-    public sealed class KinnaRegistrationGate<THub> where THub : Hub
+    public sealed class KinnaRegistrationGate<THub> where THub : class
     {
         /// <summary>
         /// 条带数。取 2 的幂，取模用位与；64 条对单机十万级连接足够，

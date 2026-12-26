@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Viv.Kinna.SignalR</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- KinnaClientSender 是 internal，供 Viv.Kinna.Tests 直接验证转发方向 -->
+    <InternalsVisibleTo Include="Viv.Kinna.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Viv.Kinna.Abstractions\Viv.Kinna.Abstractions.csproj" />
+    <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
+  </ItemGroup>
+
+</Project>

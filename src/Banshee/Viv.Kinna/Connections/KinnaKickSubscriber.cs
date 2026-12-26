@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Viv.Kinna.Contracts;
@@ -22,7 +21,7 @@ namespace Viv.Kinna.Connections
     /// <see cref="IKinnaConnectionCoordinator{THub}.KickOlderClientsAsync"/> 这几个**本地**方法。
     /// 调用 *Everywhere* 会再广播一次，自己收自己的消息就成环了。
     /// </summary>
-    public sealed class KinnaKickSubscriber<THub> : BackgroundService where THub : Hub
+    public sealed class KinnaKickSubscriber<THub> : BackgroundService where THub : class
     {
         private static readonly string HubName = typeof(THub).Name;
 

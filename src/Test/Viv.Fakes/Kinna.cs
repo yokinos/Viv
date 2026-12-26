@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Contracts;
 using Viv.Kinna.Dispatch;
@@ -179,7 +178,7 @@ public sealed class StubKinnaConnectionPool : IKinnaConnectionPool
 }
 
 /// <summary>一个 Hub 的运行实例替身。</summary>
-public sealed class StubKinnaSession<THub> : IKinnaSession<THub> where THub : Hub
+public sealed class StubKinnaSession<THub> : IKinnaSession<THub> where THub : class
 {
     public StubKinnaSession(
         IKinnaConnectionPool? pool = null,
@@ -222,7 +221,7 @@ public sealed class FakeKinnaPusher<TEvent> : IKinnaPusher<TEvent>
 }
 
 /// <summary>可预设群列表的 <see cref="IKinnaGroupSource{THub}"/> 替身，并记录最近一次查询参数。</summary>
-public sealed class StubKinnaGroupSource<THub> : IKinnaGroupSource<THub> where THub : Hub
+public sealed class StubKinnaGroupSource<THub> : IKinnaGroupSource<THub> where THub : class
 {
     public List<long> GroupIds { get; set; } = new();
 
@@ -245,7 +244,7 @@ public sealed class StubKinnaGroupSource<THub> : IKinnaGroupSource<THub> where T
 }
 
 /// <summary>投递确认存储替身：逐条记 Id，超过上限只留水位，行为对齐 Redis 实现。</summary>
-public sealed class StubKinnaDeliveryStore<THub> : IKinnaDeliveryStore<THub> where THub : Hub
+public sealed class StubKinnaDeliveryStore<THub> : IKinnaDeliveryStore<THub> where THub : class
 {
     public long? Watermark { get; set; }
 
@@ -299,7 +298,7 @@ public sealed class StubKinnaDeliveryStore<THub> : IKinnaDeliveryStore<THub> whe
 }
 
 /// <summary>在线态端口替身：三个动作都记在案。</summary>
-public sealed class StubKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : Hub
+public sealed class StubKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : class
 {
     public List<(long SubjectId, long UserId)> OnlineUsers { get; } = new();
 
@@ -330,7 +329,7 @@ public sealed class StubKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where
 /// 跨副本踢人通道替身。既能记录「发布出去什么」，也能手动投递一条
 /// 「来自别的副本」的指令，用来单独测订阅端，不需要真起 Redis。
 /// </summary>
-public sealed class RecordingKinnaKickBus<THub> : IKinnaKickBus<THub> where THub : Hub
+public sealed class RecordingKinnaKickBus<THub> : IKinnaKickBus<THub> where THub : class
 {
     private readonly List<Func<KinnaKickCommand, Task>> _handlers = [];
 

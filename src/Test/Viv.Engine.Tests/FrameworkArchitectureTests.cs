@@ -25,6 +25,9 @@ public class FrameworkArchitectureTests
         "Viv.Keke.Grpc",
         "Viv.Keke.MagicOnion",
         "Viv.Kinna",
+        "Viv.Kinna.Abstractions",
+        "Viv.Kinna.Hosting",
+        "Viv.Kinna.SignalR",
         "Viv.Kinna.WebSockets",
         "Viv.Log",
         "Viv.Momo",
@@ -123,7 +126,13 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Keke.MagicOnion", "Viv.Keke")]
     [InlineData("Viv.Momo.SqlServer", "Viv.Momo")]
     [InlineData("Viv.Momo.PostgreSQL", "Viv.Momo")]
-    [InlineData("Viv.Kinna.WebSockets", "Viv.Kinna")]
+    [InlineData("Viv.Kinna", "Viv.Kinna.Abstractions")]
+    [InlineData("Viv.Kinna.Hosting", "Viv.Kinna.Abstractions")]
+    [InlineData("Viv.Kinna.Hosting", "Viv.Kinna")]
+    [InlineData("Viv.Kinna.Hosting", "Viv.Kinna.SignalR")]
+    [InlineData("Viv.Kinna.Hosting", "Viv.Kinna.WebSockets")]
+    [InlineData("Viv.Kinna.SignalR", "Viv.Kinna.Abstractions")]
+    [InlineData("Viv.Kinna.WebSockets", "Viv.Kinna.Abstractions")]
     [InlineData("Viv.Skirk.Outbox", "Viv.Momo")]
     [InlineData("Viv.Skirk.Outbox", "Viv.Nana")]
     [InlineData("Viv.Skirk.Inbox", "Viv.Momo")]
@@ -140,7 +149,7 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Engine", "Viv.Momo.PostgreSQL")]
     [InlineData("Viv.Engine", "Viv.Keke.Grpc")]
     [InlineData("Viv.Engine", "Viv.Keke.MagicOnion")]
-    [InlineData("Viv.Engine", "Viv.Kinna.WebSockets")]
+    [InlineData("Viv.Engine", "Viv.Kinna.Abstractions")]
     [InlineData("Viv.Engine.Hosting", "Viv.Keke.Grpc")]
     [InlineData("Viv.Engine.Hosting", "Viv.Keke.MagicOnion")]
     [InlineData("Viv.Engine.Hosting", "Viv.Skirk")]
@@ -200,6 +209,22 @@ public class FrameworkArchitectureTests
     [InlineData("Viv.Momo", "Viv.Momo.SqlServer")]
     [InlineData("Viv.Momo", "Viv.Momo.PostgreSQL")]
     [InlineData("Viv.Kinna", "Viv.Kinna.WebSockets")]
+    [InlineData("Viv.Kinna", "Viv.Kinna.SignalR")]
+    [InlineData("Viv.Kinna", "Viv.Kinna.Hosting")]
+    [InlineData("Viv.Kinna.Abstractions", "Viv.Kinna.Hosting")]
+    [InlineData("Viv.Kinna.SignalR", "Viv.Kinna.Hosting")]
+    [InlineData("Viv.Kinna.WebSockets", "Viv.Kinna.Hosting")]
+    [InlineData("Viv.Engine", "Viv.Kinna")]
+    [InlineData("Viv.Engine", "Viv.Kinna.SignalR")]
+    [InlineData("Viv.Engine", "Viv.Kinna.WebSockets")]
+    [InlineData("Viv.Engine", "Viv.Kinna.Hosting")]
+    [InlineData("Viv.Kinna.Abstractions", "Viv.Kinna")]
+    [InlineData("Viv.Kinna.Abstractions", "Viv.Kinna.SignalR")]
+    [InlineData("Viv.Kinna.Abstractions", "Viv.Kinna.WebSockets")]
+    [InlineData("Viv.Kinna.SignalR", "Viv.Kinna")]
+    [InlineData("Viv.Kinna.SignalR", "Viv.Kinna.WebSockets")]
+    [InlineData("Viv.Kinna.WebSockets", "Viv.Kinna")]
+    [InlineData("Viv.Kinna.WebSockets", "Viv.Kinna.SignalR")]
     public void ForbiddenReference_IsAbsent(string project, string dependency)
     {
         Assert.DoesNotContain(dependency, ReferencesOf(project));

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Viv.Kinna.Hosting</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Viv.Kinna.Tests" />
+  </ItemGroup>
+
+  <!-- 程序集级装配层：宿主只给一个装配类型，由这一层扫描 Hub 并把核心 + 两个传输 + 推送器一次装齐 -->
+  <ItemGroup>
+    <ProjectReference Include="..\Viv.Kinna.Abstractions\Viv.Kinna.Abstractions.csproj" />
+    <ProjectReference Include="..\Viv.Kinna\Viv.Kinna.csproj" />
+    <ProjectReference Include="..\Viv.Kinna.SignalR\Viv.Kinna.SignalR.csproj" />
+    <ProjectReference Include="..\Viv.Kinna.WebSockets\Viv.Kinna.WebSockets.csproj" />
+    <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
+  </ItemGroup>
+
+</Project>

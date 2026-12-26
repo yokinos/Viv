@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Reflection;
-using Microsoft.AspNetCore.SignalR;
 
 namespace Viv.Kinna.Dispatch
 {
@@ -19,7 +18,7 @@ namespace Viv.Kinna.Dispatch
         private static readonly ConcurrentDictionary<(Assembly Assembly, Type Hub), Type[]> Cache = new();
 
         /// <param name="extraAssemblies">除 Hub 所在程序集之外还要扫的程序集</param>
-        internal static IReadOnlyList<Type> Find<THub>(IReadOnlyList<Assembly> extraAssemblies) where THub : Hub
+        internal static IReadOnlyList<Type> Find<THub>(IReadOnlyList<Assembly> extraAssemblies) where THub : class
         {
             var hub = typeof(THub);
 

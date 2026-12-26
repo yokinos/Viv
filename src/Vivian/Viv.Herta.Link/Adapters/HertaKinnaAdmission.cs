@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Herta.Link.Hubs;
 using Viv.Kinna.Ports;
@@ -11,7 +10,7 @@ namespace Viv.Herta.Link.Adapters
     /// 存在的意义是让「未启用的 AppId 不能连」这条规则只有一份实现：Hub 和原生 WebSocket
     /// 端点都问到这里，换传输不会换判定。
     /// </summary>
-    public sealed class HertaKinnaAdmission<THub> : IKinnaAdmission<THub> where THub : Hub
+    public sealed class HertaKinnaAdmission<THub> : IKinnaAdmission<THub> where THub : class
     {
         private readonly HertaLinkAdmission _admission;
 

@@ -10,6 +10,7 @@ using Viv.Fakes;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Extensions;
 using Viv.Kinna.Ports;
+using Viv.Kinna.SignalR;
 using Viv.Kinna.WebSockets;
 using Viv.Log;
 
@@ -48,6 +49,8 @@ namespace Viv.Kinna.Tests
                 options.WebSocketPath = WebSocketPath;
                 options.EnableSignalR = enableSignalR;
             });
+            builder.Services.AddKinnaSignalR<TestHub>();
+            builder.Services.AddKinnaWebSockets<TestHub>();
 
             var app = builder.Build();
             app.MapKinnaHub<TestHub>();

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Metrics;
 using Viv.Kinna.Ports;
@@ -11,7 +10,7 @@ namespace Viv.Kinna.Dispatch
     /// 通用投递流程。业务只写 IKinnaPusher，这里负责校验计划、查连接、发送和记账。
     /// </summary>
     public sealed class KinnaMessageDispatcher<THub, TEvent> : IKinnaMessageDispatcher<THub, TEvent>
-        where THub : Hub
+        where THub : class
     {
         private readonly IKinnaSession<THub> _session;
         private readonly IKinnaPusher<TEvent> _pusher;

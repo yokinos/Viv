@@ -340,7 +340,10 @@ Viv/
 │   │   ├── Viv.Keke/                         # HTTP 客户端与身份头
 │   │   ├── Viv.Keke.Grpc/                    # gRPC 宿主与拦截器
 │   │   ├── Viv.Keke.MagicOnion/              # MagicOnion 过滤器
-│   │   ├── Viv.Kinna/                        # 长连接推送框架（连接表、Ack/Resync、限流）
+│   │   ├── Viv.Kinna/                        # 长连接推送框架运行时（连接表、Ack/Resync、限流）
+│   │   ├── Viv.Kinna.Abstractions/           # Kinna 契约层（会话/端口/配置/推送计划）
+│   │   ├── Viv.Kinna.Hosting/                # 程序集级装配（装配类型自动扫 Hub 并装齐）
+│   │   ├── Viv.Kinna.SignalR/                # SignalR 传输（Hub 基类、发送器、端点映射）
 │   │   ├── Viv.Kinna.WebSockets/             # 原生 WebSocket 传输
 │   │   ├── Viv.Clockwork/                    # TickerQ 调度
 │   │   ├── Viv.Cli/                          # REPL + 命令自动发现
@@ -569,11 +572,23 @@ Redis 故障时读路径回源数据库、取锁走回源兜底；写路径仍�
 一个 Hub 一套运行实例，进程内连接表按 `(SubjectId, UserId)` 与 `(AppId, SubjectId, UserId)` 双索引：
 
 ```csharp
-builder.Services.AddKinna<ChatHub>();
-builder.Services.AddKinnaPusher<ChatHub, SendMessageEvent, ChatMessagePusher>();
+using Viv.Kinna.Extensions;
+using Viv.Kinna.Hosting;
+
+public sealed class HertaKinnaAssembly;      // 装配类型：只圈定 Hub 所在程序集
+
+builder.Services.AddKinnaFromAssembly<HertaKinnaAssembly>(options =>
+{
+    options.IdentityResolver = typeof(MyIdentityResolver<>);   // 开放泛型 → 按 Hub 闭合
+    options.Admission = typeof(MyKinnaAdmission<>);
+});
 // ...
-app.MapKinnaHub<ChatHub>("/chat");
+app.MapKinnaHubs();                          // 按已装配 Hub 清单统一挂 SignalR + 原生 WS 端点
 ```
+
+- 扫描只认「继承 `KinnaHubBase<Self>` 的具体 Hub」：新增 Hub 只写 Hub 类（+ 配置数组一项），宿主不改代码；漏继承基类会在启动期告警，漏配身份解析 / 准入仍是默认实现则由 `KinnaAssemblyPortGuard` 拒绝启动
+- 每个 Hub 固定按 `AddKinna → AddKinnaSignalR → AddKinnaWebSockets → AddKinnaPusher` 装配，调用端不用记传输注册顺序
+- 需要单步控制时仍可退回显式写法：`AddKinna<THub>()` + `AddKinnaSignalR<THub>()` + `AddKinnaWebSockets<THub>()`
 
 - **Ack / Resync**：客户端确认已收到的消息，重连时拿水位判断是否补拉；存储走 `IKinnaDeliveryStore<THub>` 端口，业务侧决定落库还是落缓存。`Ack` 回 `KinnaAckResult`（`Accepted` / `Throttled` / `UnknownConnection` / `Failed`），客户端据此决定要不要重报
 - **单客户端单连接**：按 AppId 判，新连接登记时摘掉同租户同用户的旧连接（本副本内）
@@ -586,17 +601,25 @@ SignalR 客户端依赖 `XMLHttpRequest`、`fetch`、`EventSource` 和 `window`�
 Kinna 在同一进程里再挂一个原生端点，和 Hub 共用连接表、组表与投递器：
 
 ```csharp
-builder.Services.AddKinna<ChatHub>(options =>
+using Viv.Kinna.Extensions;
+using Viv.Kinna.Hosting;
+
+builder.Services.AddKinnaFromAssembly<HertaKinnaAssembly>(options =>
 {
-    options.WebSocketPath = "/chat-ws";   // 配的是下游路径，不带网关的 /ws 前缀（网关把 /ws/{短名}/** 改写成 /**）
-    options.EnableSignalR = true;         // PC 走 Hub；只服务小程序/嵌入式设备时置 false
+    options.IdentityResolver = typeof(MyIdentityResolver<>);
+    options.Admission = typeof(MyKinnaAdmission<>);
+    options.ConfigureHub = (hubType, hubOptions) =>
+    {
+        // 配的是下游路径，不带网关的 /ws 前缀（网关把 /ws/{短名}/** 改写成 /**）
+        if (hubType == typeof(ChatHub)) hubOptions.WebSocketPath = "/chat-ws";
+        hubOptions.EnableSignalR = true;       // PC 走 Hub；只服务小程序/嵌入式设备时置 false
+    };
 });
 // ...
-app.MapKinnaHub<ChatHub>("/chat");        // PC
-app.MapKinnaWebSocket<ChatHub>();         // 小程序
+app.MapKinnaHubs();                          // 统一挂所有已装配 Hub 的 SignalR + 原生 WS 端点
 ```
 
-- **只跑原生 WS**：`EnableSignalR = false` 后 `MapKinnaHub` 变成空操作（即使这行没删也不会把 `/hubs/*` 暴露出去），下行不再往 SignalR 那侧发，查不到本机连接的目标直接丢弃并记 `kinna.send.orphaned{reason=signalr_disabled}`。`AddSignalR()` 仍会被调用 —— 它的注册发生在配置绑定之前，无法按开关跳过，但关掉后不再解析 `IHubContext<THub>`，也不会映射端点。**两个开关都关掉**（`EnableSignalR=false` 且 `WebSocketPath` 为空）时这个 Hub 没有任何接入方式，装配会话时会打一条 `Warning` —— 服务照常启动、健康检查照常通过，不主动报就只能等业务方发现「推送发出去没人收」
+- **只跑原生 WS**：`EnableSignalR = false` 后 `MapKinnaHub` 变成空操作（即使这行没删也不会把 `/hubs/*` 暴露出去），`AddKinnaSignalR` 的发送器原样透传内层，不解析 `IHubContext<THub>`；查不到本机连接的目标直接丢弃并记 `kinna.send.orphaned{reason=signalr_disabled}`。**两个开关都关掉**（`EnableSignalR=false` 且 `WebSocketPath` 为空）时这个 Hub 没有任何接入方式，装配会话时会打一条 `Warning` —— 服务照常启动、健康检查照常通过，不主动报就只能等业务方发现「推送发出去没人收」
 - **子协议**：客户端可声明 `kinna.v1`（`Sec-WebSocket-Protocol`），服务端回**客户端声明的原串**（子协议 token 大小写敏感，回常量会让严格客户端拒绝握手）。**当前只有 v1 一个版本，没有任何多版本分派**：客户端按最新设计声明 `kinna.v1`；不声明就按 v1 处理（没有版本信息时的默认值），声明了但一个都不认识直接 `400`（`kinna.ws.rejected{reason=subprotocol}`）—— 宁可在 101 之前拒掉，也不让它连上之后用错格式发帧、被当脏帧静默丢弃（表现成「连上了但什么都没反应」，比 400 难查得多）
 - **上行**：`{"type":"ping"}`、`{"type":"ack","ids":[1,2]}`、`{"type":"resync","lastMessageId":100}`，不认识的指令忽略
 - **并发**：`ping` 走旁路（读循环不排队，最多 4 个在途，超了丢弃本次），`ack` / `resync` 进有界队列（`WebSocketSerialQueueCapacity`，默认 64）由单读者按序处理 —— 读循环绝不等指令跑完，也绝不等队列腾位置。队列满时新来的那条直接丢弃并回 `Throttled`（`kinna.ws.inbound.dropped{method}`，标签只取 `ack` / `resync` / `other`），读循环继续读。**不能在这里做背压**：一等就是读循环停在原地，排在后面的心跳连读都读不出来，客户端收不到 Pong 判定掉线重连，重连风暴反过来把存储压得更死，越忙越断。丢的是回执不是消息 —— 水位不推进，客户端稍后重报即可

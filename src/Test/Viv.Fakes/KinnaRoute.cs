@@ -1,10 +1,9 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Ports;
 
 namespace Viv.Fakes;
 
 /// <summary>路由目录替身：内存字典 + 调用记录。</summary>
-public sealed class RecordingKinnaRouteDirectory<THub> : IKinnaRouteDirectory<THub> where THub : Hub
+public sealed class RecordingKinnaRouteDirectory<THub> : IKinnaRouteDirectory<THub> where THub : class
 {
     public Dictionary<string, string> Owners { get; } = new(StringComparer.Ordinal);
 
@@ -63,7 +62,7 @@ public sealed class RecordingKinnaRouteDirectory<THub> : IKinnaRouteDirectory<TH
 }
 
 /// <summary>跨副本推送通道替身：记录单播与广播。</summary>
-public sealed class RecordingKinnaRouteBus<THub> : IKinnaRouteBus<THub> where THub : Hub
+public sealed class RecordingKinnaRouteBus<THub> : IKinnaRouteBus<THub> where THub : class
 {
     public string InstanceId { get; set; } = "self";
 

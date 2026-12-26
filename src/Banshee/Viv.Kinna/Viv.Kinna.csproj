@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Viv.Contracts\Viv.Contracts.csproj" />
+    <ProjectReference Include="..\Viv.Kinna.Abstractions\Viv.Kinna.Abstractions.csproj" />
     <ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
   </ItemGroup>
 
@@ -24,7 +24,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Viv.Kinna.Tests" />
-    <InternalsVisibleTo Include="Viv.Kinna.WebSockets" />
   </ItemGroup>
 
 </Project>

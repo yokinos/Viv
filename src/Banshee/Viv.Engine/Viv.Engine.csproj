@@ -35,8 +35,8 @@
 		<ProjectReference Include="..\Viv.Keke\Viv.Keke.csproj" />
 		<ProjectReference Include="..\Viv.Keke.Grpc\Viv.Keke.Grpc.csproj" />
 		<ProjectReference Include="..\Viv.Keke.MagicOnion\Viv.Keke.MagicOnion.csproj" />
-		<ProjectReference Include="..\Viv.Kinna\Viv.Kinna.csproj" />
-		<ProjectReference Include="..\Viv.Kinna.WebSockets\Viv.Kinna.WebSockets.csproj" />
+		<!-- 只绑配置（KinnaModuleOptions），运行时与传输由宿主经 AddKinna / AddKinnaSignalR / AddKinnaWebSockets 接入 -->
+		<ProjectReference Include="..\Viv.Kinna.Abstractions\Viv.Kinna.Abstractions.csproj" />
 		<ProjectReference Include="..\Viv.Log\Viv.Log.csproj" />
 		<ProjectReference Include="..\Viv.Sandrone\Viv.Sandrone.csproj" />
 		<ProjectReference Include="..\Viv.Skirk\Viv.Skirk.csproj" />

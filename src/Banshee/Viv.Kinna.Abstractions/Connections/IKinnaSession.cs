@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Contracts;
 using Viv.Kinna.Options;
 
@@ -35,33 +34,11 @@ namespace Viv.Kinna.Connections
         KinnaOptions Options { get; }
     }
 
-    /// <summary>带 Hub 标记的会话，<typeparamref name="THub"/> 只用来区分模块。</summary>
-    public interface IKinnaSession<THub> : IKinnaSession where THub : Hub
+    /// <summary>
+    /// 带模块标记的会话。<typeparamref name="THub"/> 只用来区分模块，
+    /// 不要求是 SignalR 的 <c>Hub</c> —— 具体传输由各自模块接入。
+    /// </summary>
+    public interface IKinnaSession<THub> : IKinnaSession where THub : class
     {
-    }
-
-    internal sealed class KinnaSession<THub> : IKinnaSession<THub> where THub : Hub
-    {
-        public KinnaSession(
-            IKinnaConnectionPool pool,
-            IKinnaClientSender sender,
-            IKinnaKeys keys,
-            KinnaOptions options)
-        {
-            Pool = pool;
-            Sender = sender;
-            Keys = keys;
-            Options = options;
-        }
-
-        public string Hub => typeof(THub).Name;
-
-        public IKinnaConnectionPool Pool { get; }
-
-        public IKinnaClientSender Sender { get; }
-
-        public IKinnaKeys Keys { get; }
-
-        public KinnaOptions Options { get; }
     }
 }

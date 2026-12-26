@@ -12,7 +12,7 @@
 | `wss://gateway/ws/hertalink/line-ws` | `/line-ws` | `/line-ws`（`KinnaOption:Hubs` 数组中 `HubName=LineHub` 的 `WebSocketPath`） | 原生 WebSocket |
 
 网关路由规则：`/ws/{short}/{**catch-all} → /{**catch-all}`（`VivGatewayRouteBuilder`），不挂 `AuthorizationPolicy`。
-下游挂载点（`Viv.Herta.Link/Program.cs`）：`MapKinnaHub<ChatHub>()`、`MapKinnaHub<LineHub>()`、`MapKinnaWebSocket<ChatHub>()`、`MapKinnaWebSocket<LineHub>()`。
+下游装配与挂载点（`Viv.Herta.Link/Program.cs`）：`builder.Services.AddKinnaFromAssembly<HertaKinnaAssembly>(...)` 直接写在 `Program` 里（不再包一层 `AddHertaLink`），按程序集扫描实例化的 Hub 清单（`IKinnaHubCatalog`），每个 Hub 固定按 `AddKinna` → `AddKinnaSignalR` → `AddKinnaWebSockets` → `AddKinnaPusher` 自动装齐，并声明端口选项（`HertaIdentityResolver<>` / `HertaKinnaAdmission<>`）；`app.MapKinnaHubs()` 再调各传输的 `IKinnaEndpointMapper`，SignalR 与原生 WebSocket 一起映射，宿主不手写每个 Hub 的 Add / Map；未继承 `KinnaHubBase<Self>` 的 Hub 扫不到（启动告警），准入漏替换由 `KinnaAssemblyPortGuard` 拒绝启动。
 
 ## 2. 网关段
 
@@ -42,7 +42,7 @@ Herta 实现：`HertaIdentityResolver<THub>`；准入：`HertaKinnaAdmission<THu
 identity 非空 → AppId > 0 → SubjectId > 0 且 UserId > 0 → RPC 调 Apex IProxyApexAppService.CheckAppAsync(AppId)
 ```
 
-两条传输共用这一对实现（`HertaLinkServiceCollectionExtensions` 里替换框架默认准入），换传输不换判定。
+两条传输共用这一对实现（`Program.cs` 的 `AddKinnaFromAssembly<HertaKinnaAssembly>` 里替换框架默认准入），换传输不换判定。
 
 ## 4. 建连时序
 
@@ -126,12 +126,12 @@ flowchart LR
 
 | 角色 | 文件 |
 |---|---|
-| Hub 基类 | `src/Banshee/Viv.Kinna/Hubs/KinnaHubBase.cs` |
+| Hub 基类 | `src/Banshee/Viv.Kinna.SignalR/KinnaHubBase.cs` |
 | 原生 WS 端点 | `src/Banshee/Viv.Kinna.WebSockets/KinnaWebSocketEndpoint.cs` |
-| 注册与挂载 | `src/Banshee/Viv.Kinna/Extensions/KinnaServiceCollectionExtensions.cs`、`src/Banshee/Viv.Kinna.WebSockets/KinnaWebSocketApplicationExtensions.cs` |
-| 连接/协调/清扫 | `src/Banshee/Viv.Kinna/Connections/*` |
+| 注册与挂载 | `src/Banshee/Viv.Kinna.Hosting/KinnaAssemblyHostingExtensions.cs`、`src/Banshee/Viv.Kinna/Extensions/KinnaServiceCollectionExtensions.cs`、`src/Banshee/Viv.Kinna.SignalR/KinnaSignalRServiceCollectionExtensions.cs`、`src/Banshee/Viv.Kinna.WebSockets/KinnaWebSocketApplicationExtensions.cs` |
+| 连接/协调/清扫 | `src/Banshee/Viv.Kinna/Connections/*`、`src/Banshee/Viv.Kinna.Abstractions/Connections/*` |
 | 下行分发 | `src/Banshee/Viv.Kinna/Dispatch/*`、`src/Banshee/Viv.Kinna.WebSockets/CompositeKinnaClientSender.cs` |
-| 协议契约 | `src/Banshee/Viv.Kinna/Contracts/*` |
-| Herta 入口 | `src/Vivian/Viv.Herta.Link/Program.cs`、`Hubs/ChatHub.cs`、`Hubs/LineHub.cs`、`Adapters/HertaIdentityResolver.cs`、`Adapters/HertaKinnaAdmission.cs`、`Hubs/HertaLinkAdmission.cs` |
+| 协议契约 | `src/Banshee/Viv.Kinna.Abstractions/Contracts/*` |
+| Herta 入口 | `src/Vivian/Viv.Herta.Link/Program.cs`、`HertaKinnaAssembly.cs`、`Hubs/ChatHub.cs`、`Hubs/LineHub.cs`、`Adapters/HertaIdentityResolver.cs`、`Adapters/HertaKinnaAdmission.cs`、`Hubs/HertaLinkAdmission.cs` |
 | 网关 WS 路由 | `src/Banshee/Viv.Engine.Gateway/VivStartGatewayExtensions.cs`、`VivGatewayRouteBuilder.cs` |
 | 详细语义 | `src/Banshee/Viv.Kinna/README.md` |

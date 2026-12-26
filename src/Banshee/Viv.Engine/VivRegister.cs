@@ -370,17 +370,14 @@ namespace Viv.Engine
         }
 
         /// <summary>
-        /// 长连接的共享部分。Hub 是泛型，这里只能配 SignalR 的进程级选项；
-        /// 每个 Hub 的会话由宿主 AddKinna&lt;THub&gt;() 注册。
+        /// 长连接的共享部分。Hub 是泛型，每个 Hub 的会话由宿主 AddKinna&lt;THub&gt;() 注册；
+        /// SignalR 进程级选项（含 EnableDetailedErrors）由 Viv.Kinna.SignalR 的
+        /// AddKinnaSignalR&lt;THub&gt;() 负责 —— 这里不再提前 AddSignalR，
+        /// 否则只跑原生 WebSocket 的宿主也会被装上一套 SignalR。
         /// </summary>
         internal static void RegisterKinna(IServiceCollection services, VivOptions options)
         {
             if (options.KinnaOption is not { IsEnabled: true } module) return;
-
-            // EnableDetailedErrors 是 SignalR 进程级选项，只配一次：取第一个 Hub 的值；
-            // 多个 Hub 配了不同值时由 KinnaHubConfigValidator 在启动期报错
-            var detailedErrors = module.Hubs?.FirstOrDefault()?.EnableDetailedErrors ?? false;
-            services.AddSignalR(o => o.EnableDetailedErrors = detailedErrors);
         }
 
         #endregion

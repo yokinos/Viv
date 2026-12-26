@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
 using Viv.Kinna.Dispatch;
 using Viv.Kinna.Ports;
@@ -17,7 +16,7 @@ namespace Viv.Kinna.Connections
     /// <para>串行是必要的：Redis 接收线程会并发回调，若直接并发执行，同一连接的多条推送
     /// 顺序会乱，唤醒原生写队列也一样；先入队、单读者跑，回调线程只 TryWrite。</para>
     /// </summary>
-    public sealed class KinnaRouteSubscriber<THub> : BackgroundService where THub : Hub
+    public sealed class KinnaRouteSubscriber<THub> : BackgroundService where THub : class
     {
         private const int QueueCapacity = 2048;
 

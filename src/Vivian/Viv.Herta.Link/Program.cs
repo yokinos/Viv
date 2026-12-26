@@ -1,10 +1,10 @@
 ﻿using Viv.Aspire.ServiceDefaults;
 using Viv.Elysia.Filter;
 using Viv.Engine.Hosting;
-using Viv.Herta.Link.Extensions;
-using Viv.Herta.Link.Hubs;
+using Viv.Herta.Link.Adapters;
+using Viv.Keke.Proxies;
 using Viv.Kinna.Extensions;
-using Viv.Kinna.WebSockets;
+using Viv.Kinna.Hosting;
 using Viv.Log;
 using Viv.Nana;
 
@@ -17,20 +17,29 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
         builder.AddServiceDefaults();
         builder.AddVivApi(mvc => mvc.Filters.Add<RequestFilterAttribute>());
-        builder.Services.AddHertaLink(builder.Configuration);
+
+        // 程序集级自动装配：扫描本程序集里所有 KinnaHubBase<Self> 的 Hub（ChatHub、LineHub…），
+        // 逐个装核心 + SignalR + 原生 WebSocket + 推送器，并把身份解析和准入统一闭合到 Herta 实现。
+        // 身份和准入必须是 Herta 的实现而不是框架默认值 —— 两套传输共用同一张连接表，
+        // 换传输不能换判定，否则小程序那条路就成了绕过 Apex 应用校验的口子。
+        // 漏继承基类的 Hub 扫不到（启动告警），漏换准入由端口守卫启动期拒绝。
+        builder.Services.AddKinnaFromAssembly<HertaKinnaAssembly>(options =>
+        {
+            options.IdentityResolver = typeof(HertaIdentityResolver<>);
+            options.Admission = typeof(HertaKinnaAdmission<>);
+        });
+
+        // 准入问 Apex，不维护本地白名单
+        builder.Services.AddVivRpcProxies(builder.Configuration);
+
         builder.RunVivApi(app =>
         {
             app.MapDefaultEndpoints();
 
-            // 两个入口各配一套端点：路径来自 VivOptions:KinnaOption:Hubs 数组里 HubName 对应的那一项。
-            // 忘了配就会回落到默认路径，和另一个 Hub 抢同一个路径，启动校验直接抛错
-            app.MapKinnaHub<ChatHub>();
-            app.MapKinnaHub<LineHub>();
-
-            // 原生 WebSocket：小程序、嵌入式设备这类引不进 SignalR 客户端的场景走这条。
-            // 与上面的 Hub 共用连接表和投递器，同一个人从两端上线会各收一份。
-            app.MapKinnaWebSocket<ChatHub>();
-            app.MapKinnaWebSocket<LineHub>();
+            // 按 AddKinna<THub>() 注册过的 Hub 清单统一挂端点：SignalR + 原生 WebSocket 一起映射。
+            // 新增 Hub 只要写 Hub 类，这里不用动；具体路径来自 VivOptions:KinnaOption:Hubs
+            // （HubName 对应项），各传输仍按自己的开关决定是否生效
+            app.MapKinnaHubs();
         });
     }
 }

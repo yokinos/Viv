@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
+using Viv.Kinna.Connections;
 
-namespace Viv.Kinna.Connections
+namespace Viv.Kinna.SignalR
 {
     /// <summary>
     /// 基于 SignalR 的发送实现

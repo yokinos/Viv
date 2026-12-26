@@ -1,8 +1,13 @@
 # Viv.Kinna 家族
 
 长连接层。一个 Hub 一套运行实例，同时支持 **SignalR** 和 **原生 WebSocket** 两条传输，
-共用一本进程内连接表、一套协议语义、一份准入判定。核心在 `Viv.Kinna`，
-原生 WebSocket 传输作为插件实现在 `Viv.Kinna.WebSockets`（父模块不引用子模块）。
+共用一本进程内连接表、一套协议语义、一份准入判定。工程拆成两层：
+
+- `Viv.Kinna.Abstractions`：契约层（连接模型 / 端口 / 配置 POCO / 推送计划 / `IKinnaTransport<THub>` / `IKinnaHubOptions<THub>`），只依赖 `Viv.Contracts.Abstractions` + ASP.NET Core 共享框架，不含 SignalR 类型。
+- `Viv.Kinna`：传输无关运行时（`AddKinna<THub>()`），不引 SignalR，不反射加载子模块。
+- `Viv.Kinna.SignalR` / `Viv.Kinna.WebSockets`：两个传输模块，各自提供 `AddKinnaSignalR<THub>()` / `AddKinnaWebSockets<THub>()` 与 `MapKinnaHub<THub>()` / `MapKinnaWebSocket<THub>()`，模块间互不引用。
+- `Viv.Kinna.Hosting`：程序集级自动装配（`AddKinnaFromAssembly<TMarker>()`）——调用端只给一个装配类型，扫描它所在程序集里的 `KinnaHubBase<Self>` 自闭合 Hub，逐个按固定顺序装好核心 + 两个传输 + 推送器，并把端口开放泛型按 Hub 闭合；`KinnaAssemblyPortGuard` 在启动期拦截漏配。**推荐宿主都走这一层**，下面的 `AddKinna*` 显式 API 保留给需要精细控制的宿主。
+- 挂载统一入口是核心的 `app.MapKinnaHubs()`：按已注册的 `IKinnaHubCatalog` 遍历，调各传输注册的 `IKinnaEndpointMapper`，Add 过的 Hub 不会漏 Map。
 
 **目录**：[定位与边界](#1-定位与边界) · [工程与代码结构](#2-工程与代码结构) · [两条传输一张表](#3-两条传输一张表) ·
 [连接生命周期](#4-连接生命周期) · [协议](#5-协议) · [配置](#6-配置) · [接入](#7-接入) ·
@@ -31,37 +36,56 @@
 
 ## 2. 工程与代码结构
 
-| 工程 | 文件数 | 放什么 | 引用要点 |
-|---|---|---|---|
-| `Viv.Kinna` | 48 | Hub 基类、连接表/协调器/租约/限流、推送分发、全部端口、协议契约、指标、健康检查、注册扩展、原生 WS 插件端口 | `Viv.Contracts`、`Viv.Log`、`Microsoft.AspNetCore.App`、`BannedApiAnalyzers`（源码内禁用 API 守卫） |
-| `Viv.Kinna.WebSockets` | 9 | 原生 WebSocket 端点/连接/注册表、协议编解码、超时策略、插件实现、分流发送器 `CompositeKinnaClientSender` | `Viv.Kinna`、`Viv.Log`、`Microsoft.AspNetCore.App` |
+| 工程 | 放什么 | 引用要点 |
+|---|---|---|
+| `Viv.Kinna.Abstractions` | 连接模型、端口、配置 POCO、推送计划、协议契约、`IKinnaTransport<THub>`、`IKinnaHubOptions<THub>` | `Viv.Contracts.Abstractions`、`Microsoft.AspNetCore.App` |
+| `Viv.Kinna` | 传输无关运行时：连接表/协调器/租约/限流、推送分发、指标、健康检查、注册扩展（`AddKinna<THub>()` / `MapKinnaHubs()`） | `Viv.Kinna.Abstractions`、`Viv.Log`、`Microsoft.AspNetCore.App`、`BannedApiAnalyzers` |
+| `Viv.Kinna.SignalR` | SignalR 基类 `KinnaHubBase<THub>`、`KinnaClientSender<THub>`、`SignalRKinnaTransport<THub>`、`SignalRKinnaEndpointMapper`、`AddKinnaSignalR<THub>()` / `MapKinnaHub<THub>()`、SignalR 专属启动校验 | `Viv.Kinna.Abstractions`、`Viv.Log`、`Microsoft.AspNetCore.App` |
+| `Viv.Kinna.WebSockets` | 原生 WebSocket 端点/连接/注册表、协议编解码、超时策略、分流发送器 `CompositeKinnaClientSender`、`WebSocketKinnaEndpointMapper`、`AddKinnaWebSockets<THub>()` / `MapKinnaWebSocket<THub>()`、WS 专属指标 | `Viv.Kinna.Abstractions`、`Viv.Log`、`Microsoft.AspNetCore.App` |
+| `Viv.Kinna.Hosting` | 程序集级自动装配：`AddKinnaFromAssembly<TMarker>()`、`KinnaAssemblyOptions`、`KinnaHubAssemblyScanner`、`KinnaAssemblyPortGuard` | `Viv.Kinna.Abstractions`、`Viv.Kinna`、`Viv.Kinna.SignalR`、`Viv.Kinna.WebSockets`、`Viv.Log` |
 
 ```
-Viv.Kinna/（核心，48 文件）
-├── Extensions/          注册与 SignalR 挂载：AddKinna<THub> / MapKinnaHub<THub> / AddKinnaPusher<THub[, TEvent, TPusher]>
-├── Options/             KinnaOptions.cs（KinnaModuleOptions + KinnaOptions）
-├── Connections/         生命周期：会话、连接表、协调器、清扫器、限流器、跨副本订阅、注册闸门、插件端口
-│                        IKinnaSession / KinnaSession、IKinnaConnectionCoordinator / KinnaConnectionCoordinator、
-│                        IKinnaConnectionPool / KinnaConnectionPool、IKinnaClientSender / KinnaClientSender / NoopKinnaClientSender、
-│                        KinnaConnectionInfo、KinnaConnectionLeaseSweeper、KinnaKickSubscriber、KinnaRouteSubscriber、
-│                        KinnaRegistrationGate、KinnaSweepClock、KinnaUplinkLimiter、KinnaHubRegistry、KinnaHubSetup、
-│                        KinnaWebSocketPlugin（IKinnaWebSocketPlugin 插件登记）
-├── Hubs/                KinnaHubBase.cs —— SignalR 基类：连接生命周期与 Ping/Ack/Resync
-├── Dispatch/            推送流程：KinnaMessageDispatcher、KinnaPushExecutor、KinnaPushPlan、KinnaPusherScanner
-├── Ports/               宿主实现的端口（身份、准入、群成员、投递存储、在线态、踢人广播、路由目录/总线）
-├── Contracts/           协议契约：方法名、载荷、信封、Key、连接 Id（KinnaClientMethods、KinnaPayload、KinnaEnvelope、KinnaKeys…）
-├── Metrics/             指标与标签常量（KinnaMetrics）
-└── Health/              连接数健康检查（KinnaConnectionHealthCheck）
+Viv.Kinna.Abstractions/
+├── Connections/         IKinnaSession / IKinnaConnectionPool / IKinnaConnectionCoordinator / IKinnaClientSender /
+│                        IKinnaTransport<THub> / IKinnaHubCatalog / IKinnaEndpointMapper / KinnaConnectionInfo
+├── Options/             KinnaModuleOptions + KinnaOptions + IKinnaHubOptions<THub>
+├── Dispatch/            KinnaPushPlan / IKinnaPusher / IKinnaMessageDispatcher / KinnaPushContext …
+├── Ports/               身份、准入（含默认 KinnaIdentityAdmission）、群成员、投递存储、在线态、踢人广播、路由目录/总线
+└── Contracts/           方法名、载荷、信封、Key、连接 Id（KinnaClientMethods、KinnaPayload、KinnaKeys…）
 
-Viv.Kinna.WebSockets/（原生 WS 插件，9 文件）
+Viv.Kinna/（传输无关运行时）
+├── Extensions/          AddKinna<THub> / MapKinnaHubs() / AddKinnaPusher<THub[, TEvent, TPusher]>
+├── Connections/         KinnaSession、KinnaConnectionPool、KinnaConnectionCoordinator、KinnaConnectionLeaseSweeper、
+│                        KinnaKickSubscriber、KinnaRouteSubscriber、KinnaRegistrationGate、KinnaSweepClock、
+│                        KinnaUplinkLimiter、KinnaHubRegistry、KinnaHubSetup、NoopKinnaClientSender
+├── Dispatch/            KinnaMessageDispatcher、KinnaPushExecutor、KinnaPusherScanner
+├── Metrics/             KinnaMetrics（传输无关指标）
+└── Health/              KinnaConnectionHealthCheck
+
+Viv.Kinna.SignalR/
+├── KinnaHubBase.cs                          SignalR 基类：连接生命周期与 Ping/Ack/Resync
+├── KinnaClientSender.cs                     基于 IHubContext<THub> 的发送器
+├── KinnaSignalRTransport.cs                 SignalRKinnaTransport<THub> + KinnaSignalRConfigValidator
+├── SignalRKinnaEndpointMapper.cs            SignalR 端点映射（供 MapKinnaHubs 调用）
+└── KinnaSignalRServiceCollectionExtensions.cs   AddKinnaSignalR<THub>() / MapKinnaHub<THub>()
+
+Viv.Kinna.WebSockets/
 ├── KinnaWebSocketApplicationExtensions.cs   MapKinnaWebSocket<THub>
+├── WebSocketKinnaEndpointMapper.cs         原生 WS 端点映射（供 MapKinnaHubs 调用）
+├── KinnaWebSocketServiceCollectionExtensions.cs  AddKinnaWebSockets<THub>() / WebSocketKinnaTransport<THub>
 ├── KinnaWebSocketEndpoint.cs                原生端点（handshake、读循环、写循环）
 ├── KinnaWebSocketConnection.cs / KinnaWebSocketRegistry.cs  连接与连接表/组表
 ├── KinnaWebSocketProtocol.cs               帧编解码与协议常量
 ├── KinnaWebSocketTimeouts.cs               各阶段超时
 ├── KinnaJsonContext.cs                     JSON 序列化上下文
-├── KinnaWebSocketPluginImpl.cs             实现 IKinnaWebSocketPlugin，并在 [ModuleInitializer] 登记
+├── KinnaWebSocketMetrics.cs                 WS 专属指标与标签常量
 └── CompositeKinnaClientSender.cs           分流发送器（本机原生连接 vs SignalR）
+
+Viv.Kinna.Hosting/
+├── KinnaAssemblyHostingExtensions.cs        AddKinnaFromAssembly<TMarker>()（扫描 + 反射闭合泛型）
+├── KinnaAssemblyOptions.cs                  IdentityResolver / Admission 开放泛型、AllowDefaultAdmission、ExtraAssemblies、ConfigureHub
+├── KinnaHubAssemblyScanner.cs               只认「继承 KinnaHubBase<Self> 的具体类」
+└── KinnaAssemblyRegistration.cs             KinnaAssemblyPortGuard：启动告警 + 漏配端口拒绝启动
 ```
 
 | 类型 | 职责 | 生命周期 |
@@ -73,22 +97,20 @@ Viv.Kinna.WebSockets/（原生 WS 插件，9 文件）
 | `KinnaWebSocketRegistry<THub>`（WebSockets 工程） | 原生连接表 + 组表 + 待发队列 | 单例 |
 | `KinnaConnectionLeaseSweeper<THub>` | 定期清超租约连接 | 后台服务 |
 | `KinnaKickSubscriber<THub>` | 订阅跨副本踢人指令 | 后台服务 |
-| `IKinnaWebSocketPlugin` 实现（WebSockets 工程） | 向核心注入原生端点服务与 `CompositeKinnaClientSender` | 插件登记（静态） |
+| `IKinnaTransport<THub>`（各传输工程） | 往发送器链上套一层：SignalR 产出 `KinnaClientSender`，WebSockets 包 `CompositeKinnaClientSender` 分流 | 单例（`TryAddEnumerable`） |
 
 **协调器是 Scoped 而不是单例**：它背后可能是 DbContext、Redis 连接。长连接如果把 Scoped
 服务攥在手里，那些资源会跟着连接活几个小时。所以原生端点**每条消息开一个作用域**。
 
-### 2.1 原生 WebSocket 插件（父模块不引用子模块）
+### 2.1 传输模块显式接入
 
-- 核心只依赖 `IKinnaWebSocketPlugin`（`Connections/KinnaWebSocketPlugin.cs`）：`AddServices<THub>` 注册原生端点所需服务，
-  `CreateSender<THub>(sp, signalr, enableSignalR)` 生成/包装发送器。`AddKinna<THub>` 在注册期调用
-  `KinnaWebSocketPlugin.EnsureLoaded()`：按程序集名 `Assembly.Load("Viv.Kinna.WebSockets")`，失败再探测输出目录，
-  加载后主动执行子模块的 `[ModuleInitializer]` 完成 `Current` 登记。
-- 插件存在时，发送器 = `CompositeKinnaClientSender`（先按连接表判断原生连接，命中走原生队列，其余走 SignalR）；
-  插件不存在时发送器退化为纯 SignalR（或 `NoopKinnaClientSender`）。`MapKinnaWebSocket<THub>` 扩展位于
-  `Viv.Kinna.WebSockets` 命名空间，宿主需引用子工程（如 `Viv.Herta.Link` 已直接引用）。
-- 拆分收益：只跑 SignalR 的宿主不需要携带原生 WS 实现；核心的 `Kinna` 工程保持与传输实现解耦。
-- 命名空间/可见性：`Viv.Kinna.WebSockets` 能访问 `Viv.Kinna` 的 internal（`InternalsVisibleTo` 双向对测试开放）。
+- 核心 `AddKinna<THub>()` 只装配传输无关运行时；会话工厂按注册顺序把 `IKinnaTransport<THub>` 串成发送器链：
+  `NoopKinnaClientSender.Instance → 依次 transport.CreateSender(sp, options, inner)`。
+- SignalR 模块的 `SignalRKinnaTransport<THub>`：`EnableSignalR=false` 时原样返回内层（不解析 `IHubContext<THub>`），否则换成 `KinnaClientSender<THub>`。
+- WebSockets 模块的 `WebSocketKinnaTransport<THub>`：用 `CompositeKinnaClientSender<THub>` 包住内层，按连接是否在本机登记分流。
+- 宿主须显式调用 `AddKinnaSignalR<THub>()` / `AddKinnaWebSockets<THub>()`；两者同用时**顺序固定**：SignalR 先、WebSockets 后（后者是最外层）。
+- 核心不再需要 `InternalsVisibleTo` 给 WebSockets，也没有 `ModuleInitializer` + 反射加载；传输模块只依赖 `Viv.Kinna.Abstractions`。
+- 一般宿主不直接碰这三步：`Viv.Kinna.Hosting` 的 `AddKinnaFromAssembly<TMarker>()` 会为扫到的每个 Hub 按上面的固定顺序自动调用，并把 `KinnaAssemblyOptions` 的端口开放泛型闭合后注册（见 §7.1）。
 
 ---
 
@@ -341,8 +363,9 @@ handshake`），所以停机只摘表、不碰 socket，让读循环等对端 Cl
 - 每项只写需要改的字段（路径、前缀、时长、配额…）；单 Hub 宿主也可以不写 `KinnaOption`，直接用默认值。
 - 节点优先取 DI 里 `AddVivConfig` 绑出来的 `KinnaModuleOptions`，没有时退回直接读 `IConfiguration`（动态模式/测试）。
 - 注册期会先 `Clone()` 配置项再执行代码回调：不拷的话两个 Hub 会指向同一个对象，互相改 `HubPath` / `Prefix`。
-- 启动校验（`KinnaHubConfigValidator`）：条目缺 `HubName` / `HubName` 重复 / 多 Hub 最终 `HubPath`（启用 SignalR 时）或 `Prefix` 相同 /
-  进程级 `EnableDetailedErrors` 配了不同值 → 直接抛错；`HubName` 没有对应的 `AddKinna<THub>()` 时告警（该项配置不会生效，通常是类名改了没同步配置）。
+- 启动校验分两处：核心 `KinnaHubConfigValidator` 检查 `HubName` 缺失 / 重复 / 未注册告警与 `Prefix` 冲突；
+  SignalR 模块 `KinnaSignalRConfigValidator` 检查多 Hub 最终 `HubPath`（启用 SignalR 时）冲突与进程级
+  `EnableDetailedErrors` 不一致，发现问题直接抛错。
 
 | 配置项 | 默认 | 说明 |
 |---|---|---|
@@ -381,17 +404,61 @@ handshake`），所以停机只摘表、不碰 socket，让读循环等对端 Cl
 
 ## 7. 接入
 
-### 7.1 最小可用（只跑 SignalR）
+### 7.1 程序集级自动装配（推荐）
+
+宿主只提供一个装配类型（空标记类，与 Hub 同程序集），`AddKinnaFromAssembly<TMarker>()` 扫出其中的所有自闭合 Hub
+（继承 `KinnaHubBase<Self>` 的具体类），逐个装好核心 + SignalR + 原生 WebSocket + 推送器，并按选项闭合身份解析与准入端口：
 
 ```csharp
-// 注册
-builder.Services.AddKinna<ChatHub>();
+using Viv.Kinna.Extensions;
+using Viv.Kinna.Hosting;
 
-// 挂载
-app.MapKinnaHub<ChatHub>();          // 用 HubPath 配置
+public sealed class HertaKinnaAssembly;     // 装配类型：只圈定 Hub 所在程序集
+
+builder.Services.AddKinnaFromAssembly<HertaKinnaAssembly>(options =>
+{
+    options.IdentityResolver = typeof(HertaIdentityResolver<>); // 开放泛型 → 每个 Hub 闭合为 IKinnaIdentityResolver<THub>
+    options.Admission = typeof(HertaKinnaAdmission<>);          // 同上，替换默认 KinnaIdentityAdmission<>
+    options.ConfigureHub = (hubType, hubOptions) =>             // 可选：等价于 AddKinna<THub>(configure) 回调
+    {
+        if (hubType == typeof(ChatHub)) hubOptions.HubPath = "/chat";
+    };
+});
+// ...
+app.MapKinnaHubs();                          // 按装配过的 Hub 清单统一挂 SignalR + 原生 WS 端点
 ```
 
-Hub 只写一个构造函数，其余全在 `KinnaHubBase<THub>` 里：
+| 选项 | 说明 |
+|---|---|
+| `IdentityResolver` | 身份解析端口的单参数开放泛型实现；不配则由端口守卫启动期报错（没有默认实现） |
+| `Admission` | 准入端口的单参数开放泛型实现；不配且未设 `AllowDefaultAdmission = true` 时启动期报错 |
+| `AllowDefaultAdmission` | 默认 `false`；确实要用默认 `KinnaIdentityAdmission<>` 才置 `true` |
+| `ExtraAssemblies` | 额外扫描 Hub / Pusher 的程序集 |
+| `ConfigureHub` | 每个 Hub 的代码覆盖，在配置项（`VivOptions:KinnaOption:Hubs` 按 `HubName` 匹配）之上执行 |
+
+规则：
+
+- **扫描只认自闭合的 `KinnaHubBase<Self>` 具体类**：普通 SignalR Hub、抽象基类、开放泛型都不会被装配；扫到继承 `Hub` 却没继承基类的具体类时，启动守卫打一条 Warning（它不进连接表）。
+- 每个 Hub 固定按 `AddKinna → AddKinnaSignalR → AddKinnaWebSockets → AddKinnaPusher` 注册，宿主不需要知道传输顺序。
+- `KinnaAssemblyPortGuard` 启动期检查：每个扫到的 Hub 已注册 `IKinnaIdentityResolver<THub>`；未设 `AllowDefaultAdmission` 时 `IKinnaAdmission<THub>` 不能还是默认 `KinnaIdentityAdmission<>`（只校验身份完整性）。检查只看服务描述符，不实例化端口。
+- 同一个容器里只能调用一次 `AddKinnaFromAssembly`；程序集里找不到任何 Hub 时注册期直接抛错。
+- 新增 Hub 只写 Hub 类 + `VivOptions:KinnaOption:Hubs` 加一项，宿主代码不用改。
+
+### 7.2 显式装配：最小可用（只跑 SignalR）
+
+```csharp
+using Viv.Kinna.Extensions;
+using Viv.Kinna.SignalR;
+
+// 注册
+builder.Services.AddKinna<ChatHub>();         // 传输无关运行时
+builder.Services.AddKinnaSignalR<ChatHub>();  // SignalR 传输
+
+// 挂载：按 AddKinna 注册过的 Hub 清单统一映射（SignalR + 已接入的原生 WS）
+app.MapKinnaHubs();                  // 各 Hub 用自己 HubPath / WebSocketPath 配置
+```
+
+Hub 只写一个构造函数，其余全在 `KinnaHubBase<THub>` 里（`KinnaHubBase` 在 `Viv.Kinna.SignalR` 命名空间）：
 
 ```csharp
 public sealed class ChatHub : KinnaHubBase<ChatHub>
@@ -458,11 +525,13 @@ public class ChatHub : Hub
 Hub 里只留三件事：**取身份、转发、把结果回给客户端**。其余全在协调器里——
 协调器不依赖 `Hub.Context`，所以能直接单测。
 
-### 7.2 加原生 WebSocket
+### 7.3 显式加原生 WebSocket
 
-引用 `Viv.Kinna.WebSockets` 工程（`MapKinnaWebSocket` 在 `Viv.Kinna.WebSockets` 命名空间）：
+引用 `Viv.Kinna.WebSockets` 工程（`MapKinnaWebSocket`/`AddKinnaWebSockets` 在 `Viv.Kinna.WebSockets` 命名空间）：
 
 ```csharp
+using Viv.Kinna.Extensions;
+using Viv.Kinna.SignalR;
 using Viv.Kinna.WebSockets;
 
 builder.Services.AddKinna<ChatHub>(o =>
@@ -470,12 +539,15 @@ builder.Services.AddKinna<ChatHub>(o =>
     o.WebSocketPath = "/chat-ws";
     o.EnableSignalR = true;        // 只服务小程序/嵌入式设备时置 false
 });
+builder.Services.AddKinnaSignalR<ChatHub>();
+builder.Services.AddKinnaWebSockets<ChatHub>();
 
 // 原生端点必须注册身份解析：缺了就是没有鉴权，框架一律拒绝（503 + no_resolver）
 builder.Services.AddSingleton<IKinnaIdentityResolver<ChatHub>, MyIdentityResolver<ChatHub>>();
 
-app.MapKinnaHub<ChatHub>("/chat");
-app.MapKinnaWebSocket<ChatHub>(configure: e => e.RequireRateLimiting("ws"));
+app.MapKinnaHubs();                  // 统一挂 SignalR + 原生 WS，路径来自配置
+// 需要给某个原生 WS 终结点挂宿主策略（RequireAuthorization / RequireRateLimiting）时，
+// 该 Hub 改回显式挂载：app.MapKinnaWebSocket<ChatHub>(configure: e => e.RequireRateLimiting("ws"));
 ```
 
 `MapKinnaWebSocket` 的 `configure` 能挂宿主级横切策略（限流、授权、标签）——
@@ -484,13 +556,16 @@ app.MapKinnaWebSocket<ChatHub>(configure: e => e.RequireRateLimiting("ws"));
 
 两套传输**必须共用一个 `IKinnaAdmission<THub>` 实现**，否则同一个人换个客户端就能绕过限制。
 
-### 7.3 完整清单
+### 7.4 完整清单
+
+（采用 §7.1 的 `AddKinnaFromAssembly<TMarker>()` 时，下面前四行由框架自动完成，宿主只需在 `KinnaAssemblyOptions` 里给端口开放泛型并调 `MapKinnaHubs()`。）
 
 | 要做的事 | 必须？ | 不做会怎样 |
 |---|---|---|
 | `AddKinna<THub>` | ✅ | 什么都起不来 |
+| `AddKinnaSignalR<THub>` / `AddKinnaWebSockets<THub>` | 用哪种传输就调哪个 | 会话发送器链是空实现，下行推送全丢 |
 | `KinnaHubBase<THub>` | ✅ | 连接不进连接表，推送、踢人、租约清扫全部失效 |
-| `MapKinnaHub` / `MapKinnaWebSocket` | ✅ | 没有接入点（`MapKinnaWebSocket` 需引用 `Viv.Kinna.WebSockets`） |
+| `MapKinnaHubs()`（或逐 Hub 的 `MapKinnaHub` / `MapKinnaWebSocket`） | ✅ | 没有接入点（逐 Hub 的 `MapKinnaWebSocket` 需引用 `Viv.Kinna.WebSockets`） |
 | `IKinnaIdentityResolver<THub>` | 原生 WS 必须 | 端点拒绝所有连接（`no_resolver`） |
 | `IKinnaAdmission<THub>` | 建议 | 默认只校验身份完整性，不做业务放行 |
 | `IKinnaGroupSource<THub>` | 群消息必须 | 群推送投不到人（连接照常建立） |
@@ -498,7 +573,7 @@ app.MapKinnaWebSocket<ChatHub>(configure: e => e.RequireRateLimiting("ws"));
 | `IKinnaPresenceSink<THub>` | 可选 | 不维护在线态 |
 | `IKinnaKickBus<THub>` | 多副本必须 | 踢人只作用于本副本 |
 
-### 7.4 端口一览
+### 7.5 端口一览
 
 | 端口 | 默认实现 | 失败语义 |
 |---|---|---|
@@ -738,7 +813,10 @@ services.AddKinnaPusher<ChatHub>();
 |---|---|
 | 读循环不在队列上背压 | 一等就是读循环停在原地，排在后面的心跳连读都读不出来，客户端判定掉线重连，重连风暴把存储压得更死——**越忙越断**。丢的是回执不是消息 |
 | 队列满一定回 Throttled | 静默丢弃会让客户端以为服务端收下了，那条 Ack 永不重报，水位卡死 |
-| 关掉 SignalR 仍调用 `AddSignalR()` | 它的注册发生在配置绑定之前，无法按开关跳过。但关掉后不解析 `IHubContext`、不映射端点，没有对外暴露面 |
+| 传输拆成独立模块（显式注册） | 核心不依赖 SignalR，也不靠反射加载子模块；只跑一种传输的宿主不携带另一种实现 |
+| 程序集级装配放独立 `Viv.Kinna.Hosting` 工程 | "新增 Hub 不用改 Program" 的收益落到调用端，核心/传输/Engine 都不互相反射也不引 `Hosting`；需要精细控制时仍可退回显式 `AddKinna*` |
+| 自动装配必带端口守卫 | 扫描只知道 Hub 类型，猜不出业务准入；没有守卫时漏配 `Admission` 会静默退回默认 `KinnaIdentityAdmission`，等于新开一个绕过业务准入的入口 |
+| `AddKinnaSignalR<THub>()` 负责 `AddSignalR()` 与进程级 `EnableDetailedErrors` | 信号灯交给传输模块：只跑原生 WebSocket 的宿主不会被装上一套 SignalR |
 | `MapKinnaHub` 关掉时静默返回 | 配置说话，不靠调用方记得清理。漏删也不会把 `/hubs/*` 暴露出去 |
 | 分流查表而非看前缀 | 前缀只是约定，改个命名就会把消息发丢，而 SignalR 对未知连接是静默丢弃 |
 | 连接表用双索引 | 踢人分三档粒度，没有 `(AppId, SubjectId, UserId)` 就区分不了「只踢某一端」 |
@@ -788,8 +866,13 @@ services.AddKinnaPusher<ChatHub>();
 有的话看 `kinna.kick.remote` 是否增长。
 
 **「配了 WebSocketPath，原生端点没起来」**
-确认宿主引用了 `Viv.Kinna.WebSockets` 且 DLL 在输出目录；插件未登记时 `AddKinna` 会退化为纯 SignalR 发送器，
-`AddServices` 不会注册原生端点服务。`MapKinnaWebSocket` 编译期就要求引用该工程，所以纯编译态问题一般这里就暴露了。
+- 走 `AddKinnaFromAssembly`：确认 Hub 是自闭合的 `KinnaHubBase<Self>`（扫描只认这种），且 `MapKinnaHubs()` 在管道里。
+- 走显式装配：确认宿主调用了 `AddKinnaWebSockets<THub>()`（传输现在是显式注册，不再靠反射插件自动加载），
+  且 `MapKinnaWebSocket<THub>()` 在管道里（`AddKinnaWebSockets` 已注册 `IKinnaEndpointMapper`，调 `MapKinnaHubs()` 也会映射）。`MapKinnaWebSocket` 编译期就要求引用 WebSockets 工程，所以纯编译态问题一般这里就暴露了。
+
+**「新加 Hub 没起来 / 启动被守卫拦下」**
+- 没被装配：确认新 Hub 继承的是 `KinnaHubBase<NewHub>`（自闭合）而不是直接 `Hub`；启动日志里 `KinnaAssemblyPortGuard` 会为此打 Warning。
+- 启动被拒：`IKinnaIdentityResolver<THub>` 没配、或 `IKinnaAdmission<THub>` 仍是默认 `KinnaIdentityAdmission<>` —— 在 `AddKinnaFromAssembly` 的 `IdentityResolver` / `Admission` 里给开放泛型，或确实要用默认准入时显式 `AllowDefaultAdmission = true`。
 
 ---
 

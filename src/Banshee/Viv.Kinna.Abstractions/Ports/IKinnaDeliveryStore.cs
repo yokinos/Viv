@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
-
 namespace Viv.Kinna.Ports
 {
     /// <summary>
@@ -15,7 +13,7 @@ namespace Viv.Kinna.Ports
     /// 投递确认的存储。Kinna 不绑存储实现（不引 Redis、不碰数据库），
     /// 留这个口子给业务：Herta 落在 Redis，别的模块落在自己的库也行。
     /// </summary>
-    public interface IKinnaDeliveryStore<THub> where THub : Hub
+    public interface IKinnaDeliveryStore<THub> where THub : class
     {
         /// <summary>记录客户端已确认的消息，返回记录后的水位。</summary>
         Task<long> AckAsync(long subjectId, long userId, IReadOnlyList<long> messageIds, CancellationToken cancellationToken = default);
@@ -25,7 +23,7 @@ namespace Viv.Kinna.Ports
     }
 
     /// <summary>没配存储时的默认实现：什么都不记，Resync 一律要求补拉。</summary>
-    public sealed class NoopKinnaDeliveryStore<THub> : IKinnaDeliveryStore<THub> where THub : Hub
+    public sealed class NoopKinnaDeliveryStore<THub> : IKinnaDeliveryStore<THub> where THub : class
     {
         public static readonly NoopKinnaDeliveryStore<THub> Instance = new();
 

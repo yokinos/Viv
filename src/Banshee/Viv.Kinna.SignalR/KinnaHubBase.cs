@@ -4,7 +4,7 @@ using Viv.Kinna.Contracts;
 using Viv.Kinna.Ports;
 using Viv.Log;
 
-namespace Viv.Kinna.Hubs
+namespace Viv.Kinna.SignalR
 {
     /// <summary>
     /// SignalR Hub 的连接生命周期：解析身份 → 准入 → 登记，断连时反登记；上行心跳、

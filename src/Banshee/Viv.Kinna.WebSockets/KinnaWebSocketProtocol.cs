@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Contracts;
 
@@ -45,7 +44,7 @@ namespace Viv.Kinna.WebSockets
             KinnaClientMessage message,
             IKinnaConnectionCoordinator<THub> coordinator,
             string connectionId,
-            CancellationToken cancellationToken = default) where THub : Hub
+            CancellationToken cancellationToken = default) where THub : class
         {
             switch (message.Type)
             {

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Connections;
 using Viv.Kinna.Ports;
 
@@ -13,7 +12,7 @@ namespace Viv.Kinna.Dispatch
     /// 所以发起端连接和目标用户连接（同一用户的其它端）一定都在同一台机器上，不用跨副本传
     /// connectionId。</para>
     /// </summary>
-    public sealed class KinnaPushExecutor<THub> where THub : Hub
+    public sealed class KinnaPushExecutor<THub> where THub : class
     {
         private readonly IKinnaSession<THub> _session;
 

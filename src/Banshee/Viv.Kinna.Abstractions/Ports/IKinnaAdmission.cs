@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Kinna.Ports
@@ -11,7 +10,7 @@ namespace Viv.Kinna.Ports
     ///
     /// 带 THub 是因为一个进程里两个模块的准入数据通常不是一张表。
     /// </summary>
-    public interface IKinnaAdmission<THub> where THub : Hub
+    public interface IKinnaAdmission<THub> where THub : class
     {
         /// <param name="identity">已验签的身份，取不到时为 null</param>
         /// <param name="cancellationToken">取消令牌</param>

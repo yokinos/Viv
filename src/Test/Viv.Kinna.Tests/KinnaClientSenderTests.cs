@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Viv.Fakes;
 using Viv.Kinna.Connections;
+using Viv.Kinna.SignalR;
 
 namespace Viv.Kinna.Tests
 {

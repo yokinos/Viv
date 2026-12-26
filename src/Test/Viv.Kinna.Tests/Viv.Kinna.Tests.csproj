@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Banshee\Viv.Kinna\Viv.Kinna.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Kinna.Hosting\Viv.Kinna.Hosting.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Kinna.SignalR\Viv.Kinna.SignalR.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Kinna.WebSockets\Viv.Kinna.WebSockets.csproj" />
     <ProjectReference Include="..\Viv.Fakes\Viv.Fakes.csproj" />
   </ItemGroup>

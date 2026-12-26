@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Viv.Fakes;
+using Viv.Herta.Link;
 using Viv.Herta.Link.Adapters;
-using Viv.Herta.Link.Extensions;
 using Viv.Herta.Link.Hubs;
 using Viv.Kinna.Connections;
+using Viv.Kinna.Hosting;
 using Viv.Kinna.Options;
 using Viv.Kinna.Ports;
 
@@ -14,8 +16,9 @@ namespace Viv.Herta.Tests
     /// 一个进程里两个 Hub = 两套运行时。这里盯三件事：连接表不串、配置各取各的、
     /// 身份解析和准入都换成了 Herta 的实现而不是框架默认值。
     ///
-    /// 最后一条最容易漏：新加 Hub 时只写 AddKinna&lt;THub&gt;()，配置能跑、推送也通，
-    /// 但准入退回「只校验身份完整性」，Apex 的应用校验被绕过 —— 没有任何报错。
+    /// 最后一条最容易漏：新加 Hub 时如果既没继承基类也没换准入（或直接手写 AddKinna&lt;THub&gt;()），
+    /// 配置能跑、推送也通，但准入退回「只校验身份完整性」，Apex 的应用校验被绕过 —— 没有任何报错。
+    /// 现在走程序集级自动装配 + <c>KinnaAssemblyPortGuard</c>，这类漏配会在启动期被拦下。
     /// </summary>
     public class LineHubWiringTests
     {
@@ -44,10 +47,18 @@ namespace Viv.Herta.Tests
             services.AddSingleton<Viv.Log.ILoggerContract>(new RecordingLogger());
             services.AddSingleton(Configuration());
 
-            services.AddHertaLink(Configuration());
+            AddHertaKinna(services);
 
             return services.BuildServiceProvider();
         }
+
+        /// <summary>与 Program.cs 相同的 Kinna 程序集装配（Herta.Link 不再提供 AddHertaLink 包装）。</summary>
+        private static void AddHertaKinna(IServiceCollection services) =>
+            services.AddKinnaFromAssembly<HertaKinnaAssembly>(options =>
+            {
+                options.IdentityResolver = typeof(HertaIdentityResolver<>);
+                options.Admission = typeof(HertaKinnaAdmission<>);
+            });
 
         [Fact]
         public void 两个Hub各有一套会话和连接表()
@@ -88,12 +99,23 @@ namespace Viv.Herta.Tests
         {
             var services = new ServiceCollection();
 
-            services.AddHertaLink(Configuration());
+            AddHertaKinna(services);
 
             AssertLastImplementation<IKinnaIdentityResolver<ChatHub>, HertaIdentityResolver<ChatHub>>(services);
             AssertLastImplementation<IKinnaIdentityResolver<LineHub>, HertaIdentityResolver<LineHub>>(services);
             AssertLastImplementation<IKinnaAdmission<ChatHub>, HertaKinnaAdmission<ChatHub>>(services);
             AssertLastImplementation<IKinnaAdmission<LineHub>, HertaKinnaAdmission<LineHub>>(services);
+        }
+
+        [Fact]
+        public async Task 端口守卫在Herta准入替换后启动通过()
+        {
+            using var provider = Build();
+
+            var guard = provider.GetServices<IHostedService>()
+                .Single(x => x.GetType().Name == "KinnaAssemblyPortGuard");
+
+            await guard.StartAsync(CancellationToken.None);
         }
 
         /// <summary>Replace 之后生效的是最后一条，所以只看最后一条。</summary>

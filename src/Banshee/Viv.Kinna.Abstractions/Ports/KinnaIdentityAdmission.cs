@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 
 namespace Viv.Kinna.Ports
@@ -9,7 +8,7 @@ namespace Viv.Kinna.Ports
     /// 框架层拿不到业务的应用注册表，所以这是能给出的最强默认值。业务侧想校验
     /// 「这个 AppId 是否启用」时注册自己的 <see cref="IKinnaAdmission{THub}"/> 覆盖它。
     /// </summary>
-    public sealed class KinnaIdentityAdmission<THub> : IKinnaAdmission<THub> where THub : Hub
+    public sealed class KinnaIdentityAdmission<THub> : IKinnaAdmission<THub> where THub : class
     {
         public Task<KinnaAdmissionResult> CheckAsync(
             VivContextContent? identity,

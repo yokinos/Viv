@@ -1,6 +1,5 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Connections;
-using Viv.Kinna.Metrics;
+using Viv.Kinna.Options;
 
 namespace Viv.Kinna.WebSockets
 {
@@ -14,7 +13,7 @@ namespace Viv.Kinna.WebSockets
     /// 没有兜底通道，只能丢弃。这种情况记 <c>kinna.send.orphaned</c>：它是配置形态正常的
     /// 结果（连接在别的副本或已失效），但长期非零要怀疑是不是漏开了 SignalR。
     /// </summary>
-    internal sealed class CompositeKinnaClientSender<THub> : IKinnaClientSender where THub : Hub
+    internal sealed class CompositeKinnaClientSender<THub> : IKinnaClientSender where THub : class
     {
         private static readonly string HubName = typeof(THub).Name;
 
@@ -50,7 +49,7 @@ namespace Viv.Kinna.WebSockets
 
             if (!_signalrEnabled)
             {
-                KinnaMetrics.RecordOrphanedSend(HubName, KinnaSendDropReasons.SignalRDisabled);
+                KinnaWebSocketMetrics.RecordOrphanedSend(HubName, KinnaSendDropReasons.SignalRDisabled);
                 return Task.CompletedTask;
             }
 
@@ -101,7 +100,7 @@ namespace Viv.Kinna.WebSockets
                 {
                     // 按条记而不是按次记，和「实际丢了几条消息」对齐。
                     // 一次 Add 累加 count，别在循环里逐条 Add：大群推送就是成百上千次分配
-                    KinnaMetrics.RecordOrphanedSend(
+                    KinnaWebSocketMetrics.RecordOrphanedSend(
                         HubName, KinnaSendDropReasons.SignalRDisabled, signalrIds.Count);
                 }
             }
@@ -197,7 +196,7 @@ namespace Viv.Kinna.WebSockets
             {
                 // 踢人指令到了一条本机不认识的连接上：它要么在别的副本，要么已经断了。
                 // 跨副本踢人本来就靠广播，这里丢弃不影响正确性
-                KinnaMetrics.RecordOrphanedSend(HubName, KinnaSendDropReasons.SignalRDisabled);
+                KinnaWebSocketMetrics.RecordOrphanedSend(HubName, KinnaSendDropReasons.SignalRDisabled);
                 return Task.CompletedTask;
             }
 

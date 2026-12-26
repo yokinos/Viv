@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
-
 namespace Viv.Kinna.Ports
 {
     /// <summary>
@@ -10,7 +8,7 @@ namespace Viv.Kinna.Ports
     /// 然后照常建立连接、照常回 Pong。在线态是展示信息，不该有「能不能连上」的裁决权 ——
     /// 以前这个约束只写在某个实现的注释里，换成会抛的实现就变成新连接全建不起来。
     /// </summary>
-    public interface IKinnaPresenceSink<THub> where THub : Hub
+    public interface IKinnaPresenceSink<THub> where THub : class
     {
         Task OnlineAsync(long subjectId, long userId);
 
@@ -22,7 +20,7 @@ namespace Viv.Kinna.Ports
     /// <summary>
     /// 没接在线态时的空实现。
     /// </summary>
-    public sealed class NoopKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : Hub
+    public sealed class NoopKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : class
     {
         public static readonly NoopKinnaPresenceSink<THub> Instance = new();
 

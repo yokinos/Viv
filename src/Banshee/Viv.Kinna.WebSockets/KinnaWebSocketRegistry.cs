@@ -2,9 +2,8 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Microsoft.AspNetCore.SignalR;
 using Viv.Kinna.Contracts;
-using Viv.Kinna.Metrics;
+using Viv.Kinna.Options;
 
 namespace Viv.Kinna.WebSockets
 {
@@ -19,7 +18,7 @@ namespace Viv.Kinna.WebSockets
     /// 组表只在本进程有效。跨实例投递沿用既有模型（每台副本收到全量事件、只推本机连接），
     /// 所以组只要在本机维护，不需要 Redis。
     /// </summary>
-    public sealed class KinnaWebSocketRegistry<THub> where THub : Hub
+    public sealed class KinnaWebSocketRegistry<THub> where THub : class
     {
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
         {
@@ -141,7 +140,7 @@ namespace Viv.Kinna.WebSockets
             // 已经在关闭流程里的连接不记：它本来就要断，这一帧丢不丢结果都一样
             if (!connection.TryEnqueue(Encode(method, args)) && connection.IsOpen)
             {
-                KinnaMetrics.RecordOrphanedSend(HubName, KinnaSendDropReasons.WebSocketQueueFull);
+                KinnaWebSocketMetrics.RecordOrphanedSend(HubName, KinnaSendDropReasons.WebSocketQueueFull);
             }
 
             // 软踢帧之后再排一个关闭指令：写循环排空后自己发关闭帧退出，
@@ -161,7 +160,7 @@ namespace Viv.Kinna.WebSockets
                 DetachGroups(connectionId);
             }
 
-            KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.Terminated);
+            KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.Terminated);
 
             _ = removed.FinishAsync(grace ?? _timeouts.TerminateGrace);
             return true;
@@ -413,11 +412,11 @@ namespace Viv.Kinna.WebSockets
                 // 跳过等待，交给下面的硬断
                 if (!connection.EnqueueClose(ServiceRestart, "server restart"))
                 {
-                    KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.ShutdownUnsent);
+                    KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.ShutdownUnsent);
                     continue;
                 }
 
-                KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.Shutdown);
+                KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.Shutdown);
                 closing.Add(connection);
             }
 
@@ -519,7 +518,7 @@ namespace Viv.Kinna.WebSockets
             // IsOpen 为 false 说明是并发收尾，不算慢客户端，别冤枉它
             if (connection.IsOpen)
             {
-                KinnaMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.QueueFull);
+                KinnaWebSocketMetrics.RecordWebSocketClosed(HubName, KinnaWebSocketCloseReasons.QueueFull);
             }
 
             return FrameDelivery.Drop;

@@ -79,6 +79,7 @@ namespace Viv.Kinna.Tests
                 options.WebSocketPath = "/ws/chat";
                 configureKinna?.Invoke(options);
             });
+            builder.Services.AddKinnaWebSockets<TestHub>();
             configureServices?.Invoke(builder.Services);
 
             var app = builder.Build();
@@ -293,6 +294,7 @@ namespace Viv.Kinna.Tests
             builder.Services.AddSingleton<ILoggerContract, RecordingLogger>();
             builder.Services.AddSingleton<IKinnaIdentityResolver<TestHub>, FixedIdentityResolver>();
             builder.Services.AddKinna<TestHub>();
+            builder.Services.AddKinnaWebSockets<TestHub>();
 
             await using var app = builder.Build();
             app.MapKinnaWebSocket<TestHub>();
@@ -639,6 +641,7 @@ namespace Viv.Kinna.Tests
             builder.Services.AddSingleton<ILoggerContract, RecordingLogger>();
             builder.Services.AddSingleton<IKinnaIdentityResolver<TestHub>, FixedIdentityResolver>();
             builder.Services.AddKinna<TestHub>(options => options.WebSocketPath = "/ws/chat");
+            builder.Services.AddKinnaWebSockets<TestHub>();
 
             await using var app = builder.Build();
             app.MapKinnaWebSocket<TestHub>(configure: endpoint => endpoint.WithMetadata(new PolicyMarker()));
@@ -676,11 +679,13 @@ namespace Viv.Kinna.Tests
                 options.WebSocketPath = "/ws/chat";
                 options.WebSocketKeepAliveSeconds = 30;
             });
+            builder.Services.AddKinnaWebSockets<TestHub>();
             builder.Services.AddKinna<SecondTestHub>(options =>
             {
                 options.WebSocketPath = "/ws/other";
                 options.WebSocketKeepAliveSeconds = 60;
             });
+            builder.Services.AddKinnaWebSockets<SecondTestHub>();
 
             var app = builder.Build();
             app.MapKinnaWebSocket<TestHub>();

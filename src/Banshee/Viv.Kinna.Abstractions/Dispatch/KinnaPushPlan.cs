@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Kinna.Contracts;
 
@@ -107,12 +106,12 @@ namespace Viv.Kinna.Dispatch
     ///
     /// 纯标记，没有成员：翻译逻辑仍然只在 <see cref="IKinnaPusher{TEvent}"/> 上。
     /// </summary>
-    public interface IKinnaPusher<THub, TEvent> : IKinnaPusher<TEvent> where THub : Hub
+    public interface IKinnaPusher<THub, TEvent> : IKinnaPusher<TEvent> where THub : class
     {
     }
 
     /// <summary>通用的投递流程。</summary>
-    public interface IKinnaMessageDispatcher<THub, TEvent> where THub : Hub
+    public interface IKinnaMessageDispatcher<THub, TEvent> where THub : class
     {
         Task<KinnaPushOutcome> DispatchAsync(TEvent evt, KinnaPushContext? context, CancellationToken cancellationToken = default);
     }

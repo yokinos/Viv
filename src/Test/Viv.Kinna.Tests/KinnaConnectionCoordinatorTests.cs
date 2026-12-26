@@ -10,7 +10,7 @@ using Viv.Kinna.Ports;
 namespace Viv.Kinna.Tests
 {
     /// <summary>替身：在线态写入必抛。用来验证它不是「能不能连上」的裁决方。</summary>
-    internal sealed class ThrowingKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : Hub
+    internal sealed class ThrowingKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : class
     {
         public Task OnlineAsync(long subjectId, long userId) => throw new InvalidOperationException("在线态存储不可用");
 
@@ -951,7 +951,7 @@ namespace Viv.Kinna.Tests
     }
 
     /// <summary>替身：上线时把调用方的令牌置为取消，再抛取消——模拟「请求在写在线态时被中止」。</summary>
-    internal sealed class CancelingKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : Hub
+    internal sealed class CancelingKinnaPresenceSink<THub> : IKinnaPresenceSink<THub> where THub : class
     {
         public CancellationTokenSource? Source { get; set; }
 

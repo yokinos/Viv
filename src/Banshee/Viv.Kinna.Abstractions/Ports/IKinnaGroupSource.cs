@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
-
 namespace Viv.Kinna.Ports
 {
     /// <summary>
@@ -11,7 +9,7 @@ namespace Viv.Kinna.Ports
     /// 不注册这个端口时连接照常建立，只是群消息投不到人。查询失败也不该让连接建立失败：
     /// 群服务抖一下把整条 IM 连接带下去，等于把可用性单点挂在群服务上。
     /// </summary>
-    public interface IKinnaGroupSource<THub> where THub : Hub
+    public interface IKinnaGroupSource<THub> where THub : class
     {
         Task<List<long>> GetUserGroupIdsAsync(long subjectId, long userId, CancellationToken cancellationToken = default);
     }

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Viv.Kinna.Connections;
 
@@ -11,7 +10,7 @@ namespace Viv.Kinna.Health
     /// 清扫超过三个周期没跑记 Degraded；最久没续租的连接超过两倍租约也记 Degraded
     /// （说明清扫没跟上，或者客户端心跳间隔与租约配置不匹配）。
     /// </summary>
-    public sealed class KinnaConnectionHealthCheck<THub> : IHealthCheck where THub : Hub
+    public sealed class KinnaConnectionHealthCheck<THub> : IHealthCheck where THub : class
     {
         private readonly IKinnaSession<THub> _session;
         private readonly KinnaSweepClock<THub> _clock;

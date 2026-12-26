@@ -1,15 +1,13 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Viv.Kinna.Connections;
-using Viv.Kinna.Extensions;
 
 namespace Viv.Kinna.WebSockets
 {
     /// <summary>
-    /// 原生 WebSocket 的挂载点。与 <see cref="KinnaServiceCollectionExtensions.MapKinnaHub{THub}"/>
+    /// 原生 WebSocket 的挂载点。与 SignalR 模块的 <c>MapKinnaHub&lt;THub&gt;()</c>
     /// 并列使用：两条路径指向同一套连接表，客户端可选其一。
     /// </summary>
     public static class KinnaWebSocketApplicationExtensions
@@ -35,7 +33,7 @@ namespace Viv.Kinna.WebSockets
             this WebApplication app,
             string? pattern = null,
             Action<IEndpointConventionBuilder>? configure = null)
-            where THub : Hub
+            where THub : class
         {
             var session = app.Services.GetRequiredService<IKinnaSession<THub>>();
             var options = session.Options;

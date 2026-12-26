@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Viv.Kinna.Options;
@@ -16,9 +15,9 @@ namespace Viv.Kinna.Connections
 
     /// <summary>
     /// 本进程注册过的 Hub 清单。启动校验用：判断 <c>VivOptions:KinnaOption</c> 数组里的 HubName
-    /// 是否拼错/重复，以及各 Hub 最终生效的 HubPath / Prefix 是否冲突。
+    /// 是否拼错/重复，以及各 Hub 最终生效的 Prefix 是否冲突。
     /// </summary>
-    internal sealed class KinnaHubRegistry
+    internal sealed class KinnaHubRegistry : IKinnaHubCatalog
     {
         public KinnaHubRegistry(IEnumerable<KinnaHubMarker> markers)
         {
@@ -29,15 +28,15 @@ namespace Viv.Kinna.Connections
     }
 
     /// <summary>
-    /// 启动期校验多 Hub 配置。目标是把以前「任意键被 Binder 静默忽略、直到端点冲突或串组才发现」的问题
-    /// 提前到启动时暴露：
+    /// 启动期校验多 Hub 配置里的传输无关部分。目标是把以前「任意键被 Binder 静默忽略、
+    /// 直到串组才发现」的问题提前到启动时暴露：
     /// <list type="bullet">
     /// <item>KinnaOption 数组条目缺 HubName / HubName 重复 → 抛错（无法确定对应关系）；</item>
     /// <item>HubName 没有对应的 AddKinna → 告警（该段配置不会生效，通常是类名拼错）；</item>
-    /// <item>多个启用 SignalR 的 Hub 最终 HubPath 相同 → 抛错（端点会冲突）；</item>
-    /// <item>多个 Hub 最终 Prefix 相同 → 抛错（用户 Key / 群名会串）；</item>
-    /// <item>多个启用项对进程级 EnableDetailedErrors 配了不同值 → 抛错（AddSignalR 只配一次）。</item>
+    /// <item>多个 Hub 最终 Prefix 相同 → 抛错（用户 Key / 群名会串）。</item>
     /// </list>
+    /// 传输专属校验（SignalR 的 HubPath 冲突、EnableDetailedErrors 一致性）在各自传输模块里
+    /// （<c>KinnaSignalRConfigValidator</c>），核心不认识这些配置语义。
     /// </summary>
     internal sealed class KinnaHubConfigValidator : IHostedService
     {
@@ -107,30 +106,18 @@ namespace Viv.Kinna.Connections
             }
 
             // 看最终生效值（配置项 + 代码回调之后）而不是配置原文：
-            // 代码里 configure 回调也可能把两个 Hub 改成同一个路径
+            // 代码里 configure 回调也可能把两个 Hub 改成同一个前缀
             var resolved = new List<(string Hub, KinnaOptions Options)>(_registry.HubTypes.Count);
             foreach (var hubType in _registry.HubTypes)
             {
-                var sessionType = typeof(IKinnaSession<>).MakeGenericType(hubType);
-                // 用非泛型基接口取 Options：Options 声明在 IKinnaSession 上，不在 IKinnaSession<THub> 上
-                if (_provider.GetService(sessionType) is not IKinnaSession session)
+                var optionsType = typeof(IKinnaHubOptions<>).MakeGenericType(hubType);
+                // 用非泛型基接口取 Options：Options 声明在 IKinnaHubOptions 上
+                if (_provider.GetService(optionsType) is not IKinnaHubOptions hubOptions)
                 {
                     continue;
                 }
 
-                resolved.Add((hubType.Name, session.Options));
-            }
-
-            var pathConflict = resolved
-                .Where(x => x.Options.EnableSignalR)
-                .GroupBy(x => (x.Options.HubPath ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault(g => g.Count() > 1);
-            if (pathConflict is not null)
-            {
-                throw new InvalidOperationException(
-                    $"[kinna] 多个启用 SignalR 的 Hub 使用了相同的 HubPath「{pathConflict.Key}」：" +
-                    $"{string.Join("、", pathConflict.Select(x => x.Hub))}。" +
-                    $"请在 {KinnaSection}:{HubsSection} 数组里为各 Hub 配不同的 HubPath");
+                resolved.Add((hubType.Name, hubOptions.Options));
             }
 
             var prefixConflict = resolved
@@ -142,18 +129,6 @@ namespace Viv.Kinna.Connections
                     $"[kinna] 多个 Hub 使用了相同的 Prefix「{prefixConflict.Key}」：" +
                     $"{string.Join("、", prefixConflict.Select(x => x.Hub))}。" +
                     $"用户 Key / 群名会串，请在 {KinnaSection}:{HubsSection} 数组里为各 Hub 配不同的 Prefix");
-            }
-
-            // EnableDetailedErrors 是 SignalR 进程级选项（AddSignalR 只配一次）：多 Hub 配了不同值直接报错
-            var detailedErrors = resolved
-                .Select(x => x.Options.EnableDetailedErrors)
-                .Distinct()
-                .ToList();
-            if (detailedErrors.Count > 1)
-            {
-                throw new InvalidOperationException(
-                    "[kinna] EnableDetailedErrors 是进程级配置，多个 Hub 只能有一个值：" +
-                    $"{string.Join("、", resolved.Select(x => $"{x.Hub}={x.Options.EnableDetailedErrors}"))}");
             }
         }
     }

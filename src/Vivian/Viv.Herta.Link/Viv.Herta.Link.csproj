@@ -26,9 +26,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Banshee\Viv.Keke\Viv.Keke.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Engine.Hosting\Viv.Engine.Hosting.csproj" />
-    <!-- 长连接推送框架层：连接表 / 租约 / 踢人 / 发送端口 -->
+    <!-- 长连接推送框架层：程序集级装配（Hosting）+ 核心挂载（Kinna）+ Hub 基类（SignalR）；
+         原生 WebSocket 由 Hosting 自动装配，宿主不再直接引用 -->
+    <ProjectReference Include="..\..\Banshee\Viv.Kinna.Hosting\Viv.Kinna.Hosting.csproj" />
     <ProjectReference Include="..\..\Banshee\Viv.Kinna\Viv.Kinna.csproj" />
-    <ProjectReference Include="..\..\Banshee\Viv.Kinna.WebSockets\Viv.Kinna.WebSockets.csproj" />
+    <ProjectReference Include="..\..\Banshee\Viv.Kinna.SignalR\Viv.Kinna.SignalR.csproj" />
     <ProjectReference Include="..\Viv.Aspire\Viv.Aspire.ServiceDefaults\Viv.Aspire.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Viv.EventContracts\Viv.EventContracts.csproj" />
     <ProjectReference Include="..\Viv.Herta.Core\Viv.Herta.Core.csproj" />

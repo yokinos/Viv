@@ -42,7 +42,7 @@ namespace Viv.Momo
             configure(optionsBuilder, connectionString, tracking);
         }
 
-        private static void EnsureLoaded()
+        private static void EnsureLoaded()      
         {
             TryLoad("Viv.Momo.SqlServer");
             TryLoad("Viv.Momo.PostgreSQL");

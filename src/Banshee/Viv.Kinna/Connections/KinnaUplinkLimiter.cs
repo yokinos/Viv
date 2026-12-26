@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using Microsoft.AspNetCore.SignalR;
 
 namespace Viv.Kinna.Connections
 {
@@ -40,7 +39,7 @@ namespace Viv.Kinna.Connections
     /// 窗口用 <see cref="Stopwatch"/> 的时间戳算：比较是否越过窗口边界不需要墙钟，
     /// 也就不会因为 NTP 回拨导致窗口永不翻页。
     /// </summary>
-    public sealed class KinnaUplinkLimiter<THub> : IDisposable where THub : Hub
+    public sealed class KinnaUplinkLimiter<THub> : IDisposable where THub : class
     {
         /// <summary>
         /// <c>RetryAfterMs</c> 的上限。窗口配得再长也不让客户端等超过一分钟——

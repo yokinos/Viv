@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Kinna.Contracts;
 
@@ -10,7 +9,7 @@ namespace Viv.Kinna.Connections
     ///
     /// <typeparamref name="THub"/> 区分模块，一个进程装几个 Hub 就有几套协调器。
     /// </summary>
-    public interface IKinnaConnectionCoordinator<THub> where THub : Hub
+    public interface IKinnaConnectionCoordinator<THub> where THub : class
     {
         /// <summary>
         /// 登记连接并加入所属群组。身份缺 AppId/SubjectId/UserId 时返回 null。

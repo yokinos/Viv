@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
-
 namespace Viv.Kinna.Connections
 {
     /// <summary>
@@ -10,7 +8,7 @@ namespace Viv.Kinna.Connections
     /// 读的一方在健康检查线程，16 字节的 struct 赋值不是原子的，不加锁就可能读到半新半旧的时刻。
     /// long 在 64 位上读写的原子性由运行时保证，配 <see cref="Volatile"/> 兼顾可见性。
     /// </summary>
-    public sealed class KinnaSweepClock<THub> where THub : Hub
+    public sealed class KinnaSweepClock<THub> where THub : class
     {
         private readonly TimeProvider _time;
 

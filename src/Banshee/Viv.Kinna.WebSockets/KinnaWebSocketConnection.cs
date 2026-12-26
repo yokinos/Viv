@@ -1,6 +1,5 @@
 using System.Net.WebSockets;
 using System.Threading.Channels;
-using Viv.Kinna.Metrics;
 
 namespace Viv.Kinna.WebSockets
 {
@@ -231,7 +230,7 @@ namespace Viv.Kinna.WebSockets
             catch (TimeoutException)
             {
                 // 关闭帧还留在队列里：写循环要是后来活了，它仍会写出去，这条只代表「没等到」
-                KinnaMetrics.RecordWebSocketClosed(_hub, KinnaWebSocketCloseReasons.CloseTimeout);
+                KinnaWebSocketMetrics.RecordWebSocketClosed(_hub, KinnaWebSocketCloseReasons.CloseTimeout);
                 return false;
             }
         }
@@ -289,7 +288,7 @@ namespace Viv.Kinna.WebSockets
             {
                 // 对端已断。写循环到此为止，读循环随后也会退出，但这条连接在指标上要留痕——
                 // 否则「消息没发出去」在线上只能靠日志猜
-                KinnaMetrics.RecordWebSocketClosed(_hub, KinnaWebSocketCloseReasons.SendFailed);
+                KinnaWebSocketMetrics.RecordWebSocketClosed(_hub, KinnaWebSocketCloseReasons.SendFailed);
             }
             catch (ObjectDisposedException)
             {

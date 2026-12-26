@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Viv.Contracts.Abstractions.Models;
 using Viv.Kinna.Contracts;
 using Viv.Kinna.Metrics;
@@ -11,7 +10,7 @@ namespace Viv.Kinna.Connections
     /// 连接生命周期实现：写连接表、续租、加组，都是本地操作。
     /// 跨副本的动作（消息广播、成员变更）不在这里。
     /// </summary>
-    public sealed class KinnaConnectionCoordinator<THub> : IKinnaConnectionCoordinator<THub> where THub : Hub
+    public sealed class KinnaConnectionCoordinator<THub> : IKinnaConnectionCoordinator<THub> where THub : class
     {
         private readonly IKinnaSession<THub> _session;
         private readonly IKinnaGroupSource<THub>? _groups;
